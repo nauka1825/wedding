@@ -1,11 +1,64 @@
-import { supabase } from "@/lib/supabase";
+import { cache } from "react";
+import { supabase, type Wedding } from "@/lib/supabase";
 import WeddingLanguageGate from "@/components/WeddingLanguageGate";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
+import {
+  formatWeddingDateLong,
+  kazGenitive,
+  parseWeddingDate,
+  pickLang,
+} from "@/lib/wedding-utils";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
+
+/** One Supabase read per request, shared by generateMetadata and the page. */
+const getWedding = cache(async (id: string): Promise<Wedding | null> => {
+  const { data, error } = await supabase
+    .from("weddings")
+    .select("*")
+    .eq("id", id)
+    .single();
+  return error ? null : (data as Wedding | null);
+});
+
+/** The address the link was actually opened on (ulgiiwedding.vercel.app,
+ *  ulgiitoi.vercel.app, a custom domain…). Share previews must point back to
+ *  this same site: Facebook/WhatsApp follow og:url, and a different deployment
+ *  may not have this wedding, which leaves the preview without a photo. */
+function requestOrigin(): string {
+  const h = headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) {
+    const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    return prod ? `https://${prod}` : "http://localhost:3000";
+  }
+  const proto =
+    h.get("x-forwarded-proto")?.split(",")[0].trim() ||
+    (/^(localhost|127\.)/.test(host) ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+/** Messengers skip big images (WhatsApp ≈ 300 KB), so Supabase photos are
+ *  sent through Next's optimizer as a 1200px-wide JPEG of ~100–200 KB. */
+function shareImageUrl(origin: string, raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw, origin);
+    if (
+      u.hostname.endsWith(".supabase.co") &&
+      u.pathname.startsWith("/storage/v1/object/public/")
+    ) {
+      return `${origin}/_next/image?url=${encodeURIComponent(u.href)}&w=1200&q=75`;
+    }
+    return u.href;
+  } catch {
+    return null;
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -14,60 +67,62 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   noStore();
 
-  const { data: wedding } = await supabase
-    .from("weddings")
-    .select("*")
-    .eq("id", params.id)
-    .single();
+  const origin = requestOrigin();
+  const url = `${origin}/weddings/${params.id}`;
+  const wedding = await getWedding(params.id);
 
   if (!wedding) {
+    const title = "Онлайн шақыру";
+    const description = "Үйлену тойына арналған онлайн шақыру";
     return {
-      title: "Онлайн урилга",
-      description: "Хуримын урилга",
-      openGraph: {
-        title: "Онлайн урилга",
-        description: "Хуримын урилга",
-        images: [
-          {
-            url: "",
-            width: 1200,
-            height: 630,
-            alt: "Онлайн урилга",
-          },
-        ],
-      },
-      twitter: {
-        card: "summary_large_image",
-        images: [],
-      },
+      title,
+      description,
+      openGraph: { title, description, url, type: "website" },
     };
   }
 
-  const title = `${wedding.male_name} & ${wedding.female_name} ${wedding.wedding_date}`;
-  const description = "шақыру";
+  const male = (wedding.male_name || "").trim();
+  const female = (wedding.female_name || "").trim();
+  const isUzatu = wedding.template === "azure" || !male;
+
+  const title = isUzatu
+    ? `${female}${kazGenitive(female)} қыз ұзату тойына шақыру`
+    : `${[male, female].filter(Boolean).join(" & ")} — Тойға шақыру`;
+
+  const d = parseWeddingDate(wedding.wedding_date);
+  const when = d
+    ? `${formatWeddingDateLong(wedding.wedding_date, "kk")}${d.time ? `, ${d.time}` : ""}`
+    : "";
+  const venue = pickLang(wedding.venue_name, "kk");
+  const description = [
+    isUzatu ? "Сізді қыз ұзату тойына шақырамыз" : "Сізді тойымызға шақырамыз",
+    when,
+    venue,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const image =
-    wedding.main_photo_url || wedding.photo3_url || wedding.photo5_url;
+    shareImageUrl(
+      origin,
+      wedding.main_photo_url ||
+        wedding.photo3_url ||
+        wedding.photo5_url ||
+        wedding.gallery_urls?.[0],
+    ) ?? `${origin}/images/${isUzatu ? "khiz_uzatu.jpeg" : "uilenu_toi.jpg"}`;
 
   return {
     title,
     description,
+    alternates: { canonical: url },
     openGraph: {
       title,
       description,
-      // url: `https://ulgiitoi.vercel.app/weddings/${wedding.id}`,
-      url: `https://ulgiiwedding.vercel.app/weddings/${wedding.id}`,
-
-      siteName: title,
+      url,
+      siteName: "Онлайн шақыру",
       type: "website",
-      locale: "mn_MN",
-      images: [
-        {
-          url: image,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
+      locale: "kk_KZ",
+      images: [{ url: image, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
@@ -85,13 +140,9 @@ export default async function WeddingDetailPage({
 }) {
   noStore();
 
-  const { data: wedding, error } = await supabase
-    .from("weddings")
-    .select("*")
-    .eq("id", params.id)
-    .single();
+  const wedding = await getWedding(params.id);
 
-  if (error || !wedding) {
+  if (!wedding) {
     return (
       <div
         className="min-h-screen flex flex-col items-center justify-center gap-6 px-6"

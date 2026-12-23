@@ -386,6 +386,38 @@ export default function WeddingsPage() {
                 <div key={w.id} className="relative">
                   <TemplateCard wedding={w} />
 
+                  {/* Guest answers & wishes for this wedding */}
+                  <Link
+                    href={`/admin?id=${w.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label="Зочдын хариу"
+                    className="absolute top-2 left-2 z-20 h-8 rounded-full flex items-center gap-1 px-2.5 text-[10.5px] font-semibold"
+                    style={{
+                      background: "rgba(255,255,255,0.92)",
+                      border: "1px solid rgba(11,53,86,0.18)",
+                      boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
+                      color: "#0B3556",
+                      fontFamily: "'Jost', sans-serif",
+                    }}
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    RSVP
+                  </Link>
+
                   {/* Delete trigger — opens the confirmation dialog below */}
                   <button
                     onClick={(e) => {

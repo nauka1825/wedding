@@ -8,7 +8,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https:ulgiitoi.mn"),
+  // Vercel sets VERCEL_PROJECT_PRODUCTION_URL for each project.
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000",
+  ),
   title: "Online шақыру",
   description: "Үйлену тойына арналған шақыру жасау қызметі",
 };
