@@ -1,9 +1,26 @@
 "use client";
+import WeddingProgram from "./WeddingProgram";
+import CinematicHero from "./CinematicHero";
+import { rv, RevealWords, type RevealEffect } from "./motion";
 import { useEffect, useRef, useState } from "react";
 import { formatDate, Wedding } from "@/lib/supabase";
 import MessageSection from "@/components/MessageSection";
-import MusicPlayer from "../MusicPlayer";
 import RSVPSection from "../RSVPSection";
+import GoogleMapEmbed from "../GoogleMapEmbed";
+import Countdown from "./Countdown";
+import FloatingMusic from "./FloatingMusic";
+import {
+  pickLang,
+  parseWeddingDate,
+  kazGenitive,
+  resolveVenueLocation,
+  resolveSongSrc,
+  telHref,
+  formatWeddingDateDots,
+} from "@/lib/wedding-utils";
+
+/** Rounds SVG coordinates so server and client markup match exactly. */
+const round2 = (n: number) => Math.round(n * 100) / 100;
 export type Lang = "kk" | "mn";
 
 // ─── DESIGN TOKENS (from the roseGold / Cormorant Garamond reference) ───
@@ -29,7 +46,7 @@ const C = {
 };
 
 const FONT_IMPORT =
-  "@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Marcellus&display=swap');";
+  "@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Playfair:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Montserrat:wght@300;400;500;600;700&display=swap');";
 
 // ─── DEFAULT WEDDING ───
 const DEFAULT_WEDDING: Wedding = {
@@ -92,40 +109,25 @@ function useInView(threshold = 0.15) {
   return { ref, inView: mounted ? inView : false };
 }
 
-// ─── FadeIn (scroll reveal) ───
+// ─── FadeIn (scroll reveal, shared motion from ./motion) ───
 function FadeIn({
   children,
   delay = 0,
   className = "",
   from = "bottom",
+  effect,
   style = {},
 }: {
   children: React.ReactNode;
   delay?: number;
   className?: string;
   from?: "bottom" | "left" | "right" | "top";
+  effect?: RevealEffect;
   style?: React.CSSProperties;
 }) {
-  const { ref, inView } = useInView();
-  const translate =
-    from === "bottom"
-      ? "translateY(24px)"
-      : from === "top"
-        ? "translateY(-24px)"
-        : from === "left"
-          ? "translateX(-24px)"
-          : "translateX(24px)";
+  const fx: RevealEffect = effect ?? (from === "left" ? "left" : from === "right" ? "right" : from === "top" ? "blur" : "rise");
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: inView ? 1 : 0,
-        transform: inView ? "translate(0,0)" : translate,
-        transition: `opacity 0.7s ease ${delay}ms, transform 0.7s cubic-bezier(0.22,1,0.36,1) ${delay}ms`,
-        ...style,
-      }}
-    >
+    <div {...rv(fx, delay)} className={className} style={style}>
       {children}
     </div>
   );
@@ -340,10 +342,10 @@ function AnimatedClock({ time, visible }: { time: string; visible: boolean }) {
         return (
           <line
             key={i}
-            x1={32 + r1 * Math.cos(a)}
-            y1={32 + r1 * Math.sin(a)}
-            x2={32 + r2 * Math.cos(a)}
-            y2={32 + r2 * Math.sin(a)}
+            x1={round2(32 + r1 * Math.cos(a))}
+            y1={round2(32 + r1 * Math.sin(a))}
+            x2={round2(32 + r2 * Math.cos(a))}
+            y2={round2(32 + r2 * Math.sin(a))}
             stroke={i % 3 === 0 ? C.rose700 : C.rose300}
             strokeWidth={i % 3 === 0 ? 1.1 : 0.6}
           />
@@ -352,8 +354,8 @@ function AnimatedClock({ time, visible }: { time: string; visible: boolean }) {
       <line
         x1="32"
         y1="32"
-        x2={32 + 12 * Math.cos(((hourDeg - 90) * Math.PI) / 180)}
-        y2={32 + 12 * Math.sin(((hourDeg - 90) * Math.PI) / 180)}
+        x2={round2(32 + 12 * Math.cos(((hourDeg - 90) * Math.PI) / 180))}
+        y2={round2(32 + 12 * Math.sin(((hourDeg - 90) * Math.PI) / 180))}
         stroke={C.rose800}
         strokeWidth="2"
         strokeLinecap="round"
@@ -361,8 +363,8 @@ function AnimatedClock({ time, visible }: { time: string; visible: boolean }) {
       <line
         x1="32"
         y1="32"
-        x2={32 + 17 * Math.cos(((minDeg - 90) * Math.PI) / 180)}
-        y2={32 + 17 * Math.sin(((minDeg - 90) * Math.PI) / 180)}
+        x2={round2(32 + 17 * Math.cos(((minDeg - 90) * Math.PI) / 180))}
+        y2={round2(32 + 17 * Math.sin(((minDeg - 90) * Math.PI) / 180))}
         stroke={C.rose800}
         strokeWidth="1.4"
         strokeLinecap="round"
@@ -370,8 +372,8 @@ function AnimatedClock({ time, visible }: { time: string; visible: boolean }) {
       <line
         x1="32"
         y1="32"
-        x2={32 + 19 * Math.cos(((secDeg - 90) * Math.PI) / 180)}
-        y2={32 + 19 * Math.sin(((secDeg - 90) * Math.PI) / 180)}
+        x2={round2(32 + 19 * Math.cos(((secDeg - 90) * Math.PI) / 180))}
+        y2={round2(32 + 19 * Math.sin(((secDeg - 90) * Math.PI) / 180))}
         stroke={C.rose500}
         strokeWidth="0.7"
         strokeLinecap="round"
@@ -400,11 +402,9 @@ const KAZ_MONTHS = [
 const KAZ_DAYS = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жк"];
 
 function AnimatedCalendar({ dateStr }: { dateStr?: string | null }) {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  const year = d.getFullYear(),
-    month = d.getMonth(),
-    day = d.getDate();
+  const parts = parseWeddingDate(dateStr);
+  if (!parts) return null;
+  const { year, month, day } = parts;
   const firstDow = (() => {
     const v = new Date(year, month, 1).getDay();
     return v === 0 ? 6 : v - 1;
@@ -430,7 +430,7 @@ function AnimatedCalendar({ dateStr }: { dateStr?: string | null }) {
       </p>
       <div
         className="grid grid-cols-7 gap-y-1 text-center"
-        style={{ fontFamily: "'Plus Jakarta Sans',sans-serif" }}
+        style={{ fontFamily: "'Montserrat',sans-serif" }}
       >
         {KAZ_DAYS.map((wd, i) => (
           <div
@@ -651,17 +651,26 @@ export default function Template4({
   const femaleParents = (wedding as any).female_parents ?? null;
 
   const date = formatDate(wedding.wedding_date);
-  const time = wedding.wedding_date?.includes("T")
-    ? wedding.wedding_date.split("T")[1].slice(0, 5)
-    : null;
-  const mapHref =
-    wedding.link1 ||
-    (wedding.venue_address
-      ? `https://2gis.kz/search/${encodeURIComponent(wedding.venue_address)}`
-      : null);
+  const time = parseWeddingDate(wedding.wedding_date)?.time ?? null;
 
-  const [heroLoaded, setHeroLoaded] = useState(false);
-  const heroInView = useInView(0.05);
+  // Text columns may be plain Kazakh or "kk:…\nmn:…" bilingual values.
+  const L = (v: string | null | undefined) => pickLang(v, defaultLang) || null;
+  const organizer = L(wedding.organizer);
+  const description1 = L(wedding.description1);
+  const venueName = L(wedding.venue_name);
+  const venueAddress = L(wedding.venue_address);
+  const extras = [wedding.extra1, wedding.extra2, wedding.extra3, wedding.extra4]
+    .map(L)
+    .filter(Boolean) as string[];
+  const location = resolveVenueLocation(
+    raw.latitude,
+    raw.longitude,
+    venueAddress,
+  );
+  const tel = telHref(raw.phone);
+  const brideName = wedding.female_name;
+
+  const clockInView = useInView(0.3);
 
   return (
     <div
@@ -669,12 +678,12 @@ export default function Template4({
       style={{
         background: `linear-gradient(180deg, ${C.bg1} 0%, ${C.bg2} 55%, ${C.bg3} 100%)`,
         color: C.text,
-        fontFamily: "'Plus Jakarta Sans',sans-serif",
+        fontFamily: "'Montserrat',sans-serif",
       }}
     >
       {isPaymentLocked && <PaymentLockOverlay />}
 
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         ${FONT_IMPORT}
         * { box-sizing:border-box; }
         img { border:none !important; outline:none !important; }
@@ -690,7 +699,7 @@ export default function Template4({
         @keyframes t4-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
         .t4-float { animation: t4-float 6s ease-in-out infinite; }
         @keyframes t4-heart { 0% { transform:translateY(0) rotate(0deg); opacity:0; } 55% { opacity:.7; } 100% { transform:translateY(-180px) translateX(var(--tx,0px)) rotate(360deg); opacity:0; } }
-      `}</style>
+      ` }} />
 
       {/* Top hairline */}
       <div
@@ -715,100 +724,81 @@ export default function Template4({
       />
 
       {/* ─── HERO ─── */}
-      <header ref={heroInView.ref} className="relative pt-0 pb-6 text-center">
-        <div
-          className="relative w-full overflow-hidden"
-          style={{ aspectRatio: "4 / 5" }}
+      <CinematicHero
+        offset={2}
+        photo={wedding.main_photo_url || "/images/duzka1.jpg"}
+        eyebrow="Қыз ұзату"
+        names={[brideName]}
+        date={wedding.wedding_date ? formatWeddingDateDots(wedding.wedding_date) : null}
+        cue="Төмен түсіңіз"
+        theme={{
+          tint: "70, 16, 38",
+          text: "#ffffff",
+          soft: "rgba(255, 232, 238, 0.92)",
+          accent: "#f3b6c8",
+          nameFont: "'Cormorant Garamond', serif",
+          nameStyle: { fontWeight: 600, fontSize: "clamp(48px, 14vw, 66px)" },
+          labelFont: "'Montserrat', sans-serif",
+          fallback: `linear-gradient(160deg, ${C.rose700} 0%, #55192b 100%)`,
+          frame: "arch",
+        }}
+      />
+
+      {/* Invitation heading */}
+      <header className="relative px-6 pt-14 pb-6 text-center space-y-4">
+        <p
+          {...rv("blur")}
+          style={{
+            fontFamily: "'Cormorant Garamond',serif",
+            fontWeight: 700,
+            fontSize: 13,
+            letterSpacing: "0.18em",
+            color: C.rose800,
+            textTransform: "uppercase",
+            margin: 0,
+          }}
         >
-          <img
-            src={wedding.main_photo_url || "/images/duzka1.jpg"}
-            alt="Гол зураг"
-            className="w-full h-full object-cover object-top transition-transform duration-1000"
+          Құрметті сіз(дер)ді қызымыз
+        </p>
+        <div {...rv("zoom", 150)}>
+          <h1
+            className="t4-shimmer-text"
             style={{
-              transform: heroLoaded ? "scale(1.0)" : "scale(1.08)",
-              opacity: heroInView.inView ? 1 : 0,
-              transitionProperty: "transform, opacity",
-              filter: "saturate(1.02)",
+              fontFamily: "'Cormorant Garamond',serif",
+              fontWeight: 700,
+              fontSize: "clamp(2.6rem,12vw,3.6rem)",
+              lineHeight: 1.08,
+              margin: 0,
             }}
-            onLoad={() => setHeroLoaded(true)}
-          />
-          <div
-            className="absolute inset-x-0 bottom-0 h-44"
-            style={{
-              background: `linear-gradient(to top, ${C.bg2}, ${C.bg2}cc, transparent)`,
-            }}
-          />
+          >
+            {/* One word with its suffix: «Альбинаның» */}
+            {brideName}
+            {kazGenitive(brideName)}
+          </h1>
         </div>
-
-        {/* Invitation heading */}
-        <div className="px-6 pt-7 space-y-4">
-          <FadeIn delay={80}>
-            <p
-              style={{
-                fontFamily: "'Cormorant Garamond',serif",
-                fontWeight: 700,
-                fontSize: 13,
-                letterSpacing: "0.18em",
-                color: C.rose800,
-                textTransform: "uppercase",
-              }}
-            >
-              Құрметті сіз(дер)ді қызымыз
-            </p>
-          </FadeIn>
-
-          <FadeIn delay={200}>
-            <h1
-              className="t4-shimmer-text"
-              style={{
-                fontFamily: "'Cormorant Garamond',serif",
-                fontWeight: 700,
-                fontSize: "clamp(2.6rem,12vw,3.6rem)",
-                lineHeight: 1.08,
-              }}
-            >
-              {wedding.female_name}
-            </h1>
-            <p
-              style={{
-                fontFamily: "'Cormorant Garamond',serif",
-                fontWeight: 600,
-                fontSize: "clamp(1.6rem,7vw,2.1rem)",
-                letterSpacing: "0.1em",
-                color: C.rose700,
-                marginTop: 4,
-              }}
-            >
-              – НЫҢ
-            </p>
-          </FadeIn>
-
-          <FadeIn delay={340}>
-            <p
-              style={{
-                fontFamily: "'Cormorant Garamond',serif",
-                fontWeight: 700,
-                fontSize: 14,
-                letterSpacing: "0.1em",
-                color: "#612133",
-                lineHeight: 1.65,
-                maxWidth: 320,
-                margin: "0 auto",
-                textTransform: "uppercase",
-              }}
-            >
-              Ұзату тойына арналған салтанатты ақ дастарханымыздың қадірлі
-              қонағы болуға шақырамыз!
-            </p>
-          </FadeIn>
-        </div>
+        <RevealWords
+          as="p"
+          delay={300}
+          text="Ұзату тойына арналған салтанатты ақ дастарханымыздың қадірлі қонағы болуға шақырамыз!"
+          style={{
+            fontFamily: "'Cormorant Garamond',serif",
+            fontWeight: 700,
+            fontSize: 14,
+            letterSpacing: "0.1em",
+            color: "#612133",
+            lineHeight: 1.65,
+            maxWidth: 320,
+            margin: "0 auto",
+            textTransform: "uppercase",
+          }}
+        />
       </header>
 
       <SectionDivider />
 
       {/* ─── photo3 ─── */}
       {wedding.photo3_url && (
-        <FadeIn className="px-6 mt-2">
+        <FadeIn className="px-6 mt-2" effect="curtain">
           <div
             className="overflow-hidden"
             style={{
@@ -828,14 +818,14 @@ export default function Template4({
       )}
 
       {/* ─── HOSTS / ТОЙ ИЕЛЕРІ ─── */}
-      {wedding.organizer && (
+      {organizer && (
         <FadeIn className="py-6 px-6 text-center">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px" style={{ background: C.rose300 }} />
             <span
               className="flex items-center gap-1.5"
               style={{
-                fontFamily: "'Marcellus',serif",
+                fontFamily: "'Montserrat',sans-serif",
                 fontSize: 12,
                 letterSpacing: "0.3em",
                 textTransform: "uppercase",
@@ -850,7 +840,7 @@ export default function Template4({
 
           <p
             style={{
-              fontFamily: "'Plus Jakarta Sans',sans-serif",
+              fontFamily: "'Montserrat',sans-serif",
               fontSize: 11,
               letterSpacing: "0.25em",
               textTransform: "uppercase",
@@ -871,7 +861,7 @@ export default function Template4({
               color: "#55192b",
             }}
           >
-            {wedding.organizer}
+            {organizer}
           </h2>
 
           <div className="flex items-center justify-center gap-1.5 mt-3 mb-1">
@@ -897,7 +887,7 @@ export default function Template4({
             >
               <p
                 style={{
-                  fontFamily: "'Plus Jakarta Sans',sans-serif",
+                  fontFamily: "'Montserrat',sans-serif",
                   fontSize: 10,
                   letterSpacing: "0.28em",
                   textTransform: "uppercase",
@@ -913,7 +903,7 @@ export default function Template4({
                   <div>
                     <p
                       style={{
-                        fontFamily: "'Plus Jakarta Sans',sans-serif",
+                        fontFamily: "'Montserrat',sans-serif",
                         fontSize: 10,
                         letterSpacing: "0.2em",
                         textTransform: "uppercase",
@@ -941,7 +931,7 @@ export default function Template4({
                   <div>
                     <p
                       style={{
-                        fontFamily: "'Plus Jakarta Sans',sans-serif",
+                        fontFamily: "'Montserrat',sans-serif",
                         fontSize: 10,
                         letterSpacing: "0.2em",
                         textTransform: "uppercase",
@@ -972,7 +962,7 @@ export default function Template4({
       )}
 
       {/* ─── Description ─── */}
-      {wedding.description1 && (
+      {description1 && (
         <FadeIn className="px-6 mt-2">
           <div
             className="relative px-7 py-7 rounded-3xl"
@@ -992,7 +982,7 @@ export default function Template4({
               &ldquo;
             </span>
             <p
-              className="italic text-center"
+              className="italic text-center whitespace-pre-line"
               style={{
                 fontFamily: "'Cormorant Garamond',serif",
                 color: "#8c3a55",
@@ -1000,7 +990,7 @@ export default function Template4({
                 lineHeight: 1.7,
               }}
             >
-              {wedding.description1}
+              {description1}
             </p>
             <span
               className="absolute -bottom-6 right-5 text-5xl leading-none rotate-180 block"
@@ -1077,8 +1067,8 @@ export default function Template4({
             )}
 
             {time && (
-              <div className="flex flex-col items-center gap-3 mt-3">
-                <AnimatedClock time={time} visible={heroInView.inView} />
+              <div ref={clockInView.ref} className="flex flex-col items-center gap-3 mt-3">
+                <AnimatedClock time={time} visible={clockInView.inView} />
                 <div
                   className="inline-block px-4 py-1.5 rounded-full"
                   style={{
@@ -1103,12 +1093,25 @@ export default function Template4({
             {wedding.wedding_date && (
               <AnimatedCalendar dateStr={wedding.wedding_date} />
             )}
+
+            <div className="mt-6">
+              <Countdown
+                dateStr={wedding.wedding_date}
+                lang="kk"
+                color={C.burgundy}
+                mutedColor={C.rose500}
+                tileBackground={C.rose50}
+                tileBorder={C.rose200}
+                numberFont="'Cormorant Garamond', serif"
+                labelFont="'Montserrat', sans-serif"
+              />
+            </div>
           </div>
         </FadeIn>
       )}
 
       {/* ─── VENUE ─── */}
-      {(wedding.venue_name || wedding.venue_address) && (
+      {(venueName || venueAddress || location.mapsUrl) && (
         <FadeIn className="py-4 px-6 text-center">
           <div
             className="relative rounded-3xl p-6"
@@ -1136,7 +1139,7 @@ export default function Template4({
             >
               Мекенжайы
             </h4>
-            {wedding.venue_name && (
+            {venueName && (
               <h3
                 style={{
                   fontFamily: "'Cormorant Garamond',serif",
@@ -1146,23 +1149,140 @@ export default function Template4({
                   marginBottom: 4,
                 }}
               >
-                {wedding.venue_name}
+                {venueName}
               </h3>
             )}
-            {wedding.venue_address && (
+            {venueAddress && (
               <p
                 style={{
-                  fontSize: 12,
-                  color: "rgba(155,36,71,0.8)",
+                  fontSize: 13,
+                  color: "rgba(155,36,71,0.85)",
                   lineHeight: 1.6,
-                  maxWidth: 280,
-                  margin: "0 auto 20px",
+                  maxWidth: 300,
+                  margin: "0 auto",
                 }}
               >
-                {wedding.venue_address}
+                {venueAddress}
               </p>
             )}
+            {location.embedUrl && (
+              <div className="mt-5">
+                <GoogleMapEmbed
+                  address={venueAddress}
+                  location={raw.latitude}
+                  longitude={raw.longitude}
+                  accentColor={C.burgundy}
+                  height={190}
+                />
+              </div>
+            )}
+            {(location.mapsUrl || tel) && (
+              <div className="mt-5 flex gap-3">
+                {location.mapsUrl && (
+                  <a
+                    href={location.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-full"
+                    style={{
+                      background: C.burgundy,
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      letterSpacing: "0.08em",
+                      boxShadow: "0 10px 22px -10px rgba(109,33,56,0.7)",
+                    }}
+                  >
+                    <IconPin size={15} color="#fff" />
+                    Жол сілтеу
+                  </a>
+                )}
+                {tel && (
+                  <a
+                    href={tel}
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-full"
+                    style={{
+                      border: `1px solid ${C.rose300}`,
+                      color: C.burgundy,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      letterSpacing: "0.08em",
+                      background: "#fff",
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" />
+                    </svg>
+                    Хабарласу
+                  </a>
+                )}
+              </div>
+            )}
           </div>
+        </FadeIn>
+      )}
+
+      {extras.length > 0 && (
+        <FadeIn className="py-4 px-6">
+          <div
+            className="rounded-3xl p-6"
+            style={{
+              background: "rgba(255,255,255,0.85)",
+              border: `1px solid ${C.rose200}`,
+              boxShadow: "0 4px 18px rgba(155,36,71,0.07)",
+            }}
+          >
+            <h4
+              className="text-center"
+              style={{
+                fontSize: 11,
+                letterSpacing: "0.25em",
+                textTransform: "uppercase",
+                color: C.rose600,
+                fontWeight: 700,
+                marginBottom: 14,
+              }}
+            >
+              Қосымша ақпарат
+            </h4>
+            <ul className="space-y-3">
+              {extras.map((e, i) => (
+                <li key={i} className="flex items-start gap-3">
+                  <span className="mt-1.5 shrink-0">
+                    <IconDiamond size={8} />
+                  </span>
+                  <p
+                    className="whitespace-pre-line"
+                    style={{ fontSize: 14, lineHeight: 1.65, color: "#612133" }}
+                  >
+                    {e}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </FadeIn>
+      )}
+
+      {/* ─── PROGRAMME ─── */}
+      {Array.isArray(raw.program) && raw.program.length > 0 && (
+        <FadeIn className="py-4 px-6">
+          <WeddingProgram
+            program={raw.program}
+            lang={defaultLang}
+            theme={{
+              title: C.burgundy,
+              text: C.text,
+              muted: C.dusty,
+              accent: C.rose600,
+              line: C.rose200,
+              card: "rgba(255,255,255,0.85)",
+              cardBorder: C.rose200,
+              displayFont: "'Cormorant Garamond', serif",
+              bodyFont: "'Montserrat', sans-serif",
+            }}
+            radius={24}
+          />
         </FadeIn>
       )}
 
@@ -1207,14 +1327,7 @@ export default function Template4({
           </div>
         </FadeIn>
         <FadeIn delay={80}>
-          <div
-            className="rounded-3xl p-6"
-            style={{
-              background: "rgba(255,255,255,0.9)",
-              border: `1px solid ${C.rose200}`,
-              boxShadow: "0 4px 18px rgba(155,36,71,0.09)",
-            }}
-          >
+          <div className="px-1 pt-2">
             <RSVPSection
               weddingId={wedding.id}
               accentColor={C.burgundy}
@@ -1245,14 +1358,7 @@ export default function Template4({
           </div>
         </FadeIn>
         <FadeIn delay={80}>
-          <div
-            className="rounded-3xl p-6"
-            style={{
-              background: "rgba(255,255,255,0.9)",
-              border: `1px solid ${C.rose200}`,
-              boxShadow: "0 4px 18px rgba(155,36,71,0.09)",
-            }}
-          >
+          <div className="px-1 pt-2">
             <MessageSection
               weddingId={wedding.id}
               accentColor={C.burgundy}
@@ -1378,7 +1484,11 @@ export default function Template4({
         }}
       />
 
-      <MusicPlayer />
+      <FloatingMusic
+        src={resolveSongSrc(raw.extra5, "women")}
+        color={C.burgundy}
+        background="rgba(255,255,255,0.9)"
+      />
     </div>
   );
 }

@@ -120,7 +120,7 @@ function FloralInitialCard({ letter, name }: FloralInitialCardProps) {
         <GoldCircleSVG /> {/* ← нэг л SVG компонент */}
         <span
           style={{
-            fontFamily: "'Playfair Display',Georgia,serif",
+            fontFamily: "'Playfair',Georgia,serif",
             fontSize: "68px",
             fontWeight: 700,
             lineHeight: 1,
@@ -166,8 +166,8 @@ export default function FloralInitialAvatar({
 
   return (
     <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Cinzel:wght@400&display=swap');
+      <style dangerouslySetInnerHTML={{ __html: `
+        @import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Cinzel:wght@400&display=swap');
         @keyframes fi-fadein {
           from { opacity:0; transform:translateY(14px); }
           to   { opacity:1; transform:translateY(0); }
@@ -179,7 +179,7 @@ export default function FloralInitialAvatar({
         .fi-card-anim { animation: fi-fadein 0.9s cubic-bezier(0.22,1,0.36,1) both; }
         .fi-card-anim:nth-child(1) { animation-delay:0.05s; }
         .fi-card-anim:nth-child(3) { animation-delay:0.2s; }
-      `}</style>
+      ` }} />
 
       <div
         style={{
@@ -215,7 +215,7 @@ export default function FloralInitialAvatar({
           />
           <span
             style={{
-              fontFamily: "'Playfair Display',Georgia,serif",
+              fontFamily: "'Playfair',Georgia,serif",
               fontStyle: "italic",
               fontSize: "22px",
               color: "#C9A84C",

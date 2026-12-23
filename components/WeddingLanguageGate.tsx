@@ -2,25 +2,15 @@
 
 import { useState, useRef, useEffect } from "react";
 import type { Wedding } from "@/lib/supabase";
-import Template1 from "@/components/templates/Template1";
-import Template2 from "@/components/templates/Template2";
-import Template3 from "@/components/templates/Template3";
+import TemplateRenderer from "@/components/TemplateRenderer";
+import { formatWeddingDateDots } from "@/lib/wedding-utils";
 import Template4 from "@/components/templates/Template4";
-import Template5 from "@/components/templates/Template5";
-import Template6 from "@/components/templates/Template6";
-import Template7 from "@/components/templates/Template7";
-import Template8 from "@/components/templates/Template8";
 
 type Lang = "kk" | "mn";
 
 function formatDateShort(iso: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return d.toLocaleDateString("mn-MN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  // Text-based so the viewer's timezone never shifts the day.
+  return formatWeddingDateDots(iso);
 }
 
 function LanguagePicker({
@@ -74,7 +64,7 @@ function LanguagePicker({
     };
 
     // Hearts rise from the very bottom of the screen and fade out by the
-    // time they reach the "Шақыру · Урилға" label, roughly 30% down from
+    // time they reach the "Шақыру · Урилга" label, roughly 30% down from
     // the top — then they respawn at the bottom.
     const fadeZoneTop = () => canvas.height * 0.3;
 
@@ -136,8 +126,8 @@ function LanguagePicker({
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600;700&display=swap');
+      <style dangerouslySetInnerHTML={{ __html: `
+        @import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Montserrat:wght@400;500;600;700&display=swap');
 
         @keyframes plp-fade-up {
           from { opacity: 0; transform: translateY(14px); }
@@ -162,7 +152,7 @@ function LanguagePicker({
           transition: transform 0.6s ease;
         }
         .plp-btn-primary:hover::after { transform: translateX(100%); }
-      `}</style>
+      ` }} />
 
       {/* Full-bleed couple photo */}
       <div className="absolute inset-0 z-0">
@@ -206,14 +196,14 @@ function LanguagePicker({
             textTransform: "uppercase",
           }}
         >
-          Шақыру &nbsp;·&nbsp; Урилға
+          Шақыру &nbsp;·&nbsp; Урилга
         </p>
 
         {/* 2-4. Names with & between, italic script */}
         <h1
           className="plp-fade-2 mt-3 leading-[1.05]"
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Playfair', serif",
             fontStyle: "italic",
             fontWeight: 500,
             fontSize: "clamp(2.4rem, 12vw, 3.1rem)",
@@ -225,7 +215,7 @@ function LanguagePicker({
         <span
           className="plp-fade-3 block leading-none my-1"
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Playfair', serif",
             fontStyle: "italic",
             fontWeight: 500,
             fontSize: "clamp(1.5rem, 7vw, 1.9rem)",
@@ -237,7 +227,7 @@ function LanguagePicker({
         <h1
           className="plp-fade-4 leading-[1.05] mb-4"
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Playfair', serif",
             fontStyle: "italic",
             fontWeight: 500,
             fontSize: "clamp(2.4rem, 12vw, 3.1rem)",
@@ -352,21 +342,7 @@ export default function WeddingLanguageGate({ wedding }: { wedding: Wedding }) {
 
   return (
     <div className="relative">
-      {wedding.template === "luxury" && (
-        <Template2 wedding={wedding} defaultLang={lang} key={lang} />
-      )}
-      {wedding.template === "bohemian" && <Template3 wedding={wedding} />}
-      {wedding.template === "sage" && (
-        <Template5 wedding={wedding} defaultLang={lang} key={lang} />
-      )}
-      {wedding.template === "blush" && (
-        <Template6 wedding={wedding} defaultLang={lang} key={lang} />
-      )}
-      {wedding.template === "midnight" && <Template7 wedding={wedding} />}
-      {wedding.template === "terracotta" && <Template8 wedding={wedding} />}
-      {(wedding.template === "romantic" || !wedding.template) && (
-        <Template1 wedding={wedding} defaultLang={lang} key={lang} />
-      )}
+      <TemplateRenderer wedding={wedding} lang={lang} />
     </div>
   );
 }

@@ -1,14 +1,13 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { isPreviewWeddingId } from "@/lib/sample-wedding";
 
 type RSVPStatus = "attending" | "not_attending" | "maybe";
 type Lang = "kk" | "mn";
 
 const STORAGE_KEY = (weddingId: string) => `rsvp_sent_${weddingId}`;
 
-const HEADLINE = "'Playfair Display', Georgia, serif";
-const BODY = "'Montserrat', sans-serif";
 
 /* ======================================================================
    BILINGUAL SUPPORT (Kazakh / Mongolian)
@@ -62,107 +61,53 @@ const RSVP_TRANSLATIONS: Record<Lang, RsvpTranslationSet> = {
   },
 };
 
-function useInView(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-  return { ref, visible };
-}
-
-const IcUsersRsvp = ({ color }: { color: string }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <path
-      d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
-      stroke={color}
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      fill="none"
-    />
-  </svg>
-);
-
-const IcRingSmallRsvp = ({ color }: { color: string }) => (
-  <svg width="34" height="34" viewBox="0 0 60 60" fill="none">
-    <defs>
-      <radialGradient id="rsvp-gem-g" cx="35%" cy="30%" r="65%">
-        <stop offset="0%" stopColor="white" />
-        <stop offset="45%" stopColor="#FDF2F8" />
-        <stop offset="100%" stopColor={color} />
-      </radialGradient>
-    </defs>
-    <circle
-      cx="30"
-      cy="35"
-      r="15"
-      fill="none"
-      stroke={color}
-      strokeWidth="1.6"
-      opacity="0.7"
-    />
-    <line
-      x1="30"
-      y1="25"
-      x2="30"
-      y2="19"
-      stroke={color}
-      strokeWidth="1"
-      opacity="0.7"
-    />
-    <polygon
-      points="30,10 24.5,17.5 30,25 35.5,17.5"
-      fill="url(#rsvp-gem-g)"
-      stroke={color}
-      strokeWidth="1"
-      strokeLinejoin="round"
-      opacity="0.9"
-    />
-  </svg>
-);
-
+/**
+ * Guest reply form, shared by every template. Flat and modern on purpose: an
+ * underlined name field, three pill choices and one button — no boxes, so it
+ * sits naturally inside any design. Fonts are inherited from the template;
+ * `displayFont` is used for the "thank you" line.
+ */
 export default function RSVPSection({
   weddingId,
   accentColor = "#7B3F5E",
-  lightColor = "#FDF6F0",
   lang = "kk",
+  dark = false,
+  displayFont = "'Playfair', Georgia, serif",
 }: {
   weddingId: string;
   accentColor?: string;
+  /** Kept for older call sites; no longer used (the form has no background). */
   lightColor?: string;
   lang?: Lang;
+  /** Set on dark templates: light text and lines, dark button text. */
+  dark?: boolean;
+  displayFont?: string;
 }) {
   const t = RSVP_TRANSLATIONS[lang];
+  const text = dark ? "#f3f4f6" : "#1e1b18";
+  const muted = dark ? "rgba(243,244,246,0.62)" : "rgba(30,27,24,0.55)";
+  const line = dark ? "rgba(255,255,255,0.22)" : "rgba(30,27,24,0.16)";
+  const onAccent = dark ? "#0f172a" : "#fff";
 
   const [name, setName] = useState("");
   const [status, setStatus] = useState<RSVPStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-
-  const { ref: cardRef, visible: cardVisible } = useInView(0.15);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem(STORAGE_KEY(weddingId))) {
-      setDone(true);
-    }
+    if (isPreviewWeddingId(weddingId)) return;
+    if (localStorage.getItem(STORAGE_KEY(weddingId))) setDone(true);
   }, [weddingId]);
 
   async function handleSubmit() {
     if (!name.trim() || !status) return;
+    // Demo / unsaved preview: show the success state without saving.
+    if (isPreviewWeddingId(weddingId)) {
+      setDone(true);
+      return;
+    }
     setLoading(true);
     setError("");
     const { error: err } = await supabase.from("rsvp").insert({
@@ -179,263 +124,144 @@ export default function RSVPSection({
     setLoading(false);
   }
 
-  const sharedStyles = (
-    <style>{`
-      @keyframes rsvp-spin { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
-      @keyframes rsvp-reveal { 0%{opacity:0; transform:translateY(20px);} 100%{opacity:1; transform:translateY(0);} }
-    `}</style>
-  );
+  const label: React.CSSProperties = {
+    display: "block",
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: "0.2em",
+    textTransform: "uppercase",
+    color: muted,
+    margin: 0,
+  };
 
   // ── Already sent ──
   if (done) {
     return (
-      <div
-        style={{ textAlign: "center", animation: "rsvp-reveal 0.7s ease both" }}
-      >
-        {sharedStyles}
-        <div className="flex justify-center mb-3">
-          <IcRingSmallRsvp color={accentColor} />
-        </div>
-        <p
-          style={{
-            fontFamily: HEADLINE,
-            fontWeight: 600,
-            fontSize: 20,
-            color: accentColor,
-            marginBottom: 6,
-          }}
+      <div className="rsvp-in" style={{ textAlign: "center", padding: "8px 0", fontFamily: "inherit" }}>
+        <style dangerouslySetInnerHTML={{ __html: "@keyframes rsvp-in{from{opacity:0;translate:0 12px}}.rsvp-in{animation:rsvp-in .7s ease both}" }} />
+        <span
+          className="inline-flex items-center justify-center"
+          style={{ width: 52, height: 52, borderRadius: "50%", border: `1px solid ${accentColor}`, color: accentColor }}
         >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </span>
+        <p style={{ fontFamily: displayFont, fontStyle: "italic", fontSize: 28, color: text, margin: "14px 0 4px" }}>
           {t.thanks}
         </p>
-        <p
-          style={{
-            fontFamily: BODY,
-            fontSize: 14,
-            color: `${accentColor}99`,
-            margin: 0,
-          }}
-        >
-          {t.received}
-        </p>
+        <p style={{ fontSize: 14, color: muted, margin: 0 }}>{t.received}</p>
       </div>
     );
   }
 
+  const ready = !!name.trim() && !!status;
+
   // ── Form ──
   return (
-    <div
-      ref={cardRef}
-      style={{
-        opacity: cardVisible ? 1 : 0,
-        transform: cardVisible ? "translateY(0)" : "translateY(16px)",
-        transition: "opacity 0.6s ease, transform 0.6s ease",
-      }}
-    >
-      {sharedStyles}
-
-      <div className="flex items-center justify-center gap-2 mb-4">
-        <IcUsersRsvp color={accentColor} />
-        <p
-          style={{
-            fontFamily: BODY,
-            fontSize: 12,
-            letterSpacing: "0.15em",
-            fontWeight: 600,
-            color: accentColor,
-            margin: 0,
-            textTransform: "uppercase",
-          }}
-        >
-          {t.writeYourName}
-        </p>
-      </div>
-
+    <div style={{ fontFamily: "inherit", color: text, textAlign: "left" }}>
+      <label htmlFor={`rsvp-name-${weddingId}`} style={label}>
+        {t.writeYourName}
+      </label>
       <input
+        id={`rsvp-name-${weddingId}`}
         value={name}
         onChange={(e) => setName(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={t.namePlaceholder}
+        autoComplete="name"
         style={{
           width: "100%",
-          borderRadius: 12,
-          padding: "12px 16px",
-          fontSize: 15,
-          fontFamily: BODY,
-          color: "#1e1b18",
-          border: `1.5px solid ${accentColor}30`,
-          background: "rgba(255,255,255,0.8)",
+          padding: "12px 0 10px",
+          fontSize: 18,
+          fontFamily: "inherit",
+          color: text,
+          background: "transparent",
+          border: 0,
+          borderBottom: `1px solid ${focused ? accentColor : line}`,
+          borderRadius: 0,
           outline: "none",
-          marginBottom: 20,
-          transition: "border-color 0.2s, box-shadow 0.2s",
-        }}
-        onFocus={(e) => {
-          e.target.style.borderColor = `${accentColor}80`;
-          e.target.style.boxShadow = `0 0 0 3px ${accentColor}14`;
-        }}
-        onBlur={(e) => {
-          e.target.style.borderColor = `${accentColor}30`;
-          e.target.style.boxShadow = "none";
+          transition: "border-color .25s",
         }}
       />
 
-      <p
-        style={{
-          fontFamily: BODY,
-          fontSize: 12,
-          letterSpacing: "0.15em",
-          fontWeight: 600,
-          color: accentColor,
-          textAlign: "center",
-          marginBottom: 12,
-          textTransform: "uppercase",
-        }}
-      >
-        {t.attendingQuestion}
-      </p>
-
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-          marginBottom: 20,
-        }}
-      >
+      <p style={{ ...label, marginTop: 28 }}>{t.attendingQuestion}</p>
+      <div role="radiogroup" aria-label={t.attendingQuestion} className="flex flex-wrap gap-2" style={{ marginTop: 12 }}>
         {t.options.map((opt) => {
           const selected = status === opt.value;
           return (
             <button
               key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              title={opt.desc}
               onClick={() => setStatus(opt.value)}
+              className="inline-flex items-center gap-2 rounded-full transition-colors active:scale-95"
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 16px",
-                borderRadius: 12,
-                border: selected
-                  ? `2px solid ${accentColor}`
-                  : `1.5px solid ${accentColor}25`,
-                background: selected
-                  ? `linear-gradient(135deg, ${accentColor}14, ${accentColor}08)`
-                  : "rgba(255,255,255,0.5)",
+                padding: "10px 16px",
+                fontSize: 14,
+                fontWeight: selected ? 600 : 500,
+                fontFamily: "inherit",
                 cursor: "pointer",
-                transition: "all 0.2s ease",
-                textAlign: "left",
+                border: `1px solid ${selected ? accentColor : line}`,
+                background: selected ? accentColor : "transparent",
+                color: selected ? onAccent : text,
               }}
             >
-              <div
-                style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: "50%",
-                  border: selected
-                    ? `2px solid ${accentColor}`
-                    : `2px solid ${accentColor}38`,
-                  background: selected ? accentColor : "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                {selected && (
-                  <svg
-                    width="9"
-                    height="9"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="3"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                )}
-              </div>
-              <div>
-                <p
-                  style={{
-                    fontFamily: BODY,
-                    fontSize: 13,
-                    fontWeight: selected ? 600 : 500,
-                    color: selected ? accentColor : "#1e1b18",
-                    margin: 0,
-                  }}
-                >
-                  {opt.label}
-                </p>
-                <p
-                  style={{
-                    fontFamily: BODY,
-                    fontSize: 12,
-                    color: `${accentColor}80`,
-                    margin: 0,
-                    marginTop: 1,
-                  }}
-                >
-                  {opt.desc}
-                </p>
-              </div>
+              {selected && (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              )}
+              {opt.label}
             </button>
           );
         })}
       </div>
 
       {error && (
-        <p
-          style={{
-            color: "#c0392b",
-            fontFamily: BODY,
-            fontSize: 12,
-            textAlign: "center",
-            marginBottom: 10,
-          }}
-        >
+        <p role="alert" style={{ color: "#c0392b", fontSize: 13, margin: "16px 0 0" }}>
           {error}
         </p>
       )}
 
       <button
+        type="button"
         onClick={handleSubmit}
-        disabled={loading || !name.trim() || !status}
+        disabled={loading || !ready}
+        className="w-full flex items-center justify-center gap-2 rounded-full transition-opacity"
         style={{
-          width: "100%",
-          padding: "13px 0",
-          borderRadius: 999,
+          marginTop: 28,
+          padding: "15px 0",
           background: accentColor,
-          color: "#fff",
-          fontFamily: BODY,
-          fontSize: 12,
-          letterSpacing: "0.15em",
-          textTransform: "uppercase",
+          color: onAccent,
+          fontFamily: "inherit",
+          fontSize: 13,
           fontWeight: 600,
-          border: "none",
-          cursor: !name.trim() || !status ? "not-allowed" : "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          opacity: loading || !name.trim() || !status ? 0.4 : 1,
-          boxShadow: `0 8px 20px ${accentColor}30`,
-          transition: "opacity 0.2s",
+          letterSpacing: "0.16em",
+          textTransform: "uppercase",
+          border: 0,
+          cursor: ready ? "pointer" : "not-allowed",
+          opacity: loading || !ready ? 0.45 : 1,
         }}
       >
         {loading ? (
           <>
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="white"
-              strokeWidth="2"
-              style={{ animation: "rsvp-spin 1s linear infinite" }}
-            >
+            <style dangerouslySetInnerHTML={{ __html: "@keyframes rsvp-spin{to{rotate:360deg}}" }} />
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: "rsvp-spin 1s linear infinite" }} aria-hidden>
               <path d="M21 12a9 9 0 1 1-6.219-8.56" />
             </svg>
             {t.sending}
           </>
         ) : (
-          t.send
+          <>
+            {t.send}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </>
         )}
       </button>
     </div>

@@ -182,7 +182,7 @@ export default function TemplateCard({ wedding }: { wedding: Wedding }) {
         <h2
           className={`font-light leading-tight truncate ${style.title}`}
           style={{
-            fontFamily: "'Playfair Display', Georgia, serif",
+            fontFamily: "'Playfair', Georgia, serif",
             fontStyle: "italic",
             fontSize: "13px",
           }}

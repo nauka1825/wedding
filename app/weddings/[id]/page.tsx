@@ -101,7 +101,7 @@ export default async function WeddingDetailPage({
           fontFamily: "'Jost', sans-serif",
         }}
       >
-        <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&family=Jost:wght@300;400&display=swap');`}</style>
+        <style dangerouslySetInnerHTML={{ __html: `@import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Jost:wght@300;400&display=swap');` }} />
 
         <div className="relative flex items-center justify-center mb-2">
           <div
@@ -137,7 +137,7 @@ export default async function WeddingDetailPage({
 
         <p
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Playfair', serif",
             fontStyle: "italic",
             fontSize: "22px",
             color: "#2F6E91",
@@ -178,12 +178,12 @@ export default async function WeddingDetailPage({
           ← қайта бастаңыз.
         </a>
 
-        <style>{`
+        <style dangerouslySetInnerHTML={{ __html: `
           @keyframes spin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
           }
-        `}</style>
+        ` }} />
       </div>
     );
   }

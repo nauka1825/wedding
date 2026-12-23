@@ -9,7 +9,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        playfair: ['"Playfair Display"', 'serif'],
+        playfair: ['"Playfair"', 'serif'],
         cormorant: ['"Cormorant Garamond"', 'serif'],
         josefin: ['"Josefin Sans"', 'sans-serif'],
       },

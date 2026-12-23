@@ -148,7 +148,7 @@ export default function AdminRSVPPage() {
         padding: "28px 16px 80px",
       }}
     >
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap');
         * { box-sizing: border-box; }
         input:focus { outline: none; }
@@ -156,7 +156,7 @@ export default function AdminRSVPPage() {
         .fade-in { animation: fadeIn 0.35s ease both; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .spin { animation: spin 0.9s linear infinite; }
-      `}</style>
+      ` }} />
 
       <div style={{ maxWidth: 560, margin: "0 auto" }}>
         {/* Title */}

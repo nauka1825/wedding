@@ -35,6 +35,9 @@ export type Wedding = {
   latitude: number | string | null;
   longitude: number | null;
   payment: string | null
+  /** Той бағдарламасы — jsonb array of { time, kk, mn }. Needs the
+   *  `program` column (supabase/migrations/20261223_add_wedding_program.sql). */
+  program?: { time: string; kk: string; mn: string }[] | null
 }
 
 export async function uploadImage(file: File, path: string): Promise<string | null> {

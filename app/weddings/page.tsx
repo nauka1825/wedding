@@ -4,7 +4,7 @@ import { supabase, Wedding } from "@/lib/supabase";
 import TemplateCard from "@/components/TemplateCard";
 import Link from "next/link";
 
-const ADMIN_PASSWORD = "nauka2026";
+const ADMIN_PASSWORD = "Nauka99521825@";
 
 export default function WeddingsPage() {
   const [weddings, setWeddings] = useState<Wedding[]>([]);
@@ -148,7 +148,9 @@ export default function WeddingsPage() {
             "linear-gradient(135deg, #FDF0F5 0%, #FDF6F0 50%, #F0F5FD 100%)",
         }}
       >
-        <style>{`
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           @keyframes shake {
             0%, 100% { transform: translateX(0); }
             20% { transform: translateX(-8px); }
@@ -157,7 +159,9 @@ export default function WeddingsPage() {
             80% { transform: translateX(5px); }
           }
           .shake { animation: shake 0.45s ease; }
-        `}</style>
+        `,
+          }}
+        />
 
         {/* Icon */}
         <div
@@ -184,7 +188,7 @@ export default function WeddingsPage() {
 
         <p
           style={{
-            fontFamily: "'Playfair Display', Georgia, serif",
+            fontFamily: "'Playfair', Georgia, serif",
             fontStyle: "italic",
             fontSize: "22px",
             color: "#7A4F5A",
@@ -463,7 +467,7 @@ export default function WeddingsPage() {
 
             <p
               style={{
-                fontFamily: "'Playfair Display', Georgia, serif",
+                fontFamily: "'Playfair', Georgia, serif",
                 fontStyle: "italic",
                 fontSize: "19px",
                 color: "#453035",

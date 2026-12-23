@@ -1,1902 +1,203 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Wedding } from "@/lib/supabase";
+
+/**
+ * Template 1 — "Romantic": a modern, airy romantic invitation.
+ * Blush paper, rose and deep-wine accents, Playfair italic headings, Mulish
+ * text and a touch of handwriting (Bad Script) — all three cover every Kazakh
+ * letter. Arched hero photo with floating hearts, a month calendar where a
+ * heart draws itself around the day, an alternating timeline, a swipeable
+ * gallery and flat (card-less) RSVP and wishes. Scroll-in motion is shared
+ * with the other templates (./motion).
+ */
+import { useState, type CSSProperties } from "react";
+import type { Wedding } from "@/lib/supabase";
 import MessageSection from "@/components/MessageSection";
+import RSVPSection from "@/components/RSVPSection";
+import GoogleMapEmbed from "@/components/GoogleMapEmbed";
+import Countdown from "./Countdown";
+import FloatingMusic from "./FloatingMusic";
+import Lightbox from "./Lightbox";
+import { rv, RevealWords } from "./motion";
+import { FaInstagram } from "react-icons/fa";
+import { FiArrowUpRight, FiMapPin, FiPhone } from "react-icons/fi";
 import {
-  FaHeart,
-  FaStar,
-  FaMapMarkerAlt,
-  FaCalendarAlt,
-  FaLock,
-  FaBars,
-  FaTimes,
-  FaImages,
-  FaEnvelopeOpenText,
-  FaChevronLeft,
-  FaChevronRight,
-  FaCameraRetro,
-  FaInfoCircle,
-} from "react-icons/fa";
-import { MdOutlineCalendarMonth, MdOutlineSchedule } from "react-icons/md";
-import { BsStars } from "react-icons/bs";
-import Song from "../song";
-import RSVPSection from "../RSVPSection";
-import GoogleMapEmbed from "../GoogleMapEmbed";
+  pickLang,
+  parseWeddingDate,
+  resolveVenueLocation,
+  formatWeddingDateDots,
+  formatWeddingDateLong,
+  telHref,
+  instagramHref,
+  decodeHtmlEntities,
+  kazGenitive,
+  kazWith,
+  WEEKDAYS,
+  parseProgram,
+  programTitle,
+  resolveSongSrc,
+} from "@/lib/wedding-utils";
 
-/* ───────────────────────────────────────────────────────────
-   DESIGN TOKENS — Template1-ийн романтик (розово-lavender) палитр
-   ─────────────────────────────────────────────────────────── */
-const C = {
-  primary: "#602846",
-  onPrimary: "#ffffff",
-  primaryContainer: "#7b3f5e",
-  onPrimaryContainer: "#feb0d4",
-  onPrimaryFixedVariant: "#4a1f37",
-  primaryFixedDim: "#c98aab",
-  secondary: "#745664",
-  onSecondary: "#ffffff",
-  secondaryContainer: "#fdd5e6",
-  onSecondaryContainer: "#785a68",
-  secondaryFixed: "#f6dbe8",
-  secondaryFixedDim: "#e3b6cd",
-  background: "#fff8f2",
-  onBackground: "#1e1b18",
-  surface: "#fff8f2",
-  surfaceContainerLow: "#f9f2ec",
-  surfaceContainer: "#f3ede7",
-  surfaceContainerHigh: "#eee7e1",
-  surfaceContainerHighest: "#e8e1dc",
-  surfaceContainerLowest: "#ffffff",
-  onSurface: "#1e1b18",
-  onSurfaceVariant: "#514348",
-  outline: "#837379",
-  outlineVariant: "#d5c2c8",
-  inverseSurface: "#332e30",
-  inverseOnSurface: "#f8eef3",
-  tertiary: "#443a35",
-  onTertiary: "#ffffff",
-  accent: "#c9a0b0", // Template2-ийн "gold" ornament-ийн орлуулга — розово-алтан өнгө
-};
-
-const HEADLINE_FONT = "'Playfair Display', Georgia, serif";
-const BODY_FONT = "'Montserrat', sans-serif";
-
-const F_DISPLAY_LG_MOBILE = {
-  fontFamily: HEADLINE_FONT,
-  fontSize: 40,
-  lineHeight: 1.2,
-  fontWeight: 700,
-};
-const F_HEADLINE_MD = {
-  fontFamily: HEADLINE_FONT,
-  fontSize: 32,
-  lineHeight: 1.3,
-  fontWeight: 400,
-};
-const F_LABEL_CAPS = {
-  fontFamily: BODY_FONT,
-  fontSize: 12,
-  lineHeight: 1.2,
-  letterSpacing: "0.2em",
-  fontWeight: 600,
-  textTransform: "uppercase" as const,
-};
-const F_BODY_LG = {
-  fontFamily: HEADLINE_FONT,
-  fontSize: 20,
-  lineHeight: 1.6,
-  fontStyle: "italic" as const,
-  fontWeight: 400,
-};
-const F_BODY_MD = {
-  fontFamily: BODY_FONT,
-  fontSize: 15,
-  lineHeight: 1.6,
-  fontWeight: 400,
-};
-
-const KAZ_MONTHS = [
-  "Қаңтар",
-  "Ақпан",
-  "Наурыз",
-  "Сәуір",
-  "Мамыр",
-  "Маусым",
-  "Шілде",
-  "Тамыз",
-  "Қыркүйек",
-  "Қазан",
-  "Қараша",
-  "Желтоқсан",
-];
-
-const MON_MONTHS = [
-  "1-р сар",
-  "2-р сар",
-  "3-р сар",
-  "4-р сар",
-  "5-р сар",
-  "6-р сар",
-  "7-р сар",
-  "8-р сар",
-  "9-р сар",
-  "10-р сар",
-  "11-р сар",
-  "12-р сар",
-];
-
-const KAZ_DAYS = [
-  "ЖЕКСЕНБІ",
-  "ДҮЙСЕНБІ",
-  "СЕЙСЕНБІ",
-  "СӘРСЕНБІ",
-  "БЕЙСЕНБІ",
-  "ЖҰМА",
-  "СЕНБІ",
-];
-const MON_DAYS = [
-  "НЯМ",
-  "ДАВАА",
-  "МЯГМАР",
-  "ЛХАГВА",
-  "ПҮРЭВ",
-  "БААСАН",
-  "БЯМБА",
-];
-
-/* ======================================================================
-   BILINGUAL SUPPORT (Kazakh / Mongolian) — Template2-той ижил интерфейс
-   ====================================================================== */
 export type Lang = "kk" | "mn";
 
-interface T1Translations {
-  langButtonLabel: string;
-  nav: {
-    hero: string;
-    photos: string;
-    details: string;
-    poem: string;
-    messages: string;
-  };
-  heroEyebrow: string;
-  tagline: string;
-  heroFallback: (maleName: string, femaleName: string) => string;
-  organizerTitle: string;
-  groomSide: string;
-  brideSide: string;
-  ourStoryLabel: string;
-  weddingMemories: string;
-  dateLabel: string;
-  timeLabel: string;
-  atTime: (time: string) => string;
-  venueLabel: string;
-  viewOnMap: string;
-  extraInfoTitle: string;
-  rsvpTitle: string;
-  rsvpSubtitle: string;
-  footerPoem: string;
-  builtWithLove: string;
-  paymentLocked: string;
-}
+/* ─── Design tokens ─── */
+const PAPER = "#FBF6F4";
+const BLUSH = "#F5E6E4";
+const ROSE = "#C98B95";
+const ROSE_SOFT = "#E9C6CB";
+const WINE = "#5E2A3E";
+const INK = "#2E2226";
+const MUTED = "#8A767B";
+const LINE = "rgba(94, 42, 62, 0.15)";
 
-const T1_TRANSLATIONS: Record<Lang, T1Translations> = {
+const DISPLAY = "'Playfair', Georgia, serif";
+const BODY = "'Mulish', 'Montserrat', system-ui, sans-serif";
+const SCRIPT = "'Bad Script', cursive";
+const FONT_IMPORT =
+  "@import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;1,400;1,500&family=Mulish:wght@300;400;500;600;700&family=Bad+Script&display=swap');";
+
+/* ─── Texts ─── */
+const T = {
   kk: {
-    langButtonLabel: "ҚАЗ",
-    nav: {
-      hero: "Ғашықтар",
-      photos: "Фотолар",
-      details: "Мереке",
-      poem: "Хикая",
-      messages: "Тілектер",
-    },
-    heroEyebrow: "Үйлену тойына шақыру",
-    tagline: "Бірге болуға серт бердік",
-    heroFallback: (male, female) =>
-      `Ерекше сезімдер бізді біріктірді. ${male} мен ${female} өздерінің ерекше күнінде сіздерді куә болуға шақырады.`,
-    organizerTitle: "Той иелері",
-    groomSide: "Жігіт жағы",
-    brideSide: "Қыз жағы",
-    ourStoryLabel: "Біздің хикая",
-    weddingMemories: "Той естеліктері",
-    dateLabel: "Күні",
-    timeLabel: "Уақыты",
-    atTime: (time) => `Сағат ${time}-де`,
-    venueLabel: "Мекен-жайы / Venue",
-    viewOnMap: "КАРТАДАН КӨРУ",
-    extraInfoTitle: "ҚОСЫМША АҚПАРАТ",
-    rsvpTitle: "Тойға келетініңізді растаңыз",
-    rsvpSubtitle: "Өтініш, жауабыңызды алдын ала беріңіз",
-    footerPoem:
-      "Біз екеуміз тек екеуміз\nЖүректермен бір екенбіз\nМен сен үшін сен мен үшін\nЖаралған екенбіз",
-    builtWithLove: "СҮЙІСПЕНШІЛІКПЕН ЖАСАЛДЫ.",
+    married: "Біз үйленеміз!",
+    eyebrow: "Үйлену тойына шақыру",
+    invitation: "Шақыру",
+    greeting: (m: string, f: string) =>
+      `Құрметті ағайын-туыс, құда-жекжат, дос-жарандар! Сіздерді ${m} ${kazWith(m)} ${f}${kazGenitive(f)} шаңырақ көтеру тойының қадірлі қонағы болуға шақырамыз.`,
+    saveDate: "Той күні",
+    startsAt: "Басталуы",
+    program: "Той бағдарламасы",
+    venue: "Той өтетін орын",
+    route: "Жол сілтеу",
+    call: "Қоңырау шалу",
+    hosts: "Той иелері",
+    gallery: "Біздің сәттер",
+    couple: "Жас жұбайлар",
+    info: "Қонақтарға ескерту",
+    rsvpTitle: "Келетініңізді растаңыз",
+    rsvpHint: "Тойға келетін-келмейтініңізді алдын ала хабарлауыңызды сұраймыз.",
+    wishes: "Тілектер",
+    wishesHint: "Жас жұбайларға жылы тілегіңізді қалдырыңыз.",
+    footer: "Сіздерді күтеміз!",
+    cue: "Төмен",
+    weekdaysShort: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сн", "Жс"],
+    close: "Жабу",
     paymentLocked: "Төлем төленбеген",
   },
   mn: {
-    langButtonLabel: "МОН",
-    nav: {
-      hero: "Хайр",
-      photos: "Зурагнууд",
-      details: "Ёслол",
-      poem: "Түүх",
-      messages: "Ерөөлүүд",
-    },
-    heroEyebrow: "Хуримын урилга",
-    tagline: "Хамт байхаар амлалт өглөө",
-    heroFallback: (male, female) =>
-      `Онцгой мэдрэмж биднийг холбов. ${male}, ${female} хоёр өөрсдийн онцгой өдөрт та бүхнийг гэрч байхыг урьж байна.`,
-    organizerTitle: "Хуримын эзэд",
-    groomSide: "Хүргэн тал",
-    brideSide: "Бэр тал",
-    ourStoryLabel: "Бидний түүх",
-    weddingMemories: "Хуримын дурсамжууд",
-    dateLabel: "Огноо",
-    timeLabel: "Цаг",
-    atTime: (time) => `${time} цагт`,
-    venueLabel: "Байршил / Venue",
-    viewOnMap: "ГАЗРЫН ЗУРГААС ХАРАХ",
-    extraInfoTitle: "НЭМЭЛТ МЭДЭЭЛЭЛ",
-    rsvpTitle: "Хуримд ирэхээ баталгаажуулна уу",
-    rsvpSubtitle: "Хариугаа урьдчилан мэдэгдэнэ үү",
-    footerPoem:
-      "Чамд дурла гэж заяа минь намайг хөтөлсөн\nЧамайг хайрла гэж хорвоо надад тушаасан\nХамгаас илүү гэж бурхан надад шивнэсэн\nХайрлаж явья гэж харин би өөрөө шийдсэн",
-    builtWithLove: "ХАЙРААР БҮТЭЭВ.",
+    married: "Бид гэрлэнэ!",
+    eyebrow: "Хуримын урилга",
+    invitation: "Урилга",
+    greeting: (m: string, f: string) =>
+      `Эрхэм хүндэт ахан дүүс, худ ураг, найз нөхөд өө! ${m}, ${f} нарын хуримын баярт хүндэт зочноор урьж байна.`,
+    saveDate: "Хуримын өдөр",
+    startsAt: "Эхлэх цаг",
+    program: "Хуримын хөтөлбөр",
+    venue: "Болох газар",
+    route: "Чиглэл авах",
+    call: "Залгах",
+    hosts: "Хуримын эзэд",
+    gallery: "Бидний дурсамж",
+    couple: "Шинэ хос",
+    info: "Зочдод санамж",
+    rsvpTitle: "Ирэхээ баталгаажуулна уу",
+    rsvpHint: "Хуримд ирэх эсэхээ урьдчилан мэдэгдэнэ үү.",
+    wishes: "Ерөөл",
+    wishesHint: "Шинэ хосод ерөөлөө үлдээгээрэй.",
+    footer: "Таныг хүлээж байна!",
+    cue: "Доош",
+    weekdaysShort: ["Да", "Мя", "Лх", "Пү", "Ба", "Бя", "Ня"],
+    close: "Хаах",
     paymentLocked: "Төлбөр төлөгдөөгүй",
   },
+} satisfies Record<Lang, unknown>;
+
+const d = (ms: number) => ({ ["--d" as string]: `${ms}ms` }) as CSSProperties;
+const label: CSSProperties = {
+  fontFamily: BODY,
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.24em",
+  textTransform: "uppercase",
 };
+const HEART = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.5 1.2 4.3 2.4.8-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z";
 
-const LangContext = createContext<{
-  lang: Lang;
-  t: T1Translations;
-  toggleLang: () => void;
-}>({
-  lang: "kk",
-  t: T1_TRANSLATIONS.kk,
-  toggleLang: () => {},
-});
-
-function useLang() {
-  return useContext(LangContext);
-}
-
-function pickLang(raw: string | null | undefined, lang: Lang): string {
-  if (!raw) return "";
-  const labelRe = /\b(kk|mn)\s*:\s*/gi;
-
-  const matches: { label: string; index: number; length: number }[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = labelRe.exec(raw)) !== null) {
-    matches.push({
-      label: m[1].toLowerCase(),
-      index: m.index,
-      length: m[0].length,
-    });
-    if (m[0].length === 0) labelRe.lastIndex++;
-  }
-  if (matches.length === 0) return raw.trim();
-
-  const parts: Partial<Record<Lang, string>> = {};
-  matches.forEach((match, i) => {
-    const start = match.index + match.length;
-    const end = i + 1 < matches.length ? matches[i + 1].index : raw.length;
-    const value = raw.slice(start, end).trim();
-    if (value) parts[match.label as Lang] = value;
-  });
-
-  return parts[lang] ?? parts.kk ?? parts.mn ?? raw.trim();
-}
-
-function useInView(threshold = 0.12) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-  return { ref, visible };
-}
-
-function Reveal({
-  children,
-  className = "",
-  style = {},
-}: {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  const { ref, visible } = useInView();
+function Heart({ size = 12, color = ROSE, fill = true }: { size?: number; color?: string; fill?: boolean }) {
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(20px)",
-        transition: "all 0.8s ease-out",
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function decodeHtmlEntities(str: string | null | undefined): string {
-  if (!str) return "";
-  return str
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0*39;/g, "'")
-    .replace(/&apos;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
-
-function MultilineText({
-  text,
-  style = {},
-  className = "",
-}: {
-  text: string | null | undefined;
-  style?: React.CSSProperties;
-  className?: string;
-}) {
-  const decoded = decodeHtmlEntities(text);
-  const lines = decoded.split("\n");
-  return (
-    <>
-      {lines.map((line, i) => (
-        <p
-          key={i}
-          className={className}
-          style={{
-            margin: 0,
-            marginBottom: i < lines.length - 1 ? 6 : 0,
-            ...style,
-          }}
-        >
-          {line === "" ? "\u00A0" : line}
-        </p>
-      ))}
-    </>
-  );
-}
-
-function OrnamentDivider() {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 16,
-        color: C.secondary,
-      }}
-    >
-      <span
-        style={{
-          height: 1,
-          width: 40,
-          background: `linear-gradient(90deg, transparent, ${C.accent}, transparent)`,
-        }}
-      />
-      <FaHeart size={16} style={{ color: C.accent }} />
-      <span
-        style={{
-          height: 1,
-          width: 40,
-          background: `linear-gradient(90deg, transparent, ${C.accent}, transparent)`,
-        }}
-      />
-    </div>
-  );
-}
-
-function GlassCard({
-  children,
-  className = "",
-  style = {},
-}: {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <div
-      className={className}
-      style={{
-        background: "rgba(255, 248, 242, 0.85)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-        border: `0.5px solid ${C.accent}4d`,
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* ─── ShimmerGold text — romantic rose-gold shimmer, same anim as T2 ─── */
-function ShimmerRose({
-  children,
-  style = {},
-}: {
-  children: React.ReactNode;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <>
-      <style>{`
-        @keyframes shimmer-anim-t1 { to { background-position: 200% center; } }
-        .shimmer-rose-text {
-          background: linear-gradient(90deg, ${C.accent} 0%, #fff0f5 50%, ${C.accent} 100%);
-          background-size: 200% auto;
-          color: transparent;
-          -webkit-background-clip: text;
-          background-clip: text;
-          animation: shimmer-anim-t1 3s linear infinite;
-        }
-      `}</style>
-      <span className="shimmer-rose-text" style={style}>
-        {children}
-      </span>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------------
-   RisingHearts — faint hearts drifting upward, romantic hero overlay
-   (decorative layer only, does not change layout/structure)
-   ------------------------------------------------------------------------ */
-function RisingHearts() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const heartPath = (size: number) => {
-      ctx.beginPath();
-      ctx.moveTo(0, size * 0.35);
-      ctx.bezierCurveTo(
-        size * 0.5,
-        -size * 0.35,
-        size * 1.15,
-        size * 0.25,
-        0,
-        size * 1.05,
-      );
-      ctx.bezierCurveTo(
-        -size * 1.15,
-        size * 0.25,
-        -size * 0.5,
-        -size * 0.35,
-        0,
-        size * 0.35,
-      );
-      ctx.closePath();
-    };
-
-    const hearts: {
-      x: number;
-      y: number;
-      size: number;
-      speed: number;
-      baseOpacity: number;
-      drift: number;
-      phase: number;
-      pulseSpeed: number;
-    }[] = [];
-    for (let i = 0; i < 18; i++) {
-      hearts.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        size: Math.random() * 7 + 4,
-        speed: Math.random() * 0.25 + 0.08,
-        baseOpacity: Math.random() * 0.09 + 0.04,
-        drift: (Math.random() - 0.5) * 0.25,
-        phase: Math.random() * Math.PI * 2,
-        pulseSpeed: Math.random() * 0.015 + 0.01,
-      });
-    }
-
-    let raf: number;
-    let t = 0;
-    const draw = () => {
-      t += 1;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const h of hearts) {
-        const pulse = 0.6 + 0.4 * Math.sin(t * h.pulseSpeed + h.phase);
-        const opacity = h.baseOpacity * pulse;
-        ctx.save();
-        ctx.translate(h.x, h.y);
-        ctx.fillStyle = `rgba(255,255,255,${opacity})`;
-        heartPath(h.size);
-        ctx.fill();
-        ctx.restore();
-        h.y -= h.speed;
-        h.x += h.drift;
-        if (h.y < -20) {
-          h.y = canvas.height + 20;
-          h.x = Math.random() * canvas.width;
-        }
-        if (h.x < -20) h.x = canvas.width + 20;
-        if (h.x > canvas.width + 20) h.x = -20;
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      style={{ zIndex: 1 }}
-    />
-  );
-}
-
-function AnalogClock({ time }: { time: string }) {
-  const [h, m] = time.split(":").map(Number);
-  const [sec, setSec] = useState(0);
-  useEffect(() => {
-    const tick = () => setSec((new Date().getSeconds() / 60) * 360);
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-  const hourDeg = ((h % 12) / 12) * 360 + (m / 60) * 30;
-  const minDeg = (m / 60) * 360;
-  return (
-    <svg viewBox="0 0 120 120" width="88" height="88">
-      <circle
-        cx="60"
-        cy="60"
-        r="58"
-        fill={C.surfaceContainerLowest}
-        stroke={C.outlineVariant}
-        strokeWidth="1.5"
-      />
-      <circle
-        cx="60"
-        cy="60"
-        r="52"
-        fill="none"
-        stroke={C.outlineVariant}
-        strokeWidth="0.6"
-        opacity="0.6"
-      />
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * 2 * Math.PI - Math.PI / 2;
-        const r1 = 46,
-          r2 = i % 3 === 0 ? 40 : 43;
-        return (
-          <line
-            key={i}
-            x1={60 + r1 * Math.cos(a)}
-            y1={60 + r1 * Math.sin(a)}
-            x2={60 + r2 * Math.cos(a)}
-            y2={60 + r2 * Math.sin(a)}
-            stroke={i % 3 === 0 ? C.primary : C.outlineVariant}
-            strokeWidth={i % 3 === 0 ? 1.6 : 0.8}
-          />
-        );
-      })}
-      <line
-        x1="60"
-        y1="60"
-        x2={60 + 26 * Math.cos(((hourDeg - 90) * Math.PI) / 180)}
-        y2={60 + 26 * Math.sin(((hourDeg - 90) * Math.PI) / 180)}
-        stroke={C.primary}
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
-      <line
-        x1="60"
-        y1="60"
-        x2={60 + 37 * Math.cos(((minDeg - 90) * Math.PI) / 180)}
-        y2={60 + 37 * Math.sin(((minDeg - 90) * Math.PI) / 180)}
-        stroke={C.primary}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <line
-        x1="60"
-        y1="60"
-        x2={60 + 40 * Math.cos(((sec - 90) * Math.PI) / 180)}
-        y2={60 + 40 * Math.sin(((sec - 90) * Math.PI) / 180)}
-        stroke={C.secondary}
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <circle cx="60" cy="60" r="3.5" fill={C.primary} />
-      <circle cx="60" cy="60" r="1.4" fill="#fff" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden style={{ display: "block" }}>
+      <path d={HEART} fill={fill ? color : "none"} stroke={color} strokeWidth={fill ? 0 : 1.4} />
     </svg>
   );
 }
 
-function CalendarDayCard({
-  monthCaps,
-  day,
-  dayCaps,
-}: {
-  monthCaps: string;
-  day: number;
-  dayCaps: string;
-}) {
+/** Centred section title: small rose kicker, italic title written in word by word, heart rule. */
+function Heading({ title, kicker }: { title: string; kicker?: string }) {
   return (
-    <div style={{ borderRadius: 16, overflow: "hidden", position: "relative" }}>
-      <div
-        className="flex justify-center gap-3"
-        style={{ paddingTop: 8, background: C.primary }}
-      >
-        {[0, 1].map((i) => (
-          <div
-            key={i}
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              background: C.surfaceContainerLowest,
-              opacity: 0.9,
-            }}
-          />
-        ))}
-      </div>
-      <div style={{ background: C.primary, paddingBottom: 10 }}>
-        <p
-          style={{
-            ...F_LABEL_CAPS,
-            textAlign: "center",
-            color: C.onPrimary,
-            margin: 0,
-          }}
-        >
-          {monthCaps}
+    <div className="text-center" style={{ marginBottom: 36 }}>
+      {kicker && (
+        <p {...rv("fade")} style={{ ...label, color: ROSE, margin: 0 }}>
+          {kicker}
         </p>
-      </div>
-      <div
+      )}
+      <RevealWords
+        as="h2"
+        text={title}
         style={{
-          height: 6,
-          background: `repeating-linear-gradient(90deg, ${C.primary} 0 6px, transparent 6px 12px)`,
-        }}
-      />
-      <div
-        className="flex flex-col items-center justify-center"
-        style={{ padding: "16px 12px 18px" }}
-      >
-        <p
-          style={{
-            fontFamily: HEADLINE_FONT,
-            fontWeight: 700,
-            fontSize: 40,
-            lineHeight: 1,
-            color: C.primary,
-            margin: 0,
-          }}
-        >
-          {day}
-        </p>
-        <p
-          style={{
-            ...F_LABEL_CAPS,
-            fontSize: 11,
-            color: C.secondary,
-            marginTop: 8,
-          }}
-        >
-          {dayCaps}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function HeaderBar({
-  maleName,
-  femaleName,
-  extra5,
-  onMenuClick,
-  navOpen,
-}: {
-  maleName: string;
-  femaleName: string;
-  extra5?: string | null;
-  onMenuClick: () => void;
-  navOpen: boolean;
-}) {
-  return (
-    <header
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100%",
-        zIndex: 110,
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "0 16px",
-        height: 64,
-        background: "rgba(255,248,242,0.8)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-        borderBottom: `1px solid ${C.outlineVariant}4d`,
-      }}
-    >
-      <button
-        aria-label="menu"
-        onClick={onMenuClick}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          color: C.primary,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 6,
-        }}
-      >
-        {navOpen ? <FaTimes size={20} /> : <FaBars size={20} />}
-      </button>
-      <h1
-        style={{
-          ...F_HEADLINE_MD,
-          fontSize: 22,
+          fontFamily: DISPLAY,
           fontStyle: "italic",
-          color: C.primary,
-          margin: 0,
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          maxWidth: "60%",
-        }}
-      >
-        {maleName} &amp; {femaleName}
-      </h1>
-      <div
-        style={{
-          color: C.primary,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 32,
-          height: 32,
-        }}
-      >
-        <Song extra5={extra5} />
-      </div>
-    </header>
-  );
-}
-
-function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useLang();
-
-  const navItems = [
-    { id: "section-hero", icon: FaHeart, label: t.nav.hero },
-    { id: "section-photos", icon: FaImages, label: t.nav.photos },
-    { id: "section-details", icon: FaCalendarAlt, label: t.nav.details },
-    { id: "section-poem", icon: FaCameraRetro, label: t.nav.poem },
-    { id: "section-messages", icon: FaEnvelopeOpenText, label: t.nav.messages },
-  ];
-
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    onClose();
-  };
-
-  return (
-    <>
-      <div
-        onClick={onClose}
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 115,
-          background: "rgba(30,27,24,0.35)",
-          opacity: open ? 1 : 0,
-          pointerEvents: open ? "auto" : "none",
-          transition: "opacity 0.35s ease",
+          fontWeight: 400,
+          fontSize: "clamp(32px, 9vw, 40px)",
+          lineHeight: 1.15,
+          color: WINE,
+          margin: kicker ? "10px 0 0" : 0,
         }}
       />
-      <nav
-        style={{
-          position: "fixed",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 120,
-          background: C.background,
-          borderTop: `1px solid ${C.accent}4d`,
-          borderRadius: "24px 24px 0 0",
-          boxShadow: "0 -8px 32px rgba(96,40,70,0.15)",
-          padding: "28px 24px calc(28px + env(safe-area-inset-bottom, 0px))",
-          transform: open ? "translateY(0)" : "translateY(110%)",
-          transition: "transform 0.45s cubic-bezier(0.22,1,0.36,1)",
-        }}
-      >
-        <div
-          style={{
-            width: 40,
-            height: 4,
-            borderRadius: 2,
-            background: C.outlineVariant,
-            margin: "0 auto 20px",
-          }}
-        />
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            gap: 8,
-            flexWrap: "wrap",
-          }}
-        >
-          {navItems.map(({ id, icon: Icon, label }) => (
-            <button
-              key={id}
-              onClick={() => scrollTo(id)}
-              style={{
-                flex: "1 1 30%",
-                minWidth: 0,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 8,
-                padding: "16px 4px",
-                background: C.surfaceContainerLow,
-                border: `1px solid ${C.accent}33`,
-                borderRadius: 12,
-                cursor: "pointer",
-                color: C.primary,
-              }}
-            >
-              <Icon size={18} style={{ color: C.secondary }} />
-              <span
-                style={{
-                  ...F_LABEL_CAPS,
-                  fontSize: 9.5,
-                  color: C.primary,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {label}
-              </span>
-            </button>
-          ))}
-        </div>
-      </nav>
-    </>
-  );
-}
-
-function HeroSection({
-  mainPhotoUrl,
-  maleName,
-  femaleName,
-  description1,
-}: {
-  mainPhotoUrl?: string | null;
-  maleName: string;
-  femaleName: string;
-  description1?: string | null;
-}) {
-  const { t } = useLang();
-  return (
-    <section id="section-hero">
-      <div className="relative h-[75vh] w-full overflow-hidden flex items-end justify-center pb-12">
-        <div className="absolute inset-0 z-0">
-          {mainPhotoUrl ? (
-            <img
-              src={mainPhotoUrl}
-              alt="Негізгі сурет"
-              className="w-full h-full object-cover"
-              style={{
-                filter: "brightness(0.85)",
-                display: "block",
-                border: "none",
-              }}
-            />
-          ) : (
-            <div
-              className="w-full h-full"
-              style={{
-                background: `linear-gradient(135deg, ${C.secondaryContainer} 0%, ${C.surface} 55%, ${C.primaryContainer}33 100%)`,
-              }}
-            />
-          )}
-          <RisingHearts />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(to top, ${C.background}, transparent 65%)`,
-              opacity: 0.95,
-              zIndex: 2,
-            }}
-          />
-        </div>
-        <Reveal
-          className="relative text-center"
-          style={{ padding: "0 5vw", zIndex: 3 }}
-        >
-          <p style={{ ...F_LABEL_CAPS, color: C.secondary, marginBottom: 8 }}>
-            {t.heroEyebrow}
-          </p>
-          <h2
-            style={{
-              ...F_DISPLAY_LG_MOBILE,
-              fontStyle: "italic",
-              color: C.primary,
-              margin: "0 0 16px",
-            }}
-          >
-            {maleName} &amp; {femaleName}
-          </h2>
-          <p
-            style={{
-              fontFamily: HEADLINE_FONT,
-              fontStyle: "italic",
-              fontSize: 16,
-              color: C.secondary,
-              marginBottom: 16,
-            }}
-          >
-            {t.tagline}
-          </p>
-          <OrnamentDivider />
-        </Reveal>
-      </div>
-
-      <Reveal
-        className="text-center flex flex-col items-center"
-        style={{ padding: "4rem 5vw", gap: "2rem" }}
-      >
-        <div style={{ maxWidth: 640 }}>
-          <h3
-            style={{
-              fontFamily: HEADLINE_FONT,
-              fontSize: 19,
-              fontStyle: "italic",
-              fontWeight: 400,
-              color: C.primary,
-              marginBottom: 20,
-            }}
-          >
-            {maleName} &amp; {femaleName}
-          </h3>
-          {description1 ? (
-            <MultilineText
-              text={description1}
-              style={{
-                fontFamily: HEADLINE_FONT,
-                fontSize: 15,
-                lineHeight: 1.7,
-                fontStyle: "italic",
-                color: C.onSurfaceVariant,
-                whiteSpace: "pre-wrap",
-              }}
-            />
-          ) : (
-            <p
-              style={{
-                fontFamily: HEADLINE_FONT,
-                fontSize: 15,
-                lineHeight: 1.7,
-                fontStyle: "italic",
-                color: C.onSurfaceVariant,
-              }}
-            >
-              {t.heroFallback(maleName, femaleName)}
-            </p>
-          )}
-        </div>
-        <BsStars size={26} style={{ color: C.accent, marginTop: 8 }} />
-      </Reveal>
-    </section>
-  );
-}
-
-function OrganizerSection({
-  organizer,
-  maleParents,
-  femaleParents,
-}: {
-  organizer: string;
-  maleParents?: string | null;
-  femaleParents?: string | null;
-}) {
-  const { t } = useLang();
-  const lines = organizer.split("\n").filter(Boolean);
-  return (
-    <Reveal
-      className="text-center"
-      style={{ background: C.surfaceContainerLow, padding: "4rem 5vw" }}
-    >
-      <h4 style={{ ...F_LABEL_CAPS, color: C.secondary, marginBottom: 16 }}>
-        {t.organizerTitle}
-      </h4>
-      <div className="flex flex-col items-center gap-4">
-        <GlassCard
-          className="rounded-full"
-          style={{ padding: "18px 32px", border: `1px solid ${C.secondary}33` }}
-        >
-          {(lines.length ? lines : [organizer]).map((line, i) => (
-            <p
-              key={i}
-              style={{
-                fontFamily: HEADLINE_FONT,
-                fontSize: 19,
-                fontStyle: "italic",
-                fontWeight: 400,
-                color: C.primary,
-                margin: 0,
-              }}
-            >
-              {line}
-            </p>
-          ))}
-        </GlassCard>
-
-        {(maleParents || femaleParents) && (
-          <div className="flex flex-col md:flex-row gap-6 mt-4">
-            {maleParents && (
-              <div>
-                <p
-                  style={{
-                    ...F_LABEL_CAPS,
-                    color: C.secondary,
-                    marginBottom: 4,
-                  }}
-                >
-                  {t.groomSide}
-                </p>
-                <p
-                  style={{
-                    ...F_HEADLINE_MD,
-                    fontStyle: "italic",
-                    color: C.primary,
-                    fontSize: 24,
-                  }}
-                >
-                  {maleParents}
-                </p>
-              </div>
-            )}
-            {femaleParents && (
-              <div>
-                <p
-                  style={{
-                    ...F_LABEL_CAPS,
-                    color: C.secondary,
-                    marginBottom: 4,
-                  }}
-                >
-                  {t.brideSide}
-                </p>
-                <p
-                  style={{
-                    ...F_HEADLINE_MD,
-                    fontStyle: "italic",
-                    color: C.primary,
-                    fontSize: 24,
-                  }}
-                >
-                  {femaleParents}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </Reveal>
-  );
-}
-
-function PhotosSection({
-  galleryUrls,
-}: {
-  galleryUrls: string[] | null | undefined;
-}) {
-  const { t } = useLang();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const scrollBy = (dir: 1 | -1) => {
-    scrollRef.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
-  };
-  const urls = galleryUrls?.length ? galleryUrls : [];
-  if (!urls.length) return <section id="section-photos" />;
-
-  return (
-    <section id="section-photos">
-      <Reveal
-        style={{ background: C.surfaceContainerLowest, padding: "4rem 0" }}
-      >
-        <div
-          className="flex justify-between items-end"
-          style={{ padding: "0 5vw", marginBottom: 32 }}
-        >
-          <div>
-            <h4
-              style={{
-                ...F_LABEL_CAPS,
-                fontSize: 11,
-                color: C.secondary,
-                marginBottom: 4,
-              }}
-            >
-              {t.ourStoryLabel}
-            </h4>
-            <h3
-              style={{
-                fontFamily: HEADLINE_FONT,
-                fontSize: 20,
-                fontStyle: "italic",
-                fontWeight: 400,
-                color: C.primary,
-                margin: 0,
-              }}
-            >
-              {t.weddingMemories}
-            </h3>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => scrollBy(-1)}
-              style={{
-                width: 32,
-                height: 32,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: `1px solid ${C.outlineVariant}`,
-                color: C.primary,
-                borderRadius: 999,
-                background: "none",
-                cursor: "pointer",
-              }}
-            >
-              <FaChevronLeft size={13} />
-            </button>
-            <button
-              onClick={() => scrollBy(1)}
-              style={{
-                width: 32,
-                height: 32,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: `1px solid ${C.outlineVariant}`,
-                color: C.primary,
-                borderRadius: 999,
-                background: "none",
-                cursor: "pointer",
-              }}
-            >
-              <FaChevronRight size={13} />
-            </button>
-          </div>
-        </div>
-        <div
-          ref={scrollRef}
-          className="flex overflow-x-auto snap-x pb-4"
-          style={{ gap: 16, padding: "0 5vw", scrollbarWidth: "none" }}
-        >
-          {urls.map((url, i) => (
-            <div
-              key={i}
-              className="snap-center"
-              style={{
-                width: 280,
-                minWidth: 280,
-                maxWidth: 280,
-                height: 400,
-                flex: "0 0 280px",
-                borderRadius: 16,
-                overflow: "hidden",
-                border: `1px solid ${C.secondary}1a`,
-                boxSizing: "border-box",
-              }}
-            >
-              <img
-                src={url}
-                alt={`сурет ${i + 1}`}
-                style={{
-                  display: "block",
-                  border: "none",
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: "center",
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-function DateTimeCards({
-  date,
-  time,
-}: {
-  date: string | null;
-  time: string | null;
-}) {
-  const { t, lang } = useLang();
-  if (!date && !time) return null;
-
-  const dObj = date ? new Date() : null; // placeholder, overwritten below in DetailsSection call
-  return null; // unused – replaced by DateTimeRomanticCards
-}
-
-function DateTimeRomanticCards({
-  isoDate,
-  lang,
-}: {
-  isoDate: string | null;
-  lang: Lang;
-}) {
-  const { t } = useLang();
-  if (!isoDate) return null;
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return null;
-
-  const months = lang === "mn" ? MON_MONTHS : KAZ_MONTHS;
-  const days = lang === "mn" ? MON_DAYS : KAZ_DAYS;
-  const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-
-  return (
-    <div className="grid grid-cols-2 gap-6">
-      <Reveal>
-        <GlassCard
-          className="p-0 text-center flex flex-col items-center overflow-hidden"
-          style={{ border: `1px solid ${C.secondary}4d` }}
-        >
-          <div
-            className="flex items-center gap-2"
-            style={{ padding: "14px 0 0" }}
-          >
-            <MdOutlineCalendarMonth size={16} style={{ color: C.secondary }} />
-            <span style={{ ...F_LABEL_CAPS, fontSize: 10, color: C.secondary }}>
-              {t.dateLabel}
-            </span>
-          </div>
-          <div style={{ padding: 14, width: "100%" }}>
-            <CalendarDayCard
-              monthCaps={months[d.getMonth()]}
-              day={d.getDate()}
-              dayCaps={days[d.getDay()]}
-            />
-          </div>
-        </GlassCard>
-      </Reveal>
-      <Reveal>
-        <GlassCard
-          className="p-4 text-center flex flex-col items-center justify-center h-full"
-          style={{ border: `1px solid ${C.secondary}4d` }}
-        >
-          <div className="flex items-center gap-2 mb-3">
-            <MdOutlineSchedule size={16} style={{ color: C.secondary }} />
-            <span style={{ ...F_LABEL_CAPS, fontSize: 10, color: C.secondary }}>
-              {t.timeLabel}
-            </span>
-          </div>
-          <AnalogClock time={time} />
-          <p
-            style={{
-              fontFamily: HEADLINE_FONT,
-              fontSize: 15,
-              fontWeight: 500,
-              color: C.primary,
-              marginTop: 10,
-            }}
-          >
-            {t.atTime(time)}
-          </p>
-        </GlassCard>
-      </Reveal>
-    </div>
-  );
-}
-
-function VenueCard({
-  venueName,
-  venueAddress,
-  photo,
-  latitude,
-  longitude,
-}: {
-  venueName: string | null;
-  venueAddress: string | null;
-  photo: string | null;
-  latitude?: any;
-  longitude?: any;
-}) {
-  const { t } = useLang();
-  const hasCoords =
-    typeof latitude === "number" &&
-    typeof longitude === "number" &&
-    !Number.isNaN(latitude) &&
-    !Number.isNaN(longitude);
-  const mapsHref = hasCoords
-    ? `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
-    : null;
-
-  return (
-    <Reveal style={{ marginTop: 32 }}>
-      <GlassCard
-        style={{ overflow: "hidden", border: `1px solid ${C.secondary}4d` }}
-      >
-        <div
-          className="w-full relative"
-          style={{ padding: "20px 20px 0", background: C.surfaceContainerLow }}
-        >
-          <div
-            className="w-full h-56 relative overflow-hidden"
-            style={{
-              borderRadius: 16,
-              border: `1px solid ${C.accent}4d`,
-              boxShadow: `0 10px 30px -12px ${C.primary}40`,
-            }}
-          >
-            {photo ? (
-              <img
-                src={photo}
-                alt={venueName || "venue"}
-                className="w-full h-full"
-                style={{
-                  display: "block",
-                  border: "none",
-                  objectFit: "cover",
-                  objectPosition: "top center",
-                }}
-              />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center"
-                style={{
-                  background: `linear-gradient(135deg, ${C.secondaryContainer}55, ${C.surfaceContainer})`,
-                }}
-              >
-                <FaMapMarkerAlt
-                  size={36}
-                  style={{ color: C.primary, opacity: 0.35 }}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div style={{ padding: 32 }}>
-          <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
-            <FaStar size={14} style={{ color: C.accent }} />
-            <h5 style={{ ...F_LABEL_CAPS, color: C.primary, margin: 0 }}>
-              {t.venueLabel}
-            </h5>
-          </div>
-
-          {venueName && (
-            <p
-              style={{
-                fontFamily: HEADLINE_FONT,
-                fontSize: 22,
-                fontStyle: "italic",
-                fontWeight: 500,
-                color: C.primary,
-                margin: "0 0 8px",
-              }}
-            >
-              {venueName}
-            </p>
-          )}
-          {venueAddress && (
-            <p
-              style={{
-                ...F_BODY_MD,
-                fontStyle: "italic",
-                color: C.onSurfaceVariant,
-                marginBottom: 0,
-              }}
-            >
-              {venueAddress}
-            </p>
-          )}
-
-          {hasCoords && (
-            <div style={{ marginTop: 20, marginBottom: 20 }}>
-              <GoogleMapEmbed
-                address={venueAddress || undefined}
-                latitude={latitude}
-                longitude={longitude}
-                accentColor={C.primary}
-                height={200}
-              />
-            </div>
-          )}
-
-          {mapsHref && (
-            <a
-              href={mapsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2"
-              style={{
-                marginTop: 20,
-                padding: "12px 32px",
-                background: C.primary,
-                color: C.secondaryFixed,
-                border: `1px solid ${C.secondary}`,
-                ...F_LABEL_CAPS,
-                textDecoration: "none",
-                borderRadius: 999,
-                transition: "background-color 0.2s ease",
-                boxShadow: `0 10px 25px -8px ${C.primary}66`,
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = C.onPrimaryFixedVariant)
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = C.primary)
-              }
-            >
-              <FaMapMarkerAlt size={14} />
-              {t.viewOnMap}
-            </a>
-          )}
-        </div>
-      </GlassCard>
-    </Reveal>
-  );
-}
-
-function ExtraInfoCard({ extras }: { extras: (string | null | undefined)[] }) {
-  const { t } = useLang();
-  const clean = extras.filter(Boolean) as string[];
-  if (clean.length === 0) return null;
-
-  return (
-    <Reveal style={{ marginTop: 24 }}>
-      <GlassCard style={{ padding: 28, border: `1px solid ${C.secondary}4d` }}>
-        <div className="flex items-center gap-2" style={{ marginBottom: 16 }}>
-          <FaInfoCircle size={15} style={{ color: C.accent }} />
-          <h5 style={{ ...F_LABEL_CAPS, color: C.primary, margin: 0 }}>
-            {t.extraInfoTitle}
-          </h5>
-        </div>
-        <div className="flex flex-col gap-3">
-          {clean.map((e, i) => (
-            <div key={i} className="flex items-start gap-3">
-              <FaStar
-                size={13}
-                style={{ color: C.accent, marginTop: 5, flexShrink: 0 }}
-              />
-              <p
-                style={{
-                  ...F_BODY_MD,
-                  fontSize: 15,
-                  color: C.onSurfaceVariant,
-                  margin: 0,
-                  lineHeight: 1.7,
-                }}
-              >
-                {e}
-              </p>
-            </div>
-          ))}
-        </div>
-      </GlassCard>
-    </Reveal>
-  );
-}
-
-function DetailsSection({
-  isoDate,
-  lang,
-  venueName,
-  venueAddress,
-  extras,
-  photo5Url,
-  latitude,
-  longitude,
-}: {
-  isoDate: string | null;
-  lang: Lang;
-  venueName: string | null;
-  venueAddress: string | null;
-  extras: (string | null | undefined)[];
-  photo5Url: string | null;
-  latitude?: any;
-  longitude?: any;
-}) {
-  return (
-    <section
-      id="section-details"
-      style={{ background: C.background, padding: "3rem 5vw" }}
-    >
-      <DateTimeRomanticCards isoDate={isoDate} lang={lang} />
-
-      <VenueCard
-        venueName={venueName}
-        venueAddress={venueAddress}
-        photo={photo5Url}
-        latitude={latitude}
-        longitude={longitude}
-      />
-
-      <ExtraInfoCard extras={extras} />
-    </section>
-  );
-}
-
-function PoemAndCoupleSection({
-  poem,
-  photo3,
-  photo4,
-  link1,
-  link2,
-}: {
-  poem: string | null;
-  photo3: string | null;
-  photo4: string | null;
-  link1: string | null;
-  link2: string | null;
-}) {
-  const hasPhoto3 = Boolean(photo3);
-  const hasPhoto4 = Boolean(photo4);
-  const hasPhotos = hasPhoto3 || hasPhoto4;
-  const hasLinks = Boolean(link1) || Boolean(link2);
-  const hasPoem = Boolean(poem);
-
-  if (!hasPoem && !hasPhotos && !hasLinks) return null;
-
-  return (
-    <section
-      id="section-poem"
-      style={{ background: C.surfaceContainerLow, padding: "4rem 5vw" }}
-    >
-      <Reveal
-        className="text-center"
-        style={{ maxWidth: 640, margin: "0 auto" }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            marginBottom: 12,
-          }}
-        >
-          <FaCameraRetro size={24} style={{ color: C.secondary }} />
-        </div>
-        {hasPoem && (
-          <MultilineText
-            text={poem}
-            style={{
-              fontFamily: HEADLINE_FONT,
-              fontStyle: "italic",
-              fontSize: 17,
-              color: C.onSurfaceVariant,
-              lineHeight: 1.9,
-              whiteSpace: "pre-wrap",
-            }}
-          />
-        )}
-
-        {hasPhotos && (
-          <div
-            className={`grid gap-3 ${hasPhoto3 && hasPhoto4 ? "grid-cols-2" : "grid-cols-1"}`}
-            style={{ marginTop: 32 }}
-          >
-            {hasPhoto3 && (
-              <div
-                className="h-72"
-                style={{
-                  borderRadius: 16,
-                  overflow: "hidden",
-                  border: `1px solid ${C.secondary}1a`,
-                }}
-              >
-                <img
-                  src={photo3!}
-                  alt="Жігіттің суреті"
-                  className="w-full h-full object-cover"
-                  style={{ display: "block", border: "none" }}
-                />
-              </div>
-            )}
-            {hasPhoto4 && (
-              <div
-                className="h-72"
-                style={{
-                  borderRadius: 16,
-                  overflow: "hidden",
-                  border: `1px solid ${C.secondary}1a`,
-                }}
-              >
-                <img
-                  src={photo4!}
-                  alt="Қыздың суреті"
-                  className="w-full h-full object-cover"
-                  style={{ display: "block", border: "none" }}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {hasLinks && (
-          <div
-            className="flex justify-center gap-4 flex-wrap"
-            style={{ marginTop: 28 }}
-          >
-            {link1 && (
-              <a
-                href={link1}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2"
-                style={{
-                  padding: "10px 24px",
-                  background: C.primary,
-                  color: C.secondaryFixed,
-                  ...F_LABEL_CAPS,
-                  fontSize: 11,
-                  textDecoration: "none",
-                  borderRadius: 999,
-                  border: `1px solid ${C.secondary}`,
-                }}
-              >
-                <FaCameraRetro size={13} />
-                Instagram
-              </a>
-            )}
-            {link2 && (
-              <a
-                href={link2}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2"
-                style={{
-                  padding: "10px 24px",
-                  background: C.primary,
-                  color: C.secondaryFixed,
-                  ...F_LABEL_CAPS,
-                  fontSize: 11,
-                  textDecoration: "none",
-                  borderRadius: 999,
-                  border: `1px solid ${C.secondary}`,
-                }}
-              >
-                <FaCameraRetro size={13} />
-                Instagram
-              </a>
-            )}
-          </div>
-        )}
-      </Reveal>
-    </section>
-  );
-}
-
-function MessagesSection({ weddingId }: { weddingId: string }) {
-  const { t, lang } = useLang();
-  return (
-    <section
-      id="section-messages"
-      style={{ background: C.background, padding: "4rem 5vw" }}
-    >
-      <Reveal>
-        <GlassCard
-          className="p-10 mx-auto text-center"
-          style={{ maxWidth: 560, border: `2px solid ${C.secondary}33` }}
-        >
-          <h3
-            style={{
-              ...F_HEADLINE_MD,
-              fontStyle: "italic",
-              color: C.primary,
-              marginBottom: 8,
-            }}
-          >
-            {t.rsvpTitle}
-          </h3>
-          <p
-            style={{
-              ...F_BODY_MD,
-              fontStyle: "italic",
-              color: C.onSurfaceVariant,
-              marginBottom: 32,
-            }}
-          >
-            {t.rsvpSubtitle}
-          </p>
-          <div style={{ marginBottom: 40 }}>
-            <RSVPSection
-              weddingId={weddingId}
-              accentColor={C.primary}
-              lightColor={C.secondaryFixed}
-              lang={lang}
-            />
-          </div>
-          <div
-            style={{ borderTop: `1px solid ${C.secondary}22`, paddingTop: 40 }}
-          >
-            <MessageSection
-              weddingId={weddingId}
-              accentColor={C.primary}
-              lightColor={C.secondaryFixed}
-              borderColor="border-[#d5c2c8]"
-              lang={lang}
-            />
-          </div>
-        </GlassCard>
-      </Reveal>
-    </section>
-  );
-}
-
-function FooterSection({
-  maleName,
-  femaleName,
-}: {
-  maleName: string;
-  femaleName: string;
-}) {
-  const { t } = useLang();
-  return (
-    <footer
-      className="flex flex-col items-center text-center footer-gradient-bg-t1"
-      style={{ gap: 32, padding: "4rem 5vw", color: C.secondaryFixed }}
-    >
-      <style>{`
-        @keyframes footer-gradient-move-t1 {
-          0%   { background-position: 0% 50%; }
-          50%  { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        .footer-gradient-bg-t1 {
-          background: linear-gradient(
-            120deg,
-            ${C.primary} 0%,
-            ${C.primaryContainer} 35%,
-            #2a1520 60%,
-            ${C.primary} 100%
-          );
-          background-size: 300% 300%;
-          animation: footer-gradient-move-t1 10s ease-in-out infinite;
-        }
-      `}</style>
-      <div style={{ maxWidth: 420 }}>
-        <p
-          style={{
-            ...F_BODY_LG,
-            color: "rgba(253,213,230,0.9)",
-            whiteSpace: "pre-line",
-            marginBottom: 32,
-          }}
-        >
-          {t.footerPoem}
-        </p>
-        <div
-          className="flex items-center justify-center gap-4"
-          style={{ marginBottom: 16 }}
-        >
-          <span
-            style={{
-              height: 1,
-              width: "100%",
-              maxWidth: 60,
-              opacity: 0.3,
-              background: `linear-gradient(90deg, transparent, ${C.accent}, transparent)`,
-            }}
-          />
-          <FaHeart style={{ color: C.secondaryFixedDim }} />
-          <span
-            style={{
-              height: 1,
-              width: "100%",
-              maxWidth: 60,
-              opacity: 0.3,
-              background: `linear-gradient(90deg, transparent, ${C.accent}, transparent)`,
-            }}
-          />
-        </div>
-        <ShimmerRose
-          style={{ ...F_HEADLINE_MD, fontStyle: "italic", fontWeight: 700 }}
-        >
-          {maleName} &amp; {femaleName}
-        </ShimmerRose>
-      </div>
-      <p
-        style={{
-          ...F_LABEL_CAPS,
-          fontSize: 10,
-          color: "rgba(253,213,230,0.5)",
-          letterSpacing: "0.2em",
-        }}
-      >
-        © {new Date().getFullYear()} {maleName.toUpperCase()} &amp;{" "}
-        {femaleName.toUpperCase()}. {t.builtWithLove}
-      </p>
-    </footer>
-  );
-}
-
-function GlobalStyles() {
-  return (
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;600&display=swap');
-      * { box-sizing: border-box; }
-      img { border: none !important; outline: none !important; }
-      body, #__next { background: ${C.background} !important; }
-      ::-webkit-scrollbar { display: none; }
-    `}</style>
-  );
-}
-
-function PaymentLockOverlay() {
-  const { t } = useLang();
-  return (
-    <div
-      className="fixed inset-0 h-full w-full flex items-center justify-center"
-      style={{ background: "#000000", zIndex: 9999 }}
-    >
-      <div className="text-center px-6">
-        <FaLock
-          size={40}
-          style={{ color: "#ffffff", opacity: 0.7, marginBottom: 16 }}
-        />
-        <p
-          style={{
-            fontFamily: HEADLINE_FONT,
-            fontWeight: 600,
-            fontSize: 22,
-            color: "#ffffff",
-          }}
-        >
-          {t.paymentLocked}
-        </p>
+      <div {...rv("zoom", 250)} className="flex items-center justify-center gap-2" style={{ marginTop: 14 }}>
+        <span style={{ width: 28, height: 1, background: ROSE_SOFT }} />
+        <Heart size={11} />
+        <span style={{ width: 28, height: 1, background: ROSE_SOFT }} />
       </div>
     </div>
   );
 }
 
-/* ─────────────────────────────────────────────────────────────
-   MAIN — Template2-той бүрэн ижил бүтэц/дараалал, зөвхөн
-   өнгө (C), фонт (Playfair+Montserrat) болон текстүүд өөр
-   ───────────────────────────────────────────────────────────── */
+/** Month grid of the wedding month; a heart draws itself around the day when scrolled into view. */
+function MonthCalendar({ year, month, day, weekdays }: { year: number; month: number; day: number; weekdays: string[] }) {
+  const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7; // Monday first
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  return (
+    <div {...rv("zoom")} className="t1-cal grid grid-cols-7" style={{ rowGap: 6, maxWidth: 340, margin: "0 auto" }}>
+      {weekdays.map((w, i) => (
+        <span key={w} className="text-center" style={{ ...label, fontSize: 10, letterSpacing: "0.08em", color: i >= 5 ? ROSE : MUTED, paddingBottom: 8 }}>
+          {w}
+        </span>
+      ))}
+      {cells.map((n, i) => (
+        <span
+          key={i}
+          className="relative flex items-center justify-center"
+          style={{
+            height: 40,
+            fontFamily: BODY,
+            fontSize: 15,
+            fontWeight: n === day ? 700 : 400,
+            color: n === day ? WINE : n ? INK : "transparent",
+          }}
+        >
+          {n === day && (
+            <svg className="absolute" width="46" height="44" viewBox="0 0 24 24" aria-hidden style={{ overflow: "visible" }}>
+              <path d={HEART} pathLength={100} fill={`${ROSE}26`} stroke={ROSE} strokeWidth="1" />
+            </svg>
+          )}
+          <span className="relative">{n ?? ""}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Template ─── */
+
 export default function Template1({
   wedding,
   defaultLang = "kk",
@@ -1904,102 +205,497 @@ export default function Template1({
   wedding: Wedding;
   defaultLang?: Lang;
 }) {
-  const [navOpen, setNavOpen] = useState(false);
   const [lang, setLang] = useState<Lang>(defaultLang);
-  const t = T1_TRANSLATIONS[lang];
-  const toggleLang = () => setLang((prev) => (prev === "kk" ? "mn" : "kk"));
+  const [viewer, setViewer] = useState<number | null>(null);
+  const t = T[lang];
 
-  const isoDate = wedding.wedding_date || null;
+  const male = (wedding.male_name || "").trim();
+  const female = (wedding.female_name || "").trim();
+  const initials = [male, female].filter(Boolean).map((n) => n[0].toUpperCase()).join(" & ");
 
-  const organizerText = pickLang(wedding.organizer, lang) || null;
-  const venueNameText = pickLang(wedding.venue_name, lang) || null;
-  const venueAddressText = pickLang(wedding.venue_address, lang) || null;
-  const description1Text = pickLang(wedding.description1, lang) || null;
-  const description2Text = pickLang(wedding.description2, lang) || null;
+  const date = parseWeddingDate(wedding.wedding_date);
+  const dots = formatWeddingDateDots(wedding.wedding_date);
 
-  const extras = [
-    pickLang(wedding.extra1, lang),
-    pickLang(wedding.extra2, lang),
-    pickLang(wedding.extra3, lang),
-    pickLang(wedding.extra4, lang),
-  ].filter(Boolean);
+  const venueName = pickLang(wedding.venue_name, lang) || null;
+  const venueAddress = pickLang(wedding.venue_address, lang) || null;
+  const organizer = pickLang(wedding.organizer, lang) || null;
+  const desc1 = decodeHtmlEntities(pickLang(wedding.description1, lang)) || null;
+  const desc2 = decodeHtmlEntities(pickLang(wedding.description2, lang)) || null;
+  const extras = [wedding.extra1, wedding.extra2, wedding.extra3, wedding.extra4]
+    .map((x) => pickLang(x, lang))
+    .filter(Boolean) as string[];
+  const program = parseProgram(wedding.program);
 
-  const isPaymentLocked = String((wedding as any).payment) === "2";
+  const location = resolveVenueLocation(wedding.latitude, wedding.longitude, venueAddress);
+  const tel = telHref(wedding.phone);
+  const gallery = (wedding.gallery_urls || []).filter(Boolean) as string[];
+  const couple = [
+    { photo: wedding.photo3_url, name: male, link: instagramHref(wedding.link1) },
+    { photo: wedding.photo4_url, name: female, link: instagramHref(wedding.link2) },
+  ];
+  const couplePhotos = couple.filter((p) => p.photo);
+  const hasCouple = couple.some((p) => p.photo || p.link);
+  const isPaymentLocked = String(wedding.payment) === "2";
 
-  const galleryImages = (wedding.gallery_urls || []).filter(
-    Boolean,
-  ) as string[];
-  const venuePhoto = wedding.photo5_url || galleryImages[3] || null;
+  const scrollPastHero = () =>
+    document.getElementById("t1-invitation")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const section = (extra?: CSSProperties): CSSProperties => ({ padding: "64px 24px", ...extra });
 
   return (
-    <LangContext.Provider value={{ lang, t, toggleLang }}>
-      <GlobalStyles />
-      {isPaymentLocked && <PaymentLockOverlay />}
-
-      <div className="fixed inset-0 z-0" style={{ background: C.background }} />
-
-      <HeaderBar
-        maleName={wedding.male_name}
-        femaleName={wedding.female_name}
-        extra5={wedding.extra5}
-        onMenuClick={() => setNavOpen((v) => !v)}
-        navOpen={navOpen}
+    <div style={{ background: PAPER, color: INK, fontFamily: BODY, minHeight: "100vh", overflowX: "hidden" }}>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `${FONT_IMPORT}
+            @keyframes t1-float { 0% { translate: 0 0; opacity: 0; } 15% { opacity: .85; } 100% { translate: var(--dx, 0px) -46svh; opacity: 0; } }
+            .t1-float { animation: t1-float var(--dur, 9s) ease-in var(--delay, 0s) infinite; }
+            .t1-cal svg path { stroke-dasharray: 100; stroke-dashoffset: 100; fill-opacity: 0; transition: stroke-dashoffset 1.8s ease .5s, fill-opacity 1s ease 1.6s; }
+            .t1-cal[data-shown] svg path { stroke-dashoffset: 0; fill-opacity: 1; }
+            .t1-noscroll { scrollbar-width: none; } .t1-noscroll::-webkit-scrollbar { display: none; }
+            @media (prefers-reduced-motion: reduce) { .t1-float { animation: none; opacity: 0; } .t1-cal svg path { stroke-dashoffset: 0; fill-opacity: 1; } }`,
+        }}
       />
 
-      <NavDrawer open={navOpen} onClose={() => setNavOpen(false)} />
+      {isPaymentLocked && (
+        <div className="fixed inset-0 flex items-center justify-center" style={{ background: "#000", zIndex: 9999 }}>
+          <p style={{ color: "#fff", fontSize: 22, fontFamily: DISPLAY }}>{t.paymentLocked}</p>
+        </div>
+      )}
 
-      <div
-        className="relative z-10 min-h-screen overflow-y-auto"
-        style={{
-          fontFamily: BODY_FONT,
-          background: C.background,
-          paddingTop: 64,
-          paddingBottom: 24,
-        }}
-      >
-        <HeroSection
-          mainPhotoUrl={wedding.main_photo_url}
-          maleName={wedding.male_name}
-          femaleName={wedding.female_name}
-          description1={description1Text}
-        />
+      <FloatingMusic src={resolveSongSrc(wedding.extra5, "man")} color={WINE} background="rgba(251,246,244,0.92)" />
 
-        {organizerText && (
-          <OrganizerSection
-            organizer={organizerText}
-            maleParents={(wedding as any).male_parents}
-            femaleParents={(wedding as any).female_parents}
+      {/* ─── HERO ─── */}
+      <section id="section-hero" className="relative" style={{ minHeight: "100svh" }}>
+        <div
+          className="hero-in relative overflow-hidden"
+          style={{ ...d(0), height: "57svh", minHeight: 360, clipPath: "ellipse(150% 100% at 50% 0%)", background: BLUSH }}
+        >
+          {wedding.main_photo_url && (
+            <img
+              src={wedding.main_photo_url}
+              alt=""
+              className="hero-kenburns absolute inset-0 w-full h-full object-cover"
+              style={{ display: "block" }}
+            />
+          )}
+          <div
+            className="absolute inset-0"
+            style={{ background: "linear-gradient(180deg, rgba(46,20,30,0.45) 0%, rgba(46,20,30,0) 30%, rgba(94,42,62,0) 70%, rgba(94,42,62,0.25) 100%)" }}
           />
+          {/* hearts drifting up over the photo */}
+          {[8, 22, 37, 55, 68, 81, 92].map((left, i) => (
+            <span
+              key={left}
+              className="t1-float absolute"
+              style={{
+                left: `${left}%`,
+                bottom: -20,
+                ["--dur" as string]: `${8 + (i % 3) * 2.5}s`,
+                ["--delay" as string]: `${i * 1.3}s`,
+                ["--dx" as string]: `${(i % 2 ? 1 : -1) * (10 + i * 3)}px`,
+                opacity: 0,
+              }}
+            >
+              <Heart size={10 + (i % 3) * 5} color="rgba(255,255,255,0.85)" />
+            </span>
+          ))}
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between" style={{ padding: "18px 20px" }}>
+            <span style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 20, color: "#fff" }}>{initials}</span>
+            <div
+              className="flex items-center rounded-full"
+              role="group"
+              aria-label="Тіл / Хэл"
+              style={{ padding: 3, background: "rgba(255,255,255,0.22)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+            >
+              {(["kk", "mn"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLang(l)}
+                  aria-pressed={lang === l}
+                  className="rounded-full"
+                  style={{
+                    ...label,
+                    fontSize: 10,
+                    letterSpacing: "0.1em",
+                    padding: "6px 11px",
+                    border: 0,
+                    background: lang === l ? "#fff" : "transparent",
+                    color: lang === l ? WINE : "#fff",
+                  }}
+                >
+                  {l === "kk" ? "ҚАЗ" : "МОН"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="text-center" style={{ padding: "22px 24px 28px" }}>
+          <p className="hero-in" style={{ ...d(300), fontFamily: SCRIPT, fontSize: 26, color: ROSE, margin: 0 }}>
+            {t.married}
+          </p>
+          <h1
+            style={{
+              fontFamily: DISPLAY,
+              fontStyle: "italic",
+              fontWeight: 400,
+              fontSize: "clamp(44px, 12.5vw, 62px)",
+              lineHeight: 1.02,
+              color: WINE,
+              margin: "4px 0 0",
+              overflowWrap: "anywhere",
+            }}
+          >
+            <span className="hero-in block" style={d(450)}>
+              {male}
+            </span>
+            {male && female && (
+              <span className="hero-in block" style={{ ...d(650), fontFamily: SCRIPT, fontStyle: "normal", fontSize: "0.55em", color: ROSE }}>
+                &amp;
+              </span>
+            )}
+            <span className="hero-in block" style={d(850)}>
+              {female}
+            </span>
+          </h1>
+          {dots && (
+            <div className="flex items-center justify-center gap-3" style={{ marginTop: 18 }}>
+              <span className="hero-line" style={{ ...d(1050), width: 34, height: 1, background: ROSE }} />
+              <span className="hero-in" style={{ ...d(1150), fontSize: 13, fontWeight: 600, letterSpacing: "0.3em", color: INK }}>
+                {dots}
+              </span>
+              <span className="hero-line" style={{ ...d(1050), width: 34, height: 1, background: ROSE }} />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={scrollPastHero}
+            className="hero-in inline-flex flex-col items-center gap-1"
+            style={{ ...d(1500), marginTop: 20, background: "none", border: 0, color: MUTED, cursor: "pointer" }}
+          >
+            <span style={{ ...label, fontSize: 10 }}>{t.cue}</span>
+            <svg className="scroll-cue" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      {/* ─── INVITATION ─── */}
+      <section id="t1-invitation" className="text-center" style={section({ paddingTop: 40 })}>
+        <p {...rv("fade")} style={{ ...label, color: ROSE, margin: 0 }}>
+          {t.eyebrow}
+        </p>
+        <div {...rv("zoom", 150)} className="flex justify-center" style={{ margin: "16px 0 20px" }}>
+          <Heart size={16} />
+        </div>
+        <RevealWords
+          as="p"
+          text={desc1 || t.greeting(male, female)}
+          style={{ fontFamily: DISPLAY, fontSize: 19, lineHeight: 1.75, color: INK, margin: "0 auto", maxWidth: 520 }}
+        />
+      </section>
+
+      {/* ─── DATE ─── */}
+      {date && (
+        <section id="section-details" style={section({ background: BLUSH })}>
+          <Heading kicker={t.saveDate} title={formatWeddingDateLong(wedding.wedding_date, lang)} />
+          <MonthCalendar year={date.year} month={date.month} day={date.day} weekdays={t.weekdaysShort} />
+          <p
+            {...rv("rise", 150)}
+            className="text-center"
+            style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 22, color: WINE, margin: "26px 0 0", textTransform: "capitalize" }}
+          >
+            {WEEKDAYS[lang][date.weekday]}
+            {date.time ? ` · ${t.startsAt.toLowerCase()} ${date.time}` : ""}
+          </p>
+          <div {...rv("rise", 250)} style={{ marginTop: 26 }}>
+            <Countdown
+              dateStr={wedding.wedding_date}
+              lang={lang}
+              color={WINE}
+              mutedColor={MUTED}
+              tileBackground="transparent"
+              tileBorder="transparent"
+              numberFont={DISPLAY}
+              labelFont={BODY}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* ─── PROGRAMME ─── */}
+      {program.length > 0 && (
+        <section style={section()}>
+          <Heading title={t.program} />
+          <ol className="relative" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            <span aria-hidden className="absolute" style={{ left: "50%", top: 10, bottom: 10, width: 1, background: LINE, translate: "-0.5px 0" }} />
+            {program.map((item, i) => {
+              const timeLeft = i % 2 === 0;
+              const time = (
+                <span style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 26, color: WINE }}>{item.time || "—"}</span>
+              );
+              const title = <span style={{ fontSize: 14, lineHeight: 1.45, color: INK }}>{programTitle(item, lang)}</span>;
+              return (
+                <li
+                  key={i}
+                  {...rv(timeLeft ? "left" : "right", 60)}
+                  className="relative grid items-center"
+                  style={{ gridTemplateColumns: "1fr 30px 1fr", padding: "14px 0" }}
+                >
+                  <div style={{ textAlign: "right", paddingRight: 10 }}>{timeLeft ? time : title}</div>
+                  <span className="flex items-center justify-center" style={{ height: 30, background: PAPER }}>
+                    <Heart size={13} />
+                  </span>
+                  <div style={{ textAlign: "left", paddingLeft: 10 }}>{timeLeft ? title : time}</div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
+      {/* ─── VENUE ─── */}
+      {(venueName || venueAddress || location.embedUrl || tel) && (
+        <section style={section({ paddingTop: program.length ? 24 : 64 })}>
+          <Heading title={t.venue} />
+          {venueName && (
+            <p {...rv("blur")} className="text-center" style={{ fontFamily: DISPLAY, fontSize: 26, color: WINE, margin: 0 }}>
+              {venueName}
+            </p>
+          )}
+          {venueAddress && (
+            <p {...rv("rise", 100)} className="flex items-center justify-center gap-1.5" style={{ fontSize: 14, color: MUTED, margin: "8px 0 0" }}>
+              <FiMapPin size={15} style={{ color: ROSE, flexShrink: 0 }} />
+              {venueAddress}
+            </p>
+          )}
+          {wedding.photo5_url && (
+            <div {...rv("curtain")} style={{ marginTop: 24 }}>
+              <div className="overflow-hidden" style={{ borderRadius: 24, aspectRatio: "16 / 10" }}>
+                <img src={wedding.photo5_url} alt="" className="w-full h-full object-cover" style={{ display: "block" }} />
+              </div>
+            </div>
+          )}
+          {location.embedUrl && (
+            <div {...rv("zoom")} style={{ marginTop: 14 }}>
+              <GoogleMapEmbed
+                address={venueAddress}
+                location={wedding.latitude}
+                longitude={wedding.longitude}
+                height={220}
+                radius={24}
+                accentColor={WINE}
+              />
+            </div>
+          )}
+          <div {...rv("rise", 120)} className="flex flex-wrap justify-center gap-3" style={{ marginTop: 20 }}>
+            {location.mapsUrl && (
+              <a
+                href={location.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full active:scale-95 transition-transform"
+                style={{ padding: "13px 22px", background: WINE, color: "#fff", fontSize: 13, fontWeight: 700, letterSpacing: "0.04em" }}
+              >
+                {t.route} <FiArrowUpRight size={16} />
+              </a>
+            )}
+            {tel && (
+              <a
+                href={tel}
+                className="inline-flex items-center gap-2 rounded-full active:scale-95 transition-transform"
+                style={{ padding: "13px 22px", border: `1px solid ${LINE}`, color: WINE, fontSize: 13, fontWeight: 700, letterSpacing: "0.04em" }}
+              >
+                <FiPhone size={15} /> {t.call}
+              </a>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ─── HOSTS ─── */}
+      {organizer && (
+        <section className="text-center" style={section({ background: BLUSH })}>
+          <p {...rv("fade")} style={{ ...label, color: ROSE, margin: 0 }}>
+            {t.hosts}
+          </p>
+          <p
+            {...rv("blur", 120)}
+            style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 28, lineHeight: 1.3, color: WINE, margin: "14px 0 0", whiteSpace: "pre-line" }}
+          >
+            {organizer}
+          </p>
+        </section>
+      )}
+
+      {/* ─── GALLERY ─── */}
+      {gallery.length > 0 && (
+        <section id="section-gallery" style={section({ padding: "64px 0" })}>
+          <div style={{ padding: "0 24px" }}>
+            <Heading title={t.gallery} />
+          </div>
+          <div {...rv("rise")}>
+            <div
+              className="t1-noscroll flex gap-3 overflow-x-auto snap-x snap-mandatory"
+              style={{ padding: "0 24px", scrollPaddingInline: 24 }}
+            >
+              {gallery.map((url, i) => (
+                <button
+                  key={url + i}
+                  type="button"
+                  onClick={() => setViewer(i)}
+                  aria-label={`${t.gallery} ${i + 1}`}
+                  className="shrink-0 snap-center overflow-hidden"
+                  style={{ width: gallery.length === 1 ? "100%" : "74%", aspectRatio: "3 / 4", borderRadius: 24, border: 0, padding: 0, background: BLUSH }}
+                >
+                  <img src={url} alt="" loading="lazy" className="w-full h-full object-cover" style={{ display: "block" }} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ─── COUPLE + STORY ─── */}
+      {(hasCouple || desc2) && (
+        <section className="text-center" style={section({ paddingTop: gallery.length ? 24 : 64 })}>
+          <Heading title={t.couple} />
+          {couplePhotos.length > 0 && (
+            <div {...rv("zoom")} className="relative flex items-center justify-center">
+              {couplePhotos.map((p, i) => (
+                <div
+                  key={i}
+                  className="overflow-hidden"
+                  style={{
+                    width: 148,
+                    height: 148,
+                    borderRadius: "50%",
+                    border: `4px solid ${PAPER}`,
+                    boxShadow: "0 10px 30px rgba(94,42,62,0.15)",
+                    marginLeft: i ? -26 : 0,
+                    background: BLUSH,
+                  }}
+                >
+                  <img src={p.photo!} alt="" className="w-full h-full object-cover" style={{ display: "block" }} />
+                </div>
+              ))}
+              {couplePhotos.length > 1 && (
+                <span
+                  className="absolute deco-breathe flex items-center justify-center"
+                  style={{ bottom: -6, width: 38, height: 38, borderRadius: "50%", background: PAPER, boxShadow: "0 4px 14px rgba(94,42,62,0.15)" }}
+                >
+                  <Heart size={16} color={WINE} />
+                </span>
+              )}
+            </div>
+          )}
+          <div {...rv("rise", 150)} className="grid grid-cols-2 gap-4" style={{ marginTop: 22 }}>
+            {couple.map((p, i) => (
+              <div key={i}>
+                <p style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 22, color: WINE, margin: 0 }}>{p.name}</p>
+                {p.link && (
+                  <a
+                    href={p.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5"
+                    style={{ fontSize: 12, fontWeight: 600, color: ROSE, marginTop: 4 }}
+                  >
+                    <FaInstagram size={13} /> Instagram
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+          {desc2 && (
+            <div style={{ marginTop: 36 }}>
+              <span {...rv("zoom")} aria-hidden style={{ display: "block", fontFamily: DISPLAY, fontSize: 60, lineHeight: 0.6, height: 26, color: ROSE_SOFT }}>
+                “
+              </span>
+              <RevealWords
+                as="p"
+                text={desc2}
+                style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 19, lineHeight: 1.65, color: INK, margin: "0 auto", maxWidth: 480 }}
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ─── GOOD TO KNOW ─── */}
+      {extras.length > 0 && (
+        <section style={section({ background: BLUSH })}>
+          <Heading title={t.info} />
+          <ul style={{ listStyle: "none", margin: "0 auto", padding: 0, maxWidth: 440 }}>
+            {extras.map((x, i) => (
+              <li
+                key={i}
+                {...rv("rise", i * 90)}
+                className="flex items-start gap-3"
+                style={{ padding: "16px 0", borderTop: i ? `1px solid ${LINE}` : undefined }}
+              >
+                <span style={{ marginTop: 4 }}>
+                  <Heart size={12} />
+                </span>
+                <span style={{ fontSize: 15, lineHeight: 1.55, color: INK }}>{x}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* ─── RSVP ─── */}
+      <section id="section-rsvp" style={section()}>
+        <Heading title={t.rsvpTitle} />
+        <p {...rv("rise")} className="text-center" style={{ fontSize: 14, lineHeight: 1.6, color: MUTED, margin: "-16px auto 28px", maxWidth: 360 }}>
+          {t.rsvpHint}
+        </p>
+        <div {...rv("rise", 100)} style={{ maxWidth: 440, margin: "0 auto" }}>
+          <RSVPSection weddingId={wedding.id} accentColor={WINE} lang={lang} displayFont={DISPLAY} />
+        </div>
+      </section>
+
+      {/* ─── WISHES ─── */}
+      <section id="section-messages" style={section({ paddingTop: 24 })}>
+        <Heading title={t.wishes} />
+        <p {...rv("rise")} className="text-center" style={{ fontSize: 14, lineHeight: 1.6, color: MUTED, margin: "-16px auto 28px", maxWidth: 360 }}>
+          {t.wishesHint}
+        </p>
+        <div {...rv("rise", 100)} style={{ maxWidth: 440, margin: "0 auto" }}>
+          <MessageSection weddingId={wedding.id} accentColor={WINE} lang={lang} displayFont={DISPLAY} showTitle={false} />
+        </div>
+      </section>
+
+      {/* ─── FOOTER ─── */}
+      <footer className="text-center" style={{ background: WINE, color: PAPER, padding: "72px 24px 120px" }}>
+        <p {...rv("fade")} style={{ fontFamily: SCRIPT, fontSize: 28, color: ROSE_SOFT, margin: 0 }}>
+          {t.footer}
+        </p>
+        <p
+          {...rv("blur", 150)}
+          style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: "clamp(36px, 11vw, 50px)", lineHeight: 1.1, margin: "14px 0 0" }}
+        >
+          {male}
+          {male && female ? " & " : ""}
+          {female}
+        </p>
+        {dots && (
+          <p {...rv("fade", 300)} style={{ ...label, fontSize: 12, color: "rgba(251,246,244,0.7)", margin: "18px 0 0" }}>
+            {dots}
+          </p>
         )}
+        <div {...rv("zoom", 400)} className="flex justify-center" style={{ marginTop: 22 }}>
+          <span className="deco-breathe">
+            <Heart size={18} color={ROSE_SOFT} />
+          </span>
+        </div>
+      </footer>
 
-        <DetailsSection
-          isoDate={isoDate}
-          lang={lang}
-          venueName={venueNameText}
-          venueAddress={venueAddressText}
-          extras={extras}
-          photo5Url={venuePhoto}
-          latitude={(wedding as any).latitude}
-          longitude={(wedding as any).longitude}
-        />
-
-        <PhotosSection galleryUrls={wedding.gallery_urls} />
-
-        <PoemAndCoupleSection
-          poem={description2Text}
-          photo3={wedding.photo3_url || null}
-          photo4={wedding.photo4_url || null}
-          link1={wedding.link1 || null}
-          link2={wedding.link2 || null}
-        />
-
-        <MessagesSection weddingId={wedding.id} />
-
-        <FooterSection
-          maleName={wedding.male_name}
-          femaleName={wedding.female_name}
-        />
-      </div>
-    </LangContext.Provider>
+      {viewer !== null && (
+        <Lightbox urls={gallery} index={viewer} onIndex={setViewer} onClose={() => setViewer(null)} closeLabel={t.close} />
+      )}
+    </div>
   );
 }

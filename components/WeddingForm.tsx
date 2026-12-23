@@ -1,391 +1,590 @@
 "use client";
-import { useState, ChangeEvent, useRef, useEffect } from "react";
-import { supabase, uploadImage, Template, Wedding } from "@/lib/supabase";
+
+/* Шақыру жасау формасы: үйлену тойы (/toi) және қыз ұзату (/uzatu).
+   Saves one row into `weddings`. The ұзату form is Kazakh-only and always
+   uses the Azure design (Template4), so it stores plain Kazakh text. Bilingual text is stored as
+   "kk:<қазақша>\nmn:<монголша>" in a single column (see pickLang), the
+   programme as jsonb in `program`, the song key in `extra5`. */
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  FaArrowLeft,
+  FaArrowDown,
+  FaArrowUp,
+  FaCamera,
+  FaCheck,
+  FaChevronDown,
+  FaEye,
+  FaFacebook,
+  FaInstagram,
+  FaMagic,
+  FaMapMarkedAlt,
+  FaPause,
+  FaPhoneAlt,
+  FaPlay,
+  FaPlus,
+  FaTimes,
+  FaTrashAlt,
+  FaUndo,
+} from "react-icons/fa";
+import { supabase, uploadImage, type Template, type Wedding } from "@/lib/supabase";
 import GoogleMapEmbed from "./GoogleMapEmbed";
-import Template1, { Lang } from "./templates/Template1";
-import Template2 from "./templates/Template2";
-import Template3 from "./templates/Template3";
-import Template4 from "./templates/Template4";
-import Template5 from "./templates/Template5";
-import Template6 from "./templates/Template6";
-import Template7 from "./templates/Template7";
-import Template8 from "./templates/Template8";
+import TemplateRenderer from "./TemplateRenderer";
+import TemplateSwatch from "./TemplateSwatch";
+import { TEMPLATE_LIST, SAMPLE_PROGRAM, SAMPLE_PROGRAM_UZATU, PREVIEW_WEDDING_ID } from "@/lib/sample-wedding";
+import {
+  SONG_OPTIONS,
+  WEEKDAYS,
+  formatWeddingDateLong,
+  kazGenitive,
+  parseWeddingDate,
+  resolveVenueLocation,
+  type Lang,
+  type ProgramItem,
+} from "@/lib/wedding-utils";
 
-function Icon({
-  name,
-  className = "",
-  filled = false,
-}: {
-  name: string;
-  className?: string;
-  filled?: boolean;
-}) {
-  return (
-    <span
-      className={`material-symbols-outlined ${className}`}
-      style={
-        filled
-          ? {
-              fontVariationSettings:
-                "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24",
-            }
-          : undefined
-      }
-    >
-      {name}
-    </span>
-  );
-}
-
-const TEMPLATES: {
-  id: Template;
-  name: string;
-  desc: string;
-  swatch: string;
-}[] = [
-  {
-    id: "romantic",
-    name: "Romantic",
-    desc: "Ақ · Қызғылт · Гүлді",
-    swatch: "bg-gradient-to-br from-rose-100 via-pink-200 to-rose-300",
-  },
-  {
-    id: "luxury",
-    name: "Luxury",
-    desc: "Жасыл · Алтын · Салтанатты",
-    swatch: "bg-gradient-to-br from-emerald-950 via-amber-500 to-emerald-900",
-  },
-  {
-    id: "sage",
-    name: "Sage",
-    desc: "Тас · Жасыл · Табиғат",
-    swatch: "bg-gradient-to-br from-stone-200 to-emerald-100",
-  },
-  {
-    id: "blush",
-    name: "Blush",
-    desc: "Ақшыл · Күлгін · Нәзік",
-    swatch: "bg-gradient-to-br from-pink-100 via-rose-200 to-pink-300",
-  },
-];
+/* ─── Look ─── */
+const NAVY = "#0B3556";
+const BODY = "#4A6178";
+const MUTED = "#7A8FA3";
+const BLUE = "#1E7DB5";
+const LINE = "rgba(11,53,86,0.1)";
+const DISPLAY = "'Cormorant Garamond', Georgia, serif";
+const SANS = "'Montserrat', system-ui, sans-serif";
 
 const INPUT =
-  "w-full bg-white/50 border border-sky-accent/15 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-sky-accent focus:ring-2 focus:ring-sky-accent/15 backdrop-blur-sm transition-all placeholder:text-slate-300 text-on-surface";
+  "w-full rounded-xl border bg-white px-3.5 py-3 text-[15px] text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10";
 
-/* Slightly tighter input style used inside the two-column bilingual fields */
-const BI_INPUT =
-  "w-full bg-white/50 border border-sky-accent/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-sky-accent focus:ring-2 focus:ring-sky-accent/15 backdrop-blur-sm transition-all placeholder:text-slate-300 text-on-surface";
+/* Templates offered here. Azure (Template4) is the Kazakh-only ұзату
+   design with its own form (/uzatu). */
+const TEMPLATES = TEMPLATE_LIST.filter((t) => t.id !== "azure");
 
-const LABEL =
-  "text-[11px] uppercase tracking-widest text-slate-400 font-semibold ml-1 mb-1.5 block";
+const DRAFT_KEY = "toi-form-draft-v1";
 
-const SECTION = "glass-card rounded-2xl p-6 space-y-5";
-
-const SECTION_HEADER =
-  "flex items-center gap-2 border-b border-sky-accent/10 pb-3";
-
-const SECTION_TITLE = "text-lg font-semibold text-slate-700";
-
-type WeddingWithCoords = Omit<Wedding, "id" | "created_at"> & {
-  latitude: number | string | null;
-  longitude: number | null;
-};
-
-const EMPTY_WEDDING: WeddingWithCoords = {
-  male_name: "",
-  female_name: "",
-  wedding_date: null,
-  venue_name: null,
-  venue_address: null,
-  latitude: null,
-  longitude: null,
-  organizer: null,
-  phone: null,
-  template: "romantic",
-  main_photo_url: null,
-  gallery_urls: null,
-  photo3_url: null,
-  photo4_url: null,
-  photo5_url: null,
-  description1: null,
-  description2: null,
-  link1: null,
-  link2: null,
-  extra1: null,
-  extra2: null,
-  extra3: null,
-  extra4: null,
-  extra5: null,
-  payment: null,
-};
-
-/* ---------------------------------------------------------------------- */
-/*  Bilingual (Kazakh / Mongolian) text support                           */
-/* ---------------------------------------------------------------------- */
-type BiLang = "kk" | "mn";
+/* ─── Data ─── */
 type Bilingual = { kk: string; mn: string };
-
 const EMPTY_BI: Bilingual = { kk: "", mn: "" };
 
-/** Combines the two language variants into a single string that gets
- *  saved into one database column, e.g.:
- *  "kk:Құрметті қонақтар!\nmn:Эрхэм зочид оо!"
- *  Returns null when both sides are empty so the column stays empty. */
-function combineBilingual(values: Bilingual): string | null {
-  const kk = values.kk.trim();
-  const mn = values.mn.trim();
+type FormState = {
+  maleName: string;
+  femaleName: string;
+  date: string;
+  time: string;
+  venueName: Bilingual;
+  venueAddress: Bilingual;
+  /** Google Maps link or "lat, lng" — saved as is into `latitude`. */
+  mapLink: string;
+  organizer: Bilingual;
+  phone: string;
+  desc1: Bilingual;
+  desc2: Bilingual;
+  link1: string;
+  link2: string;
+  extra1: Bilingual;
+  extra2: Bilingual;
+  extra3: Bilingual;
+  extra4: Bilingual;
+  /** Song key from SONG_OPTIONS, "" = template default. */
+  song: string;
+};
+
+const EMPTY_FORM: FormState = {
+  maleName: "",
+  femaleName: "",
+  date: "",
+  time: "",
+  venueName: EMPTY_BI,
+  venueAddress: EMPTY_BI,
+  mapLink: "",
+  organizer: EMPTY_BI,
+  phone: "",
+  desc1: EMPTY_BI,
+  desc2: EMPTY_BI,
+  link1: "",
+  link2: "",
+  extra1: EMPTY_BI,
+  extra2: EMPTY_BI,
+  extra3: EMPTY_BI,
+  extra4: EMPTY_BI,
+  song: "",
+};
+
+type BiKey = {
+  [K in keyof FormState]: FormState[K] extends Bilingual ? K : never;
+}[keyof FormState];
+type TextKey = {
+  [K in keyof FormState]: FormState[K] extends string ? K : never;
+}[keyof FormState];
+
+/** "kk:…\nmn:…" for one db column; null when both are empty. */
+function combineBilingual(v: Bilingual): string | null {
+  const kk = v.kk.trim();
+  const mn = v.mn.trim();
   if (!kk && !mn) return null;
   return `kk:${kk}\nmn:${mn}`;
 }
 
-/* ---------------------------------------------------------------------- */
-/*  parseLatLngFromString — mirrors the parser used in Template2, so the
- *  live admin preview map can also render a pin from a pasted Google
- *  Maps URL (or plain "lat,lng" string) without waiting for a save.     */
-/* ---------------------------------------------------------------------- */
-function parseLatLngFromString(
-  raw: string | null | undefined,
-): { lat: number; lng: number } | null {
-  if (!raw) return null;
-  const str = String(raw).trim();
-  if (!str) return null;
+const filled = (v: Bilingual) => !!(v.kk.trim() || v.mn.trim());
 
-  const plainMatch = str.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
-  if (plainMatch) {
-    return { lat: parseFloat(plainMatch[1]), lng: parseFloat(plainMatch[2]) };
+const SAMPLE_INVITATION: Bilingual = {
+  kk: "Құрметті ағайын-туыс, құда-жекжат, дос-жарандар!\nБалаларымыздың шаңырақ көтеру тойына арналған салтанатты кешіміздің қадірлі қонағы болуға шақырамыз.",
+  mn: "Эрхэм хүндэт ах дүү, анд нөхөд оо!\nХүүхдүүдийнхээ шинэ гэр бүл болох баярт ёслолын хүндэт зочноор морилохыг урьж байна.",
+};
+
+/* ─── Photos ─── */
+type Photo = { file: File; url: string };
+const MAX_GALLERY = 5;
+
+const photoFrom = (file: File): Photo => ({ file, url: URL.createObjectURL(file) });
+
+/** Downscales big phone photos (max 1800px, JPEG) so invitations load fast.
+ *  Falls back to the original file when the browser cannot decode it. */
+async function prepareImage(file: File): Promise<{ blob: Blob; ext: string }> {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  if (!file.type.startsWith("image/") || /gif|svg/.test(file.type)) return { blob: file, ext };
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 1_500_000) {
+      bmp.close();
+      return { blob: file, ext };
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.86));
+    return blob ? { blob, ext: "jpg" } : { blob: file, ext };
+  } catch {
+    return { blob: file, ext };
   }
-
-  const atMatch = str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
-  if (atMatch) {
-    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
-  }
-
-  const placeMatch = str.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
-  if (placeMatch) {
-    return { lat: parseFloat(placeMatch[1]), lng: parseFloat(placeMatch[2]) };
-  }
-
-  const qMatch = str.match(
-    /[?&](?:q|query|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
-  );
-  if (qMatch) {
-    return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
-  }
-
-  return null;
 }
 
-function GlobalFonts() {
-  return (
-    <style jsx global>{`
-      @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:wght@400;500&family=Montserrat:wght@400;500;600&family=Josefin+Sans:wght@300;400;600&display=swap");
-      @import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap");
+/* ======================================================================
+   Building blocks
+   ====================================================================== */
 
-      .material-symbols-outlined {
-        font-variation-settings:
-          "FILL" 0,
-          "wght" 300,
-          "GRAD" 0,
-          "opsz" 24;
-        vertical-align: middle;
-      }
-      .font-josefin {
-        font-family: "Josefin Sans", sans-serif;
-      }
-      .font-headline {
-        font-family: "Playfair Display", serif;
-      }
-      .glass-card {
-        background: rgba(255, 255, 255, 0.45);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(14, 165, 233, 0.1);
-      }
-      .text-sky-accent {
-        color: #0ea5e9;
-      }
-      .bg-sky-accent {
-        background-color: #0ea5e9;
-      }
-      .border-sky-accent {
-        border-color: #0ea5e9;
-      }
-      .ring-sky-accent {
-        --tw-ring-color: #0ea5e9;
-      }
-      .custom-scrollbar::-webkit-scrollbar {
-        height: 4px;
-      }
-      .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #0ea5e9;
-        border-radius: 10px;
-      }
-    `}</style>
-  );
-}
-
-/* ---------------------------------------------------------------------- */
-/*  Collapsible section — every form section can be expanded/collapsed    */
-/* ---------------------------------------------------------------------- */
-function CollapsibleSection({
-  icon,
+function Section({
+  id,
+  n,
   title,
-  defaultOpen = false,
+  hint,
+  status,
+  open,
+  onToggle,
   children,
 }: {
-  icon: string;
+  id: string;
+  n: number;
   title: string;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
+  hint: string;
+  status: "done" | "required" | "optional";
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <section className={SECTION}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={`${SECTION_HEADER} w-full text-left`}
-      >
-        <Icon name={icon} className="text-sky-accent" />
-        <h3 className={`${SECTION_TITLE} flex-1`}>{title}</h3>
-        <Icon
-          name="expand_more"
-          className={`text-slate-400 text-[20px] transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
-        />
+    <section id={id} className="rounded-3xl bg-white scroll-mt-28" style={{ border: `1px solid ${LINE}` }}>
+      <button type="button" onClick={onToggle} className="w-full flex items-center gap-3 p-4 text-left" aria-expanded={open}>
+        <span
+          className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-[14px] font-bold"
+          style={
+            status === "done"
+              ? { background: "#1F9D55", color: "#fff" }
+              : { background: "#E3F1FB", color: BLUE }
+          }
+        >
+          {status === "done" ? <FaCheck size={13} /> : n}
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[16px] font-semibold" style={{ color: NAVY }}>
+            {title}
+          </span>
+          <span className="block text-[12px] leading-snug mt-0.5" style={{ color: MUTED }}>
+            {hint}
+          </span>
+        </span>
+        {status === "required" && (
+          <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: "#FDECEC", color: "#B42318" }}>
+            Міндетті
+          </span>
+        )}
+        <FaChevronDown size={12} style={{ color: MUTED, transform: open ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
       </button>
-      {open && <div className="pt-1 space-y-5">{children}</div>}
+      {open && <div className="px-4 pb-5 pt-1 space-y-5">{children}</div>}
     </section>
   );
 }
 
-/* ---------------------------------------------------------------------- */
-/*  Bilingual field — two columns: Kazakh (ҚАЗ) / Mongolian (МОН)         */
-/* ---------------------------------------------------------------------- */
-function BilingualField({
-  label,
-  values,
-  onChange,
-  placeholderKk,
-  placeholderMn,
-  multiline = false,
-  rows = 3,
-}: {
-  label: string;
-  values: Bilingual;
-  onChange: (lang: BiLang, value: string) => void;
-  placeholderKk?: string;
-  placeholderMn?: string;
-  multiline?: boolean;
-  rows?: number;
-}) {
-  const commonClass = multiline
-    ? `${BI_INPUT} min-h-[96px] resize-none`
-    : BI_INPUT;
-
+function Field({ label, hint, children, required }: { label: string; hint?: string; children: ReactNode; required?: boolean }) {
   return (
     <div>
-      <label className={LABEL}>{label}</label>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-accent/10 text-sky-accent">
-            🇰🇿 ҚАЗ
-          </span>
-          {multiline ? (
-            <textarea
-              value={values.kk}
-              onChange={(e) => onChange("kk", e.target.value)}
-              placeholder={placeholderKk}
-              className={commonClass}
-              rows={rows}
-            />
-          ) : (
-            <input
-              value={values.kk}
-              onChange={(e) => onChange("kk", e.target.value)}
-              placeholder={placeholderKk}
-              className={commonClass}
-            />
-          )}
+      <label className="block text-[13px] font-semibold mb-1.5" style={{ color: NAVY }}>
+        {label}
+        {required && <span style={{ color: "#D92D20" }}> *</span>}
+      </label>
+      {children}
+      {hint && (
+        <p className="mt-1.5 text-[12px] leading-snug" style={{ color: MUTED }}>
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LangTag({ lang }: { lang: Lang }) {
+  return (
+    <span
+      className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide"
+      style={lang === "kk" ? { background: "#E3F1FB", color: BLUE } : { background: "#E6F6EE", color: "#1F7A45" }}
+    >
+      {lang === "kk" ? "ҚАЗ" : "МОН"}
+    </span>
+  );
+}
+
+/** Kazakh + Mongolian inputs stacked; Mongolian may be left empty. */
+function BiField({
+  label,
+  hint,
+  value,
+  onChange,
+  placeholder,
+  multiline,
+  rows = 3,
+  action,
+  single = false,
+}: {
+  label: string;
+  hint?: string;
+  value: Bilingual;
+  onChange: (v: Bilingual) => void;
+  placeholder?: Bilingual;
+  multiline?: boolean;
+  rows?: number;
+  action?: ReactNode;
+  /** Kazakh only (ұзату form): one plain input, no language tags. */
+  single?: boolean;
+}) {
+  const canCopy = !!value.kk.trim() && !value.mn.trim();
+  const input = (lang: Lang) => {
+    const common = {
+      value: value[lang],
+      onChange: (e: { target: { value: string } }) => onChange({ ...value, [lang]: e.target.value }),
+      placeholder: placeholder?.[lang],
+      className: single
+        ? `${INPUT} ${multiline ? "resize-y leading-relaxed" : ""}`
+        : `${INPUT} ${multiline ? "resize-y leading-relaxed pt-9" : "pl-14"} ${lang === "mn" && canCopy && !multiline ? "pr-32" : ""}`,
+      style: { borderColor: LINE },
+    };
+    return multiline ? <textarea rows={rows} {...common} /> : <input {...common} />;
+  };
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <label className="text-[13px] font-semibold" style={{ color: NAVY }}>
+          {label}
+        </label>
+        {action}
+      </div>
+      {single ? (
+        input("kk")
+      ) : (
+      <div className="space-y-2">
+        <div className="relative">
+          <span className="absolute left-2.5 top-2.5 z-[1]"><LangTag lang="kk" /></span>
+          {input("kk")}
         </div>
-        <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
-            🇲🇳 МОН
-          </span>
-          {multiline ? (
-            <textarea
-              value={values.mn}
-              onChange={(e) => onChange("mn", e.target.value)}
-              placeholder={placeholderMn}
-              className={commonClass}
-              rows={rows}
-            />
-          ) : (
-            <input
-              value={values.mn}
-              onChange={(e) => onChange("mn", e.target.value)}
-              placeholder={placeholderMn}
-              className={commonClass}
-            />
+        <div className="relative">
+          <span className="absolute left-2.5 top-2.5 z-[1]"><LangTag lang="mn" /></span>
+          {input("mn")}
+          {canCopy && (
+            <button
+              type="button"
+              onClick={() => onChange({ ...value, mn: value.kk })}
+              className={`absolute right-2 rounded-lg px-2 py-1 text-[11px] font-semibold ${multiline ? "top-2" : "top-1/2 -translate-y-1/2"}`}
+              style={{ background: "#F1F5F9", color: BODY }}
+            >
+              ҚАЗ-дан көшіру
+            </button>
           )}
         </div>
       </div>
+      )}
+      {hint && (
+        <p className="mt-1.5 text-[12px] leading-snug" style={{ color: MUTED }}>
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SmallButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold"
+      style={{ background: "#E3F1FB", color: BLUE }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PhotoSlot({
+  photo,
+  onPick,
+  onRemove,
+  label,
+  className,
+}: {
+  photo: Photo | null;
+  onPick: (file: File) => void;
+  onRemove: () => void;
+  label: string;
+  className: string;
+}) {
+  return (
+    <div className={`relative overflow-hidden rounded-2xl ${className}`} style={{ border: `1.5px dashed ${photo ? "transparent" : "#9CC9E6"}`, background: "#F5FAFE" }}>
+      <label className="absolute inset-0 flex flex-col items-center justify-center gap-2 cursor-pointer text-center px-2">
+        {photo ? (
+          <img src={photo.url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <>
+            <FaCamera size={22} style={{ color: BLUE }} />
+            <span className="text-[12px] font-medium" style={{ color: BODY }}>
+              {label}
+            </span>
+          </>
+        )}
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onPick(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {photo && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label="Өшіру"
+          className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center"
+          style={{ background: "rgba(0,0,0,0.55)", color: "#fff" }}
+        >
+          <FaTimes size={12} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ProgramEditor({
+  items,
+  onChange,
+  single = false,
+  sample,
+}: {
+  items: ProgramItem[];
+  onChange: (v: ProgramItem[]) => void;
+  single?: boolean;
+  sample: ProgramItem[];
+}) {
+  const update = (i: number, patch: Partial<ProgramItem>) =>
+    onChange(items.map((it, j) => (j === i ? { ...it, ...patch } : it)));
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <div className="space-y-3">
+      {items.length === 0 && (
+        <div className="rounded-2xl p-4 text-center" style={{ background: "#F5FAFE", border: `1px dashed #9CC9E6` }}>
+          <p className="text-[13px]" style={{ color: BODY }}>
+            Бағдарлама әлі жоқ. Үлгіні қосып, өзгертуге болады.
+          </p>
+          <div className="mt-3 flex justify-center gap-2">
+            <SmallButton onClick={() => onChange(sample.map((p) => ({ ...p })))}>
+              <FaMagic size={11} /> Үлгі бағдарлама
+            </SmallButton>
+            <SmallButton onClick={() => onChange([{ time: "", kk: "", mn: "" }])}>
+              <FaPlus size={11} /> Бос жол
+            </SmallButton>
+          </div>
+        </div>
+      )}
+
+      {items.map((it, i) => (
+        <div key={i} className="rounded-2xl p-3 space-y-2" style={{ background: "#F8FAFC", border: `1px solid ${LINE}` }}>
+          <div className="flex items-center gap-2">
+            <input
+              type="time"
+              value={it.time}
+              onChange={(e) => update(i, { time: e.target.value })}
+              className={`${INPUT} !w-[150px] !py-2 font-semibold`}
+              style={{ borderColor: LINE }}
+              aria-label="Уақыты"
+            />
+            <span className="flex-1" />
+            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Жоғары" className="w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-30" style={{ background: "#fff", border: `1px solid ${LINE}`, color: BODY }}>
+              <FaArrowUp size={11} />
+            </button>
+            <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label="Төмен" className="w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-30" style={{ background: "#fff", border: `1px solid ${LINE}`, color: BODY }}>
+              <FaArrowDown size={11} />
+            </button>
+            <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="Өшіру" className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#FDECEC", color: "#B42318" }}>
+              <FaTrashAlt size={11} />
+            </button>
+          </div>
+          {(single ? (["kk"] as const) : (["kk", "mn"] as const)).map((lang) => (
+            <div key={lang} className="relative">
+              {!single && <span className="absolute left-2.5 top-1/2 -translate-y-1/2"><LangTag lang={lang} /></span>}
+              <input
+                value={it[lang]}
+                onChange={(e) => update(i, { [lang]: e.target.value })}
+                placeholder={lang === "kk" ? "Мысалы: Ақ дастархан" : "Жишээ нь: Баярын зоог"}
+                className={`${INPUT} !py-2.5 ${single ? "" : "pl-14"}`}
+                style={{ borderColor: LINE }}
+                aria-label={lang === "kk" ? "Атауы (қазақша)" : "Нэр (монголоор)"}
+              />
+            </div>
+          ))}
+        </div>
+      ))}
+
+      {items.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onChange([...items, { time: "", kk: "", mn: "" }])}
+          className="w-full rounded-xl py-3 text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+          style={{ border: `1.5px dashed #9CC9E6`, color: BLUE }}
+        >
+          <FaPlus size={11} /> Жол қосу
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SongPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+
+  useEffect(() => () => audio.current?.pause(), []);
+
+  const toggle = (key: string) => {
+    if (!audio.current) {
+      audio.current = new Audio();
+      audio.current.onended = () => setPlaying(null);
+    }
+    const a = audio.current;
+    if (playing === key) {
+      a.pause();
+      setPlaying(null);
+      return;
+    }
+    a.src = `/songs/${key}.mp3`;
+    a.play().then(() => setPlaying(key)).catch(() => setPlaying(null));
+  };
+
+  const options = [{ key: "", title: "Дизайнның өз әні", artist: "Әр дизайнға лайық ән автоматты түрде қойылады" }, ...SONG_OPTIONS];
+  return (
+    <div className="space-y-2" role="radiogroup" aria-label="Ән">
+      {options.map((o) => {
+        const selected = value === o.key;
+        return (
+          <div
+            key={o.key || "default"}
+            className="flex items-center gap-3 rounded-2xl p-3 transition"
+            style={{ border: `1.5px solid ${selected ? BLUE : LINE}`, background: selected ? "#F0F8FE" : "#fff" }}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(o.key)}
+              className="flex-1 flex items-center gap-3 text-left min-w-0"
+            >
+              <span
+                className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center"
+                style={{ border: `2px solid ${selected ? BLUE : "#B8C4CF"}` }}
+              >
+                {selected && <span className="w-2.5 h-2.5 rounded-full" style={{ background: BLUE }} />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[14px] font-semibold truncate" style={{ color: NAVY }}>
+                  {o.title}
+                </span>
+                {o.artist && (
+                  <span className="block text-[12px] truncate" style={{ color: MUTED }}>
+                    {o.artist}
+                  </span>
+                )}
+              </span>
+            </button>
+            {o.key && (
+              <button
+                type="button"
+                onClick={() => toggle(o.key)}
+                aria-label={playing === o.key ? "Тоқтату" : "Тыңдау"}
+                className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center"
+                style={{ background: playing === o.key ? BLUE : "#E3F1FB", color: playing === o.key ? "#fff" : BLUE }}
+              >
+                {playing === o.key ? <FaPause size={11} /> : <FaPlay size={11} style={{ marginLeft: 2 }} />}
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function SuccessModal({ onClose }: { onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-6 font-josefin">
-      <div
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div className="relative w-full max-w-sm bg-white rounded-3xl p-8 text-center shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
-        <div className="w-20 h-20 bg-sky-accent/10 rounded-full flex items-center justify-center mx-auto mb-6">
-          <span className="text-4xl">🎉</span>
+    <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center px-5 pb-5" style={{ fontFamily: SANS }}>
+      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-sm rounded-3xl bg-white p-7 text-center shadow-2xl">
+        <div className="mx-auto mb-4 w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "#E5F6EC", color: "#1F9D55" }}>
+          <FaCheck size={26} />
         </div>
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">
-          Өтінішіңіз қабылданды!
-        </h2>
-        <p className="text-slate-500 mb-1 leading-relaxed">
-          Сіздің тойыңыздың мәліметтері сәтті тіркелді.
+        <h2 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 28, color: NAVY }}>Шақыру сақталды!</h2>
+        <p className="mt-2 text-[14px] leading-relaxed" style={{ color: BODY }}>
+          Тойыңыздың мәліметтері тіркелді. Бізбен хабарласып, <b style={{ color: BLUE }}>төлемді төлеп</b>, шақыру сілтемесін алыңыз.
         </p>
-        <p className="text-slate-500 mb-8 leading-relaxed">
-          Бізбен байланысып,{" "}
-          <span className="text-sky-accent font-semibold">төлемді төлеп</span>,
-          сілтемеңізді алыңыз! 🔗
-        </p>
-
-        <div className="bg-sky-accent/5 border border-sky-accent/10 rounded-2xl px-4 py-3 mb-6 text-left space-y-3">
-          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">
-            Байланыс
-          </p>
-          <a
-            href="tel:+97699521825"
-            className="flex items-center gap-2 text-sm text-slate-700 hover:text-sky-accent transition-colors"
-          >
-            <Icon name="call" className="text-[18px] text-sky-accent" />
-            +97699521825 арқылы қоңырау шалу
+        <div className="mt-5 space-y-2 text-left">
+          <a href="tel:+97699521825" className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: "#F0F8FE", color: NAVY }}>
+            <FaPhoneAlt size={14} style={{ color: BLUE }} />
+            <span className="text-[14px] font-semibold">+976 9952 1825</span>
           </a>
           <a
             href="https://www.facebook.com/naurizbyek.khuatbyekuli?mibextid=ZbWKwL"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm text-slate-700 hover:text-sky-accent transition-colors"
+            className="flex items-center gap-3 rounded-2xl px-4 py-3"
+            style={{ background: "#F0F8FE", color: NAVY }}
           >
-            <span className="text-base leading-none">💬</span>
-            Facebook арқылы жазу
+            <FaFacebook size={15} style={{ color: "#1877F2" }} />
+            <span className="text-[14px] font-semibold">Facebook арқылы жазу</span>
           </a>
         </div>
-
-        <button
-          onClick={onClose}
-          className="w-full py-3.5 bg-sky-accent hover:opacity-90 text-white rounded-2xl font-bold shadow-lg shadow-sky-accent/20 transition-all active:scale-95 flex items-center justify-center gap-2"
-        >
-          <Icon name="check_circle" filled />
+        <button onClick={onClose} className="mt-5 w-full rounded-2xl py-3.5 text-[15px] font-bold text-white" style={{ background: BLUE }}>
           Жабу
         </button>
       </div>
@@ -393,1112 +592,638 @@ function SuccessModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function PreviewLanguagePicker({
-  maleName,
-  femaleName,
-  mainPhoto,
-  onSelect,
+/* ======================================================================
+   Form
+   ====================================================================== */
+
+type SectionId = "design" | "names" | "date" | "venue" | "program" | "texts" | "photos" | "extras" | "song";
+
+export default function WeddingForm({
+  kind = "toi",
+  onSuccess,
 }: {
-  maleName: string;
-  femaleName: string;
-  mainPhoto: string | null;
-  onSelect: (lang: Lang) => void;
+  /** "toi" — үйлену тойы, bilingual, any design. "uzatu" — қыз ұзату, Kazakh only, Azure design. */
+  kind?: "toi" | "uzatu";
+  onSuccess?: () => void;
 }) {
-  const G = { gold: "#C9A15A", goldLight: "#E8D5A8" };
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const uzatu = kind === "uzatu";
+  const draftKey = uzatu ? "uzatu-form-draft-v1" : DRAFT_KEY;
+  const defaultTemplate: Template = uzatu ? "azure" : "romantic";
+  /** Sections shown for this form, in order (numbers follow this list). */
+  const order: SectionId[] = uzatu
+    ? ["names", "date", "venue", "program", "photos", "extras", "song"]
+    : ["design", "names", "date", "venue", "program", "texts", "photos", "extras", "song"];
+  const num = (id: SectionId) => order.indexOf(id) + 1;
+  const [template, setTemplate] = useState<Template>(defaultTemplate);
+  const [f, setF] = useState<FormState>(EMPTY_FORM);
+  const [program, setProgram] = useState<ProgramItem[]>([]);
 
+  const [mainPhoto, setMainPhoto] = useState<Photo | null>(null);
+  const [gallery, setGallery] = useState<Photo[]>([]);
+  const [photo3, setPhoto3] = useState<Photo | null>(null);
+  const [photo4, setPhoto4] = useState<Photo | null>(null);
+  const [photo5, setPhoto5] = useState<Photo | null>(null);
+
+  const [open, setOpen] = useState<Record<SectionId, boolean>>({
+    design: true,
+    names: true,
+    date: true,
+    venue: false,
+    program: false,
+    texts: false,
+    photos: false,
+    extras: false,
+    song: false,
+  });
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [previewLang, setPreviewLang] = useState<Lang>("kk");
+  const [saving, setSaving] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const loaded = useRef(false);
+
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
+    setF((p) => ({ ...p, [k]: v }));
+    setError(null);
+  };
+  const text = (k: TextKey) => ({
+    value: f[k],
+    onChange: (e: { target: { value: string } }) => set(k, e.target.value),
+  });
+  const bi = (k: BiKey) => ({ value: f[k], onChange: (v: Bilingual) => set(k, v) });
+
+  /* Restore the text draft (photos can't be kept), then apply ?template=. */
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const heartPath = (size: number) => {
-      ctx.beginPath();
-      ctx.moveTo(0, size * 0.35);
-      ctx.bezierCurveTo(
-        size * 0.5,
-        -size * 0.35,
-        size * 1.15,
-        size * 0.25,
-        0,
-        size * 1.05,
-      );
-      ctx.bezierCurveTo(
-        -size * 1.15,
-        size * 0.25,
-        -size * 0.5,
-        -size * 0.35,
-        0,
-        size * 0.35,
-      );
-      ctx.closePath();
-    };
-
-    const fadeZoneTop = () => canvas.height * 0.3;
-
-    const hearts: {
-      x: number;
-      y: number;
-      size: number;
-      speed: number;
-      baseOpacity: number;
-      drift: number;
-    }[] = [];
-    for (let i = 0; i < 22; i++) {
-      hearts.push({
-        x: Math.random() * canvas.width,
-        y: canvas.height + Math.random() * canvas.height * 0.5,
-        size: Math.random() * 5 + 3,
-        speed: Math.random() * 0.5 + 0.25,
-        baseOpacity: Math.random() * 0.35 + 0.35,
-        drift: (Math.random() - 0.5) * 0.35,
-      });
-    }
-
-    let raf: number;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const zoneTop = fadeZoneTop();
-      for (const h of hearts) {
-        let opacity = h.baseOpacity;
-        if (h.y < zoneTop) {
-          const fade = Math.max(0, h.y / zoneTop);
-          opacity = h.baseOpacity * fade;
-        }
-
-        ctx.save();
-        ctx.translate(h.x, h.y);
-        ctx.fillStyle = `rgba(80,200,120,${opacity})`;
-        heartPath(h.size);
-        ctx.fill();
-        ctx.restore();
-
-        h.y -= h.speed;
-        h.x += h.drift;
-
-        if (h.y < zoneTop * 0.15) {
-          h.y = canvas.height + Math.random() * 40;
-          h.x = Math.random() * canvas.width;
-        }
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d?.f) setF({ ...EMPTY_FORM, ...d.f });
+        if (Array.isArray(d?.program)) setProgram(d.program);
+        if (!uzatu && TEMPLATES.some((t) => t.id === d?.template)) setTemplate(d.template);
+        if (d?.f?.maleName || d?.f?.femaleName) setDraftRestored(true);
       }
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-    };
+    } catch {}
+    const wanted = new URLSearchParams(window.location.search).get("template");
+    const match = uzatu ? undefined : TEMPLATES.find((t) => t.id === wanted);
+    if (match) {
+      setTemplate(match.id);
+      requestAnimationFrame(() =>
+        document.getElementById(`template-option-${match.id}`)?.scrollIntoView({ block: "nearest", inline: "center" }),
+      );
+    }
+    loaded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600;700&display=swap');
+  /* Autosave text fields so a reload or a closed tab doesn't lose work. */
+  useEffect(() => {
+    if (!loaded.current) return;
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ f, program, template }));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(id);
+  }, [f, program, template, draftKey]);
 
-        @keyframes plp-fade-up {
-          from { opacity: 0; transform: translateY(14px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .plp-fade-1 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.05s both; }
-        .plp-fade-2 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.15s both; }
-        .plp-fade-3 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.25s both; }
-        .plp-fade-4 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.35s both; }
-        .plp-fade-5 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.45s both; }
+  const clearDraft = () => {
+    localStorage.removeItem(draftKey);
+    setF(EMPTY_FORM);
+    setProgram([]);
+    setTemplate(defaultTemplate);
+    setMainPhoto(null);
+    setGallery([]);
+    setPhoto3(null);
+    setPhoto4(null);
+    setPhoto5(null);
+    setDraftRestored(false);
+    window.scrollTo({ top: 0 });
+  };
 
-        .plp-btn-primary {
-          position: relative;
-          overflow: hidden;
-        }
-        .plp-btn-primary::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%);
-          transform: translateX(-100%);
-          transition: transform 0.6s ease;
-        }
-        .plp-btn-primary:hover::after { transform: translateX(100%); }
-      `}</style>
+  /* ─── Derived values ─── */
+  const weddingDate = f.date ? (f.time ? `${f.date}T${f.time}` : f.date) : null;
+  const programClean = program
+    .map((p) => ({ time: p.time.trim(), kk: p.kk.trim(), mn: p.mn.trim() }))
+    .filter((p) => p.kk || p.mn);
+  const mapAddress = f.venueAddress.kk.trim() || f.venueAddress.mn.trim() || null;
+  const location = resolveVenueLocation(f.mapLink.trim() || null, null, mapAddress);
 
-      {/* Full-bleed couple photo */}
-      <div className="absolute inset-0 z-0">
-        {mainPhoto ? (
-          <img src={mainPhoto} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <div
-            className="w-full h-full"
-            style={{
-              background: "linear-gradient(160deg, #3a2f22 0%, #14100c 100%)",
-            }}
-          />
-        )}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(10,8,6,0.05) 0%, rgba(10,8,6,0.15) 38%, rgba(10,8,6,0.55) 62%, rgba(8,6,4,0.88) 82%, rgba(6,4,3,0.96) 100%)",
-          }}
-        />
-      </div>
+  const status: Record<SectionId, "done" | "required" | "optional"> = {
+    design: "done",
+    names: f.femaleName.trim() && (uzatu || f.maleName.trim()) ? "done" : "required",
+    date: f.date ? "done" : "optional",
+    venue: filled(f.venueName) || filled(f.venueAddress) || f.mapLink.trim() ? "done" : "optional",
+    program: programClean.length ? "done" : "optional",
+    texts: filled(f.desc1) || filled(f.organizer) || filled(f.desc2) ? "done" : "optional",
+    photos: mainPhoto || gallery.length || photo3 || photo4 || photo5 ? "done" : "optional",
+    extras: f.phone.trim() || filled(f.extra1) || filled(f.extra2) || filled(f.extra3) || filled(f.extra4) ? "done" : "optional",
+    song: f.song ? "done" : "optional",
+  };
+  const doneCount = order.filter((id) => status[id] === "done").length;
 
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
-      />
+  // ұзату rows keep plain Kazakh text (as before); toi rows store "kk:…\nmn:…".
+  const txt = (v: Bilingual) => (uzatu ? v.kk.trim() || null : combineBilingual(v));
+  const fields = {
+    male_name: uzatu ? "" : f.maleName.trim(),
+    female_name: f.femaleName.trim(),
+    wedding_date: weddingDate,
+    venue_name: txt(f.venueName),
+    venue_address: txt(f.venueAddress),
+    latitude: f.mapLink.trim() || null,
+    longitude: null,
+    organizer: txt(f.organizer),
+    phone: f.phone.trim() || null,
+    template,
+    description1: txt(f.desc1),
+    description2: txt(f.desc2),
+    link1: f.link1.trim() || null,
+    link2: f.link2.trim() || null,
+    extra1: txt(f.extra1),
+    extra2: txt(f.extra2),
+    extra3: txt(f.extra3),
+    extra4: txt(f.extra4),
+    extra5: f.song || null,
+  };
 
-      <div className="relative z-10 min-h-screen flex flex-col justify-end items-center text-center px-8 pb-9 pt-24">
-        <p
-          className="plp-fade-1"
-          style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: "0.22em",
-            color: G.goldLight,
-            textTransform: "uppercase",
-          }}
-        >
-          Шақыру &nbsp;·&nbsp; Урилға
+  // What the guests will see — used by «Қарау». The preview id keeps RSVP and
+  // wishes from writing to the database.
+  const previewWedding: Wedding = {
+    ...fields,
+    id: PREVIEW_WEDDING_ID,
+    male_name: uzatu ? "" : fields.male_name || "Жасұлан",
+    female_name: fields.female_name || "Альбина",
+    main_photo_url: mainPhoto?.url ?? null,
+    gallery_urls: gallery.length ? gallery.map((g) => g.url) : null,
+    photo3_url: photo3?.url ?? null,
+    photo4_url: photo4?.url ?? null,
+    photo5_url: photo5?.url ?? null,
+    program: programClean,
+    payment: null,
+    created_at: "",
+  };
+
+  const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));
+  const focusSection = (id: SectionId) => {
+    setOpen((o) => ({ ...o, [id]: true }));
+    requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  const goPreview = () => {
+    setMode("preview");
+    window.scrollTo({ top: 0 });
+  };
+
+  /* ─── Save ─── */
+  const handleSave = async () => {
+    setError(null);
+    if (!fields.female_name || (!uzatu && !fields.male_name)) {
+      setMode("edit");
+      setError(uzatu ? "Қыздың атын жазыңыз." : "Жігіт пен қыздың атын жазыңыз.");
+      focusSection("names");
+      return;
+    }
+    try {
+      const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const jobs: { slot: string; photo: Photo }[] = [
+        ...(mainPhoto ? [{ slot: "main", photo: mainPhoto }] : []),
+        ...gallery.map((g, i) => ({ slot: `g${i + 1}`, photo: g })),
+        ...(photo3 ? [{ slot: "p3", photo: photo3 }] : []),
+        ...(photo4 ? [{ slot: "p4", photo: photo4 }] : []),
+        ...(photo5 ? [{ slot: "p5", photo: photo5 }] : []),
+      ];
+      const urls: Record<string, string> = {};
+      for (let i = 0; i < jobs.length; i++) {
+        setSaving(`Суреттер жүктелуде… ${i + 1}/${jobs.length}`);
+        const { blob, ext } = await prepareImage(jobs[i].photo.file);
+        const file = new File([blob], `${jobs[i].slot}.${ext}`, { type: blob.type || jobs[i].photo.file.type });
+        const url = await uploadImage(file, `${stamp}_${jobs[i].slot}.${ext}`);
+        if (!url) throw new Error("Сурет жүктелмеді. Интернетті тексеріп, қайта басыңыз.");
+        urls[jobs[i].slot] = url;
+      }
+
+      setSaving("Сақталуда…");
+      const row: Record<string, unknown> = {
+        ...fields,
+        main_photo_url: urls.main ?? null,
+        gallery_urls: gallery.length ? gallery.map((_, i) => urls[`g${i + 1}`]) : null,
+        photo3_url: urls.p3 ?? null,
+        photo4_url: urls.p4 ?? null,
+        photo5_url: urls.p5 ?? null,
+        payment: null,
+      };
+      // Only send `program` when there is one, so weddings without a
+      // programme still save before the column migration is applied.
+      if (programClean.length) row.program = programClean;
+
+      const { error: dbError } = await supabase.from("weddings").insert(row);
+      if (dbError) {
+        if (/program/i.test(dbError.message))
+          throw new Error(
+            "Той бағдарламасын сақтау үшін дерекқорға 'program' бағанын қосу керек (supabase/migrations/20261223_add_wedding_program.sql).",
+          );
+        throw new Error(dbError.message);
+      }
+      localStorage.removeItem(draftKey);
+      setShowSuccess(true);
+      onSuccess?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Белгісіз қате. Қайта көріңіз.");
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const dateParts = parseWeddingDate(weddingDate);
+  const fonts = (
+    <style
+      dangerouslySetInnerHTML={{
+        __html: `@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');`,
+      }}
+    />
+  );
+
+  const bottomBar = (
+    <div
+      className="fixed bottom-0 z-[200] w-full px-4 pt-3"
+      style={{
+        left: "50%",
+        transform: "translateX(-50%)",
+        maxWidth: 480,
+        paddingBottom: "max(14px, env(safe-area-inset-bottom))",
+        background: "rgba(255,255,255,0.94)",
+        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(12px)",
+        borderTop: `1px solid ${LINE}`,
+        fontFamily: SANS,
+      }}
+    >
+      {error && (
+        <p className="mb-2 rounded-xl px-3 py-2 text-[13px] leading-snug" style={{ background: "#FDECEC", color: "#B42318" }} role="alert">
+          {error}
         </p>
-
-        <h1
-          className="plp-fade-2 mt-3 leading-[1.05]"
-          style={{
-            fontFamily: "'Playfair Display', serif",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "clamp(2.4rem, 12vw, 3.1rem)",
-            color: "#fff",
-          }}
+      )}
+      <div className="flex gap-2">
+        <button type="button" onClick={goPreview} className="flex-1 rounded-2xl py-3.5 text-[14px] font-bold inline-flex items-center justify-center gap-2" style={{ background: "#E3F1FB", color: BLUE }}>
+          <FaEye size={14} /> Қарау
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={!!saving}
+          className="flex-[1.4] rounded-2xl py-3.5 text-[14px] font-bold text-white inline-flex items-center justify-center gap-2 disabled:opacity-70"
+          style={{ background: BLUE, boxShadow: "0 10px 24px -12px rgba(30,125,181,0.8)" }}
         >
-          {maleName || "..."}
-        </h1>
-        <span
-          className="plp-fade-3 block leading-none my-1"
-          style={{
-            fontFamily: "'Playfair Display', serif",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "clamp(1.5rem, 7vw, 1.9rem)",
-            color: G.goldLight,
-          }}
-        >
-          &amp;
-        </span>
-        <h1
-          className="plp-fade-4 leading-[1.05] mb-4"
-          style={{
-            fontFamily: "'Playfair Display', serif",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "clamp(2.4rem, 12vw, 3.1rem)",
-            color: "#fff",
-          }}
-        >
-          {femaleName || "..."}
-        </h1>
-
-        <p
-          className="plp-fade-5"
-          style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: "0.2em",
-            color: "rgba(255,255,255,0.85)",
-            textTransform: "uppercase",
-          }}
-        >
-          Үйлену тойы &nbsp;·&nbsp; Хурим
-        </p>
-
-        <p
-          className="plp-fade-5 mt-1.5 mb-7"
-          style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: 10.5,
-            fontWeight: 500,
-            letterSpacing: "0.14em",
-            color: "rgba(255,255,255,0.55)",
-            textTransform: "uppercase",
-          }}
-        >
-          Тілді таңдаңыз &nbsp;·&nbsp; Хэлээ сонгоно уу
-        </p>
-
-        <div className="plp-fade-5 flex w-full max-w-xs gap-3">
-          <button
-            onClick={() => onSelect("kk")}
-            className="plp-btn-primary flex-1 py-4 rounded-2xl transition-transform active:scale-[0.96]"
-            style={{
-              background: G.goldLight,
-              color: "#2b2420",
-              fontFamily: "'Montserrat', sans-serif",
-              fontWeight: 700,
-              fontSize: 14.5,
-              letterSpacing: "0.02em",
-              boxShadow: "0 12px 26px -10px rgba(232,213,168,0.55)",
-            }}
-          >
-            Қазақша
-          </button>
-
-          <button
-            onClick={() => onSelect("mn")}
-            className="flex-1 py-4 rounded-2xl border-2 transition-all active:scale-[0.96] hover:bg-white/10"
-            style={{
-              background: "rgba(20,16,12,0.35)",
-              borderColor: "rgba(255,255,255,0.75)",
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
-              color: "#fff",
-              fontFamily: "'Montserrat', sans-serif",
-              fontWeight: 700,
-              fontSize: 14.5,
-              letterSpacing: "0.02em",
-            }}
-          >
-            Монгол
-          </button>
-        </div>
+          {saving ?? (
+            <>
+              <FaCheck size={13} /> Сақтау
+            </>
+          )}
+        </button>
       </div>
     </div>
   );
-}
-export default function WeddingForm({ onSuccess }: { onSuccess?: () => void }) {
-  const [template, setTemplate] = useState<Template>("romantic");
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(
-    null,
-  );
-  const [showPreview, setShowPreview] = useState(false);
-  const [previewLang, setPreviewLang] = useState<Lang | null>(null);
-  const [showSuccess, setShowSuccess] = useState(false);
 
-  const [f, setF] = useState({
-    maleName: "",
-    femaleName: "",
-    date: "",
-    time: "",
-    venueName: EMPTY_BI as Bilingual,
-    venueAddress: EMPTY_BI as Bilingual,
-    /* Single field: Google Maps URL, or "lat,lng" string. Longitude is
-       no longer collected separately — it's parsed out of this value
-       downstream (see parseLatLngFromString / Template2's resolver). */
-    latitude: "",
-    organizer: EMPTY_BI as Bilingual,
-    phone: "",
-    desc1: EMPTY_BI as Bilingual,
-    desc2: EMPTY_BI as Bilingual,
-    link1: "",
-    link2: "",
-    extra1: EMPTY_BI as Bilingual,
-    extra2: EMPTY_BI as Bilingual,
-    extra3: EMPTY_BI as Bilingual,
-    extra4: EMPTY_BI as Bilingual,
-    extra5: "",
-    payment: "",
-  });
+  /* ─── Preview mode ─── */
+  if (mode === "preview") {
+    return (
+      <div style={{ fontFamily: SANS }}>
+        {fonts}
+        {showSuccess && <SuccessModal onClose={() => (window.location.href = "/")} />}
+        <TemplateRenderer wedding={previewWedding} lang={previewLang} />
 
-  /* Simple (single-language) text/number inputs */
-  const upd =
-    (
-      k:
-        | "maleName"
-        | "femaleName"
-        | "date"
-        | "time"
-        | "latitude"
-        | "phone"
-        | "link1"
-        | "link2"
-        | "extra5"
-        | "payment",
-    ) =>
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setF((prev) => ({ ...prev, [k]: e.target.value }));
-
-  /* Bilingual (kk / mn) fields */
-  const updBi =
-    (
-      k:
-        | "venueName"
-        | "venueAddress"
-        | "organizer"
-        | "desc1"
-        | "desc2"
-        | "extra1"
-        | "extra2"
-        | "extra3"
-        | "extra4",
-    ) =>
-    (lang: BiLang, value: string) =>
-      setF((prev) => ({ ...prev, [k]: { ...prev[k], [lang]: value } }));
-
-  const [mainFile, setMainFile] = useState<File | null>(null);
-  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
-  const [p3File, setP3File] = useState<File | null>(null);
-  const [p4File, setP4File] = useState<File | null>(null);
-  const [p5File, setP5File] = useState<File | null>(null);
-
-  const [mainPreview, setMainPreview] = useState<string | null>(null);
-  const [galleryPreviews, setGalleryPreviews] = useState<string[]>([]);
-  const [p3Preview, setP3Preview] = useState<string | null>(null);
-  const [p4Preview, setP4Preview] = useState<string | null>(null);
-  const [p5Preview, setP5Preview] = useState<string | null>(null);
-
-  /* Combined kk/mn strings, ready to be saved into a single db column each */
-  const venueNameCombined = combineBilingual(f.venueName);
-  const venueAddressCombined = combineBilingual(f.venueAddress);
-  const organizerCombined = combineBilingual(f.organizer);
-  const desc1Combined = combineBilingual(f.desc1);
-  const desc2Combined = combineBilingual(f.desc2);
-  const extra1Combined = combineBilingual(f.extra1);
-  const extra2Combined = combineBilingual(f.extra2);
-  const extra3Combined = combineBilingual(f.extra3);
-  const extra4Combined = combineBilingual(f.extra4);
-
-  /* Plain address text (no kk:/mn: prefixes) used only to query the live map preview */
-  const mapAddress = f.venueAddress.kk || f.venueAddress.mn || undefined;
-
-  /* Parse whatever was pasted into the latitude field (URL or "lat,lng")
-     purely for the live admin-side map preview below. The raw string is
-     what actually gets saved — parsing for real happens on the public
-     wedding page. */
-  const parsedCoords = parseLatLngFromString(f.latitude);
-
-  const previewWedding: WeddingWithCoords = {
-    ...EMPTY_WEDDING,
-    male_name: f.maleName || "Жасұлан",
-    female_name: f.femaleName || "Альбина",
-    wedding_date: f.date ? (f.time ? `${f.date}T${f.time}` : f.date) : null,
-    venue_name: venueNameCombined,
-    venue_address: venueAddressCombined,
-    latitude: f.latitude.trim() || null,
-    longitude: null,
-    organizer: organizerCombined,
-    phone: f.phone || null,
-    template,
-    main_photo_url: mainPreview,
-    gallery_urls: galleryPreviews.length ? galleryPreviews : null,
-    photo3_url: p3Preview,
-    photo4_url: p4Preview,
-    photo5_url: p5Preview,
-    description1: desc1Combined,
-    description2: desc2Combined,
-    link1: f.link1 || null,
-    link2: f.link2 || null,
-    extra1: extra1Combined,
-    extra2: extra2Combined,
-    extra3: extra3Combined,
-    extra4: extra4Combined,
-    extra5: f.extra5 || null,
-    payment: f.payment || null,
-  };
-
-  const handleSubmit = async () => {
-    if (!f.maleName.trim() || !f.femaleName.trim()) {
-      setStatus({
-        ok: false,
-        msg: "Жігіт пен қыздың атын міндетті түрде енгізіңіз.",
-      });
-      return;
-    }
-    setLoading(true);
-    setStatus(null);
-    try {
-      const ts = Date.now();
-
-      const mainUrl = mainFile
-        ? await uploadImage(mainFile, `${ts}_main_${mainFile.name}`)
-        : null;
-
-      const galleryUrls: string[] = [];
-      for (let i = 0; i < galleryFiles.length; i++) {
-        const u = await uploadImage(
-          galleryFiles[i],
-          `${ts}_g${i}_${galleryFiles[i].name}`,
-        );
-        if (u) galleryUrls.push(u);
-      }
-
-      const p3Url = p3File
-        ? await uploadImage(p3File, `${ts}_p3_${p3File.name}`)
-        : null;
-      const p4Url = p4File
-        ? await uploadImage(p4File, `${ts}_p4_${p4File.name}`)
-        : null;
-      const p5Url = p5File
-        ? await uploadImage(p5File, `${ts}_p5_${p5File.name}`)
-        : null;
-
-      const weddingDate = f.date
-        ? f.time
-          ? `${f.date}T${f.time}`
-          : f.date
-        : null;
-
-      const { error } = await supabase.from("weddings").insert({
-        male_name: f.maleName.trim(),
-        female_name: f.femaleName.trim(),
-        wedding_date: weddingDate,
-        venue_name: venueNameCombined,
-        venue_address: venueAddressCombined,
-        latitude: f.latitude.trim() || null,
-        longitude: null,
-        organizer: organizerCombined,
-        phone: f.phone || null,
-        template,
-        main_photo_url: mainUrl,
-        gallery_urls: galleryUrls.length ? galleryUrls : null,
-        photo3_url: p3Url,
-        photo4_url: p4Url,
-        photo5_url: p5Url,
-        description1: desc1Combined,
-        description2: desc2Combined,
-        link1: f.link1 || null,
-        link2: f.link2 || null,
-        extra1: extra1Combined,
-        extra2: extra2Combined,
-        extra3: extra3Combined,
-        extra4: extra4Combined,
-        extra5: f.extra5 || null,
-        payment: f.payment || null,
-      });
-
-      if (error) throw error;
-      setShowSuccess(true);
-      onSuccess?.();
-    } catch (e: unknown) {
-      setStatus({
-        ok: false,
-        msg: `Қате: ${e instanceof Error ? e.message : "Белгісіз қате"}`,
-      });
-    }
-    setLoading(false);
-  };
-
-  const handleSuccessClose = () => {
-    setShowSuccess(false);
-    window.location.href = "/";
-  };
-
-  const renderPreview = (lang: Lang) => {
-    const w = previewWedding as unknown as Wedding;
-    if (template === "luxury")
-      return <Template2 wedding={w} defaultLang={lang} />;
-    if (template === "bohemian")
-      return <Template3 wedding={w} defaultLang={lang} />;
-    if (template === "azure")
-      return <Template4 wedding={w} defaultLang={lang} />;
-    if (template === "sage")
-      return <Template5 wedding={w} defaultLang={lang} />;
-    if (template === "blush")
-      return <Template6 wedding={w} defaultLang={lang} />;
-    if (template === "midnight")
-      return <Template7 wedding={w} defaultLang={lang} />;
-    if (template === "terracotta")
-      return <Template8 wedding={w} defaultLang={lang} />;
-    return <Template1 wedding={w} defaultLang={lang} />;
-  };
-
-  return (
-    <div className="min-h-screen bg-[#fdf9f3] font-josefin text-on-surface">
-      <GlobalFonts />
-      {showSuccess && <SuccessModal onClose={handleSuccessClose} />}
-
-      {/* Brand header */}
-      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-sky-accent/10 h-16 flex items-center px-6">
-        <div className="flex items-center gap-3">
-          <Icon
-            name="favorite"
-            className="text-sky-accent text-[22px]"
-            filled
-          />
-          <h1 className="text-xl font-semibold tracking-tight text-primary font-headline">
-            Біздің ерекше күн
-          </h1>
+        {/* Floating controls, kept to the left so the template's music
+            button (bottom right) stays usable. */}
+        <div className="fixed bottom-4 z-[200] space-y-2" style={{ left: "max(12px, calc(50vw - 240px + 12px))", maxWidth: 300 }}>
+          {(error || saving) && (
+            <p
+              className="rounded-2xl px-3 py-2 text-[12px] font-medium leading-snug shadow-lg"
+              style={error ? { background: "#FDECEC", color: "#B42318" } : { background: "#fff", color: NAVY }}
+              role={error ? "alert" : "status"}
+            >
+              {error || saving}
+            </p>
+          )}
+          <div className="flex items-center gap-1 rounded-full bg-black/80 p-1 text-white shadow-xl backdrop-blur">
+            <button type="button" onClick={() => setMode("edit")} aria-label="Өзгерту" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/10">
+              <FaArrowLeft size={13} />
+            </button>
+            {(uzatu ? [] : (["kk", "mn"] as const)).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setPreviewLang(l)}
+                className={`rounded-full px-3 py-2 text-[12px] font-bold ${previewLang === l ? "bg-white text-black" : "hover:bg-white/10"}`}
+              >
+                {l === "kk" ? "ҚАЗ" : "МОН"}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!!saving}
+              className="ml-1 rounded-full px-4 py-2 text-[12px] font-bold inline-flex items-center gap-1.5 disabled:opacity-70"
+              style={{ background: BLUE }}
+            >
+              <FaCheck size={11} /> {saving ? "…" : "Сақтау"}
+            </button>
+          </div>
         </div>
       </div>
+    );
+  }
 
-      {/* Tab switcher */}
-      <div className="sticky top-16 z-20 bg-white/60 backdrop-blur-md border-b border-sky-accent/5 flex h-12">
-        <button
-          onClick={() => setShowPreview(false)}
-          className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium transition-all ${
-            !showPreview
-              ? "text-sky-accent border-b-2 border-sky-accent"
-              : "text-slate-400 hover:text-sky-accent"
-          }`}
-        >
-          <Icon name="edit_note" className="text-[20px]" />
-          Толтыру
-        </button>
-        <button
-          onClick={() => {
-            setShowPreview(true);
-            setPreviewLang(null);
-          }}
-          className={`flex-1 flex items-center justify-center gap-2 text-sm font-medium transition-all ${
-            showPreview
-              ? "text-sky-accent border-b-2 border-sky-accent"
-              : "text-slate-400 hover:text-sky-accent"
-          }`}
-        >
-          <Icon name="visibility" className="text-[20px]" />
-          Алдын ала қарау
-        </button>
-      </div>
+  /* ─── Edit mode ─── */
+  return (
+    <div className="min-h-screen pb-36" style={{ background: "#F3F8FC", fontFamily: SANS }}>
+      {fonts}
+      {showSuccess && <SuccessModal onClose={() => (window.location.href = "/")} />}
 
-      {showPreview ? (
-        previewLang === null ? (
-          <PreviewLanguagePicker
-            maleName={f.maleName}
-            femaleName={f.femaleName}
-            mainPhoto={mainPreview}
-            onSelect={setPreviewLang}
-          />
-        ) : (
-          <div>
-            {renderPreview(previewLang)}
-            <div className="h-28" />
-            <div className="fixed bottom-0 left-0 right-0 z-[100] p-4 pb-8 bg-white/90 backdrop-blur-md border-t border-sky-accent/10 space-y-3 max-w-lg mx-auto">
-              <button
-                onClick={handleSubmit}
-                disabled={loading}
-                className="w-full py-4 bg-sky-accent hover:opacity-90 text-white font-bold rounded-2xl shadow-xl shadow-sky-accent/20 transition-all transform active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading ? (
-                  "Сақталуда..."
-                ) : (
-                  <>
-                    Дайын! Шақыруды сақтау
-                    <Icon name="send" />
-                  </>
-                )}
-              </button>
-              {status && (
-                <div
-                  className={`rounded-2xl px-4 py-3 text-sm text-center ${
-                    status.ok
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                      : "bg-red-50 text-red-600 border border-red-100"
-                  }`}
-                >
-                  {status.msg}
-                </div>
-              )}
-            </div>
+      {/* Top bar */}
+      <header className="sticky top-0 z-[100] px-4 pt-3 pb-3" style={{ background: "rgba(243,248,252,0.92)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
+        <div className="flex items-center gap-3">
+          <Link href="/" aria-label="Басты бет" className="w-9 h-9 rounded-full flex items-center justify-center bg-white" style={{ border: `1px solid ${LINE}`, color: NAVY }}>
+            <FaArrowLeft size={13} />
+          </Link>
+          <div className="flex-1">
+            <p className="text-[15px] font-bold" style={{ color: NAVY }}>
+              {uzatu ? "Қыз ұзату шақыруы" : "Үйлену тойына шақыру"}
+            </p>
+            <p className="text-[11px]" style={{ color: MUTED }}>
+              {doneCount}/{order.length} бөлім толтырылды
+            </p>
           </div>
-        )
-      ) : (
-        <main className="px-5 py-8 space-y-8 max-w-lg mx-auto">
-          {/* Header introduction */}
-          <section className="text-center space-y-2">
-            <h2 className="text-3xl font-bold text-slate-800 font-headline">
-              Шақыру қағазын жасау
-            </h2>
-            <p className="text-slate-500 font-light">
-              Тойдың барлық мәліметтерін төменде толтырыңыз
-            </p>
-            <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5 pt-1">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-accent/10 text-sky-accent font-semibold">
-                🇰🇿 ҚАЗ
-              </span>
-              <span>+</span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-semibold">
-                🇲🇳 МОН
-              </span>
-              <span>екі тілде толтырыңыз</span>
-            </p>
-          </section>
+        </div>
+        <div className="mt-2.5 h-1.5 rounded-full overflow-hidden" style={{ background: "#DCE8F2" }}>
+          <div className="h-full rounded-full transition-all" style={{ width: `${(doneCount / order.length) * 100}%`, background: "linear-gradient(90deg,#4AABDC,#1E7DB5)" }} />
+        </div>
+      </header>
 
-          {/* Template selection */}
-          <section className="space-y-4">
-            <div className="flex justify-between items-end">
-              <h3 className="text-lg font-semibold text-slate-700">
-                Дизайн таңдау
-              </h3>
-            </div>
-            <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar snap-x">
-              {TEMPLATES.map((t) => (
+      <main className="px-4 space-y-3">
+        {/* Intro */}
+        <div className="rounded-3xl p-5 text-white" style={{ background: "linear-gradient(150deg,#0D5A8E,#1E7DB5 60%,#4AABDC)" }}>
+          <h1 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 30, lineHeight: 1.1 }}>Шақыру жасау</h1>
+          <ul className="mt-3 space-y-1.5 text-[13px] leading-snug" style={{ color: "rgba(255,255,255,0.9)" }}>
+            {uzatu ? (
+              <>
+                <li>• Тек қыздың аты міндетті, қалғанын қалауыңызша толтырыңыз.</li>
+                <li>• Шақыру қазақ тілінде, «Azure» дизайнымен шығады.</li>
+              </>
+            ) : (
+              <>
+                <li>• Тек жұптың аты міндетті, қалғанын қалауыңызша толтырыңыз.</li>
+                <li>
+                  • Мәтіндерді <b>ҚАЗ</b> және <b>МОН</b> тілінде жазыңыз. Монголшасы бос болса, қазақшасы көрсетіледі.
+                </li>
+              </>
+            )}
+            <li>• «Қарау» батырмасы шақырудың қалай көрінетінін көрсетеді.</li>
+          </ul>
+        </div>
+
+        {draftRestored && (
+          <div className="flex items-center gap-3 rounded-2xl px-4 py-3 text-[13px]" style={{ background: "#FFF7E6", color: "#8A5A00" }}>
+            <span className="flex-1">Алдыңғы толтырған мәліметтеріңіз қалпына келтірілді. Суреттерді қайта таңдаңыз.</span>
+            <button type="button" onClick={clearDraft} className="shrink-0 inline-flex items-center gap-1 font-semibold underline">
+              <FaUndo size={10} /> Тазалау
+            </button>
+          </div>
+        )}
+
+        {/* Design (toi only) */}
+        {!uzatu && (
+        <Section id="section-design" n={num("design")} title="Дизайн" hint="Кейін де өзгертуге болады" status={status.design} open={open.design} onToggle={() => toggle("design")}>
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x" style={{ scrollbarWidth: "none", scrollPaddingInline: 16 }}>
+            {TEMPLATES.map((t) => {
+              const selected = template === t.id;
+              return (
                 <button
                   key={t.id}
+                  id={`template-option-${t.id}`}
+                  type="button"
                   onClick={() => setTemplate(t.id)}
-                  className="flex-shrink-0 w-32 snap-start text-left"
+                  className="snap-start shrink-0 w-[112px] text-left"
+                  aria-pressed={selected}
                 >
-                  <div
-                    className={`relative rounded-2xl overflow-hidden aspect-[3/4] transition-all ${
-                      template === t.id
-                        ? "ring-2 ring-sky-accent shadow-lg shadow-sky-accent/10"
-                        : "opacity-60 hover:opacity-100 border-2 border-transparent"
-                    }`}
-                  >
-                    <div className={`absolute inset-0 ${t.swatch}`} />
-                    {template === t.id && (
-                      <div className="absolute bottom-2 right-2 bg-sky-accent text-white rounded-full p-1 shadow-md">
-                        <Icon
-                          name="check_circle"
-                          className="text-[16px]"
-                          filled
-                        />
-                      </div>
+                  <div className="relative overflow-hidden rounded-2xl transition" style={{ outline: selected ? `3px solid ${BLUE}` : "none", outlineOffset: 2, opacity: selected ? 1 : 0.85 }}>
+                    <TemplateSwatch swatch={t.swatch} number={t.number} className="h-[138px]" />
+                    {selected && (
+                      <span className="absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-white" style={{ background: BLUE }}>
+                        <FaCheck size={11} />
+                      </span>
                     )}
                   </div>
-                  <p
-                    className={`mt-2 text-xs text-center font-medium ${
-                      template === t.id ? "text-sky-accent" : "text-slate-500"
-                    }`}
-                  >
+                  <p className="mt-2 text-[13px] font-bold" style={{ color: selected ? BLUE : NAVY }}>
                     {t.name}
                   </p>
-                  <p className="text-[10px] text-center text-slate-400">
+                  <p className="text-[11px] leading-snug" style={{ color: MUTED }}>
                     {t.desc}
                   </p>
                 </button>
-              ))}
-            </div>
-          </section>
+              );
+            })}
+          </div>
+        </Section>
+        )}
 
-          {/* Жұптың аты */}
-          <CollapsibleSection icon="favorite" title="Жұптың аты" defaultOpen>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className={LABEL}>Жігіттің аты *</label>
-                <input
-                  value={f.maleName}
-                  onChange={upd("maleName")}
-                  placeholder="Жасұлан"
-                  className={INPUT}
-                />
-              </div>
-              <div>
-                <label className={LABEL}>Қыздың аты *</label>
-                <input
-                  value={f.femaleName}
-                  onChange={upd("femaleName")}
-                  placeholder="Альбина"
-                  className={INPUT}
-                />
-              </div>
-            </div>
-          </CollapsibleSection>
+        {/* Names */}
+        {uzatu ? (
+          <Section
+            id="section-names"
+            n={num("names")}
+            title="Қыздың аты және той иелері"
+            hint={`Шақыруда «${f.femaleName.trim() || "Альбина"}${kazGenitive(f.femaleName.trim() || "Альбина")} ұзату тойы» болып шығады`}
+            status={status.names}
+            open={open.names}
+            onToggle={() => toggle("names")}
+          >
+            <Field label="Қыздың аты" required>
+              <input {...text("femaleName")} placeholder="Альбина" className={INPUT} style={{ borderColor: LINE }} autoComplete="off" />
+            </Field>
+            <BiField single label="Той иелері" {...bi("organizer")} hint="Мысалы, ата-анасының есімдері." placeholder={{ kk: "Серікбол – Гүлназ", mn: "" }} />
+          </Section>
+        ) : (
+        <Section id="section-names" n={num("names")} title="Жұптың аты" hint="Шақырудың басында үлкен болып шығады" status={status.names} open={open.names} onToggle={() => toggle("names")}>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Жігіттің аты" required>
+              <input {...text("maleName")} placeholder="Жасұлан" className={INPUT} style={{ borderColor: LINE }} autoComplete="off" />
+            </Field>
+            <Field label="Қыздың аты" required>
+              <input {...text("femaleName")} placeholder="Альбина" className={INPUT} style={{ borderColor: LINE }} autoComplete="off" />
+            </Field>
+          </div>
+        </Section>
+        )}
 
-          {/* Басты сурет */}
-          <CollapsibleSection icon="photo_camera" title="Басты сурет">
-            <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-sky-accent/30 rounded-2xl bg-sky-accent/5 hover:bg-sky-accent/10 transition-colors cursor-pointer overflow-hidden group">
-              {mainPreview ? (
-                <img
-                  src={mainPreview}
-                  alt="preview"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex flex-col items-center">
-                  <Icon
-                    name="add_a_photo"
-                    className="text-sky-accent text-3xl group-hover:scale-110 transition-transform"
-                  />
-                  <span className="text-xs text-slate-400 mt-2">
-                    Басты мұқаба суретін жүктеу
-                  </span>
+        {/* 3. Date */}
+        <Section id="section-date" n={num("date")} title="Той күні мен уақыты" hint="Шақыруда күнтізбе мен кері санақ шығады" status={status.date} open={open.date} onToggle={() => toggle("date")}>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Күні">
+              <input type="date" {...text("date")} className={INPUT} style={{ borderColor: LINE }} />
+            </Field>
+            <Field label="Басталу уақыты">
+              <input type="time" {...text("time")} className={INPUT} style={{ borderColor: LINE }} />
+            </Field>
+          </div>
+          {dateParts && (
+            <p className="rounded-xl px-3 py-2.5 text-[13px]" style={{ background: "#F0F8FE", color: NAVY }}>
+              Шақыруда: <b>{formatWeddingDateLong(weddingDate, "kk")}, {WEEKDAYS.kk[dateParts.weekday]}</b>
+              {dateParts.time && <> · <b>{dateParts.time}</b></>}
+            </p>
+          )}
+        </Section>
+
+        {/* 4. Venue */}
+        <Section id="section-venue" n={num("venue")} title="Той өтетін орын" hint="Қонақтар картадан жол таба алады" status={status.venue} open={open.venue} onToggle={() => toggle("venue")}>
+          <BiField single={uzatu} label="Мейрамхана / зал атауы" {...bi("venueName")} placeholder={{ kk: "Sky Palace мейрамханасы", mn: "Sky Palace ресторан" }} />
+          <BiField single={uzatu} label="Мекенжайы" {...bi("venueAddress")} placeholder={{ kk: "Өлгий қаласы, 5-баг", mn: "Өлгий хот, 5-р баг" }} />
+          <Field
+            label="Google Maps сілтемесі"
+            hint="Google Maps-тан орынды тауып, «Бөлісу» → «Сілтемені көшіру» басып, осында қойыңыз. Координат та болады: 48.9683, 89.9622"
+          >
+            <div className="flex gap-2">
+              <input {...text("mapLink")} placeholder="https://maps.app.goo.gl/…" className={INPUT} style={{ borderColor: LINE }} inputMode="url" />
+              <a
+                href="https://www.google.com/maps"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 rounded-xl px-3 flex items-center gap-1.5 text-[12px] font-semibold"
+                style={{ background: "#E3F1FB", color: BLUE }}
+              >
+                <FaMapMarkedAlt size={14} /> Ашу
+              </a>
+            </div>
+          </Field>
+          {location.embedUrl && <GoogleMapEmbed location={f.mapLink.trim() || null} address={mapAddress} height={170} />}
+        </Section>
+
+        {/* 5. Programme */}
+        <Section id="section-program" n={num("program")} title="Той бағдарламасы" hint="Кесте: қай уақытта не болады" status={status.program} open={open.program} onToggle={() => toggle("program")}>
+          <ProgramEditor items={program} onChange={setProgram} single={uzatu} sample={uzatu ? SAMPLE_PROGRAM_UZATU : SAMPLE_PROGRAM} />
+        </Section>
+
+        {/* Texts (toi only — the ұзату design has its own invitation wording) */}
+        {!uzatu && (
+        <Section id="section-texts" n={num("texts")} title="Шақыру мәтіні" hint="Құттықтау сөз, той иелері, өлең" status={status.texts} open={open.texts} onToggle={() => toggle("texts")}>
+          <BiField
+            label="Шақыру сөзі"
+            {...bi("desc1")}
+            multiline
+            rows={4}
+            hint="Шақырудың басында, суреттің астында шығады."
+            placeholder={{ kk: "Құрметті ағайын-туыс…", mn: "Эрхэм хүндэт ах дүү…" }}
+            action={
+              !filled(f.desc1) && (
+                <SmallButton onClick={() => set("desc1", SAMPLE_INVITATION)}>
+                  <FaMagic size={10} /> Үлгі мәтін
+                </SmallButton>
+              )
+            }
+          />
+          <BiField label="Той иелері" {...bi("organizer")} hint="Мысалы, ата-анасының есімдері." placeholder={{ kk: "Серікбол – Гүлназ", mn: "Серикбол – Гулназ" }} />
+          <BiField label="Өлең / тілек шумағы" {...bi("desc2")} multiline rows={4} placeholder={{ kk: "Екі жүрек бір арнаға тоғысып…", mn: "Хоёр зүрх нэг урсгалд нийлж…" }} />
+        </Section>
+        )}
+
+        {/* 7. Photos */}
+        <Section id="section-photos" n={num("photos")} title="Суреттер" hint={uzatu ? "Басты сурет, альбом, қосымша сурет" : "Басты сурет, альбом, жұптың суреттері"} status={status.photos} open={open.photos} onToggle={() => toggle("photos")}>
+          <Field label="Басты сурет" hint="Шақырудың ең басында толық экранда шығады. Тік (портрет) сурет жақсы көрінеді.">
+            <PhotoSlot photo={mainPhoto} onPick={(file) => setMainPhoto(photoFrom(file))} onRemove={() => setMainPhoto(null)} label="Басты суретті таңдау" className="h-56" />
+          </Field>
+
+          <Field label={`Альбом (${gallery.length}/${MAX_GALLERY})`} hint="Бір рет бірнеше суретті таңдауға болады.">
+            <div className="grid grid-cols-3 gap-2">
+              {gallery.map((g, i) => (
+                <div key={g.url} className="relative aspect-square overflow-hidden rounded-xl">
+                  <img src={g.url} alt="" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setGallery((list) => list.filter((_, j) => j !== i))}
+                    aria-label="Өшіру"
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full flex items-center justify-center"
+                    style={{ background: "rgba(0,0,0,0.55)", color: "#fff" }}
+                  >
+                    <FaTimes size={11} />
+                  </button>
                 </div>
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    setMainFile(file);
-                    setMainPreview(URL.createObjectURL(file));
-                  }
-                }}
-              />
-            </label>
-          </CollapsibleSection>
-
-          {/* Той иелері */}
-          <CollapsibleSection icon="groups" title="Той иелері">
-            <BilingualField
-              label="Толық ақпаратты жазыңыз"
-              values={f.organizer}
-              onChange={updBi("organizer")}
-              multiline
-              rows={3}
-              placeholderKk="Руслан &amp; Ләйлә"
-              placeholderMn="Руслан ба Ләйлә"
-            />
-          </CollapsibleSection>
-
-          {/* Шақыру мәтіні — description1 (шақыру сөзі) / description2 (өлең) */}
-          <CollapsibleSection icon="menu_book" title="Шақыру мәтіні">
-            <div className="space-y-5">
-              <BilingualField
-                label="Шақыру сөзі"
-                values={f.desc1}
-                onChange={updBi("desc1")}
-                multiline
-                rows={5}
-                placeholderKk="Құрметті қонақтар! Балаларымыздың жаңа шаңырақ көтеруіне арналған салтанатты тойымыздың куәсі болып, ақ дастарханымыздан дәм татуға шақырамыз!"
-                placeholderMn="Эрхэм зочид оо! Хүүхдүүдийнхээ шинэ гэр бүл болох баярт ёслолд гэрч болж, цагаан дэрвэлгэрээс ам хүртэхийг урьж байна!"
-              />
-              <BilingualField
-                label="Өлең / шумақ"
-                values={f.desc2}
-                onChange={updBi("desc2")}
-                multiline
-                rows={6}
-                placeholderKk="Осы жерге тойға арналған өлеңіңізді жазыңыз..."
-                placeholderMn="Энд баярт зориулсан шүлгээ бичнэ үү..."
-              />
-            </div>
-          </CollapsibleSection>
-
-          {/* Фотоальбом (gallery, max 5) */}
-          <CollapsibleSection icon="image" title="Фотоальбом (макс 5)">
-            <div className="space-y-2">
-              <label className={LABEL}>Суреттер галереясы</label>
-              <div className="flex gap-2 flex-wrap">
-                <label className="w-16 h-16 border-2 border-dashed border-sky-accent/20 rounded-xl flex items-center justify-center bg-white/50 cursor-pointer hover:bg-sky-accent/10 transition-colors">
-                  <Icon name="add" className="text-sky-accent text-xl" />
+              ))}
+              {gallery.length < MAX_GALLERY && (
+                <label className="aspect-square rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer" style={{ border: "1.5px dashed #9CC9E6", background: "#F5FAFE", color: BLUE }}>
+                  <FaPlus size={16} />
+                  <span className="text-[11px] font-semibold">Қосу</span>
                   <input
                     type="file"
                     accept="image/*"
                     multiple
                     className="hidden"
                     onChange={(e) => {
-                      const files = Array.from(e.target.files || []).slice(
-                        0,
-                        5,
-                      );
-                      setGalleryFiles(files);
-                      setGalleryPreviews(
-                        files.map((f) => URL.createObjectURL(f)),
-                      );
+                      const files = Array.from(e.target.files || []);
+                      setGallery((list) => [...list, ...files.map(photoFrom)].slice(0, MAX_GALLERY));
+                      e.target.value = "";
                     }}
                   />
                 </label>
-                {galleryPreviews.map((p, i) => (
-                  <img
-                    key={i}
-                    src={p}
-                    alt="preview"
-                    className="w-16 h-16 rounded-xl object-cover border border-sky-accent/10"
-                  />
-                ))}
-              </div>
-              <p className="text-[10px] text-slate-400 pl-1">
-                {galleryPreviews.length > 0
-                  ? `${galleryPreviews.length} сурет таңдалды`
-                  : ""}
-              </p>
-            </div>
-          </CollapsibleSection>
-
-          {/* Жұптың суреттері — Жігіт (photo3 + link1) / Қыз (photo4 + link2) */}
-          <CollapsibleSection icon="portrait" title="Жұптың суреттері">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className={LABEL}>Жігіттің суреті</label>
-                <label className="flex flex-col items-center justify-center border-2 border-dashed border-sky-accent/30 rounded-2xl cursor-pointer hover:bg-sky-accent/5 transition-all overflow-hidden aspect-[3/4]">
-                  {p3Preview ? (
-                    <img
-                      src={p3Preview}
-                      alt="preview"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Icon
-                      name="add_photo_alternate"
-                      className="text-sky-accent text-3xl"
-                    />
-                  )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setP3File(file);
-                        setP3Preview(URL.createObjectURL(file));
-                      }
-                    }}
-                  />
-                </label>
-                <div className="relative">
-                  <input
-                    value={f.link1}
-                    onChange={upd("link1")}
-                    placeholder="Instagram (жігіт)"
-                    className={`${INPUT} pr-9 text-xs`}
-                  />
-                  <Icon
-                    name="link"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sky-accent text-[16px]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className={LABEL}>Қыздың суреті</label>
-                <label className="flex flex-col items-center justify-center border-2 border-dashed border-sky-accent/30 rounded-2xl cursor-pointer hover:bg-sky-accent/5 transition-all overflow-hidden aspect-[3/4]">
-                  {p4Preview ? (
-                    <img
-                      src={p4Preview}
-                      alt="preview"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <Icon
-                      name="add_photo_alternate"
-                      className="text-sky-accent text-3xl"
-                    />
-                  )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setP4File(file);
-                        setP4Preview(URL.createObjectURL(file));
-                      }
-                    }}
-                  />
-                </label>
-                <div className="relative">
-                  <input
-                    value={f.link2}
-                    onChange={upd("link2")}
-                    placeholder="Instagram (қыз)"
-                    className={`${INPUT} pr-9 text-xs`}
-                  />
-                  <Icon
-                    name="link"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sky-accent text-[16px]"
-                  />
-                </div>
-              </div>
-            </div>
-          </CollapsibleSection>
-
-          {/* Той мекенжайы */}
-          <CollapsibleSection icon="location_on" title="Той мекенжайы">
-            <div className="space-y-4">
-              <BilingualField
-                label="Той залының атауы"
-                values={f.venueName}
-                onChange={updBi("venueName")}
-                placeholderKk="Sky Palace"
-                placeholderMn="Sky Palace"
-              />
-
-              <BilingualField
-                label="Мекенжай"
-                values={f.venueAddress}
-                onChange={updBi("venueAddress")}
-                placeholderKk="Баян-Өлгий, Sky Palace"
-                placeholderMn="Баян-Өлгий, Sky Palace"
-              />
-
-              {/* Google Maps location — single field, accepts either a
-                  full Google Maps link or a plain "lat,lng" string. */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className={`${LABEL} mb-0`}>
-                    Google Maps сілтемесі (міндетті емес)
-                  </label>
-                  <a
-                    href="https://www.google.com/maps"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] text-sky-accent font-semibold flex items-center gap-1 mr-1"
-                  >
-                    <Icon name="my_location" className="text-[14px]" />
-                    Google Maps ашу
-                  </a>
-                </div>
-                <input
-                  value={f.latitude}
-                  onChange={upd("latitude")}
-                  placeholder="https://maps.google.com/... немесе 43.238949, 76.889709"
-                  className={INPUT}
-                />
-                <p className="text-[10px] text-slate-400 pl-1 leading-relaxed">
-                  Google Maps-та орынды тауып, жоғарыдағы адрес жолындағы
-                  сілтемені (немесе координатты) осында қойыңыз — шақыруда
-                  картаға дәл сол нүкте белгіленеді.
-                </p>
-                {(parsedCoords || mapAddress) && (
-                  <GoogleMapEmbed
-                    address={mapAddress}
-                    latitude={parsedCoords?.lat}
-                    longitude={parsedCoords?.lng}
-                    height={160}
-                  />
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={LABEL}>
-                    <span className="inline-flex items-center gap-1">
-                      <Icon name="calendar_today" className="text-[14px]" />
-                      Күні
-                    </span>
-                  </label>
-                  <input
-                    type="date"
-                    value={f.date}
-                    onChange={upd("date")}
-                    className={INPUT}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL}>
-                    <span className="inline-flex items-center gap-1">
-                      <Icon name="schedule" className="text-[14px]" />
-                      Уақыты
-                    </span>
-                  </label>
-                  <input
-                    type="time"
-                    value={f.time}
-                    onChange={upd("time")}
-                    className={INPUT}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className={LABEL}>
-                  <span className="inline-flex items-center gap-1">
-                    <Icon name="call" className="text-[14px]" />
-                    Байланыс телефоны
-                  </span>
-                </label>
-                <input
-                  value={f.phone}
-                  onChange={upd("phone")}
-                  placeholder="+976 ********"
-                  className={INPUT}
-                />
-              </div>
-            </div>
-          </CollapsibleSection>
-
-          {/* Қосымша ақпарат */}
-          <CollapsibleSection icon="info" title="Қосымша ақпарат">
-            <div className="space-y-5">
-              <BilingualField
-                label="Дресс-код"
-                values={f.extra1}
-                onChange={updBi("extra1")}
-                placeholderKk="Мысалы: Классикалық стиль, ақ және көк түстер..."
-                placeholderMn="Жишээ нь: Классик стиль, цагаан ба хөх өнгө..."
-              />
-              <BilingualField
-                label="Қонақтарға ескерту"
-                values={f.extra2}
-                onChange={updBi("extra2")}
-                placeholderKk="Тойға кешікпей келулеріңізді сұраймыз"
-                placeholderMn="Баярт цагтаа ирэхийг хүсье"
-              />
-              <BilingualField
-                label="Қосымша 3"
-                values={f.extra3}
-                onChange={updBi("extra3")}
-              />
-              <BilingualField
-                label="Қосымша 4"
-                values={f.extra4}
-                onChange={updBi("extra4")}
-              />
-              <div>
-                <label className={LABEL}>Әннің атауы</label>
-                <input
-                  value={f.extra5}
-                  onChange={upd("extra5")}
-                  className={INPUT}
-                  placeholder="Мысалы: Ты моя нежность"
-                />
-              </div>
-            </div>
-          </CollapsibleSection>
-
-          {/* Қосымша сурет */}
-          <CollapsibleSection icon="image" title="Қосымша сурет">
-            <label className="flex flex-col items-center justify-center border-2 border-dashed border-sky-accent/30 rounded-2xl cursor-pointer hover:bg-sky-accent/5 transition-all overflow-hidden">
-              {p5Preview ? (
-                <img
-                  src={p5Preview}
-                  alt="preview"
-                  className="w-full h-44 object-cover"
-                />
-              ) : (
-                <div className="py-8 flex flex-col items-center">
-                  <Icon
-                    name="add_photo_alternate"
-                    className="text-sky-accent text-3xl mb-2"
-                  />
-                  <span className="text-xs text-slate-400">
-                    Суретті таңдаңыз
-                  </span>
-                </div>
               )}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    setP5File(file);
-                    setP5Preview(URL.createObjectURL(file));
-                  }
-                }}
-              />
-            </label>
-          </CollapsibleSection>
-
-          {status && (
-            <div
-              className={`rounded-2xl px-4 py-3 text-sm text-center ${
-                status.ok
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                  : "bg-red-50 text-red-600 border border-red-100"
-              }`}
-            >
-              {status.msg}
             </div>
-          )}
+          </Field>
 
-          {/* Action button */}
-          <div className="pt-2">
-            <button
-              onClick={() => {
-                setShowPreview(true);
-                setPreviewLang(null);
-              }}
-              className="w-full bg-sky-accent hover:opacity-90 text-white font-bold py-4 rounded-2xl shadow-xl shadow-sky-accent/20 transition-all transform active:scale-95 flex items-center justify-center gap-2"
-            >
-              <Icon name="check_circle" filled />
-              Алдын ала қарау
-            </button>
+          {uzatu ? (
+            <Field label="Қосымша сурет" hint="Шақырудың басында, тақырыптың астында шығады.">
+              <PhotoSlot photo={photo3} onPick={(file) => setPhoto3(photoFrom(file))} onRemove={() => setPhoto3(null)} label="Суретті таңдау" className="h-64" />
+            </Field>
+          ) : (
+          <>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: "Жігіттің суреті", photo: photo3, setPhoto: setPhoto3, link: "link1" as const, ph: "Жігіттің Instagram" },
+              { label: "Қыздың суреті", photo: photo4, setPhoto: setPhoto4, link: "link2" as const, ph: "Қыздың Instagram" },
+            ].map((p) => (
+              <Field key={p.link} label={p.label}>
+                <PhotoSlot photo={p.photo} onPick={(file) => p.setPhoto(photoFrom(file))} onRemove={() => p.setPhoto(null)} label="Таңдау" className="aspect-[3/4]" />
+                <div className="relative mt-2">
+                  <FaInstagram size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#C13584" }} />
+                  <input {...text(p.link)} placeholder={p.ph} className={`${INPUT} !py-2.5 !pl-9 !text-[13px]`} style={{ borderColor: LINE }} autoCapitalize="none" />
+                </div>
+              </Field>
+            ))}
           </div>
-        </main>
-      )}
+          <p className="-mt-2 text-[12px]" style={{ color: MUTED }}>
+            Instagram: сілтеме немесе жай ғана @аты жазуға болады.
+          </p>
+
+          <Field label="Той залының суреті" hint="Мекенжай тұсында шығады.">
+            <PhotoSlot photo={photo5} onPick={(file) => setPhoto5(photoFrom(file))} onRemove={() => setPhoto5(null)} label="Суретті таңдау" className="h-40" />
+          </Field>
+          </>
+          )}
+        </Section>
+
+        {/* 8. Contact & extras */}
+        <Section id="section-extras" n={num("extras")} title="Байланыс және қосымша" hint="Телефон, дресс-код, ескертулер" status={status.extras} open={open.extras} onToggle={() => toggle("extras")}>
+          <Field label="Байланыс телефоны" hint="Шақыруда «Хабарласу» батырмасы шығады.">
+            <div className="relative">
+              <FaPhoneAlt size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: BLUE }} />
+              <input {...text("phone")} type="tel" inputMode="tel" placeholder="+976 9911 2233" className={`${INPUT} !pl-10`} style={{ borderColor: LINE }} />
+            </div>
+          </Field>
+          <BiField single={uzatu} label="Дресс-код" {...bi("extra1")} placeholder={{ kk: "Классикалық стиль, ақ және пастель түстер", mn: "Сонгодог загвар, цагаан ба пастел өнгө" }} />
+          <BiField single={uzatu} label="Қонақтарға ескерту" {...bi("extra2")} placeholder={{ kk: "Тойға кешікпей келулеріңізді сұраймыз", mn: "Баярт цагтаа ирэхийг хүсье" }} />
+          <BiField single={uzatu} label="Қосымша ақпарат" {...bi("extra3")} placeholder={{ kk: "Мысалы: көлік тұрағы бар", mn: "Жишээ нь: зогсоол бий" }} />
+          <BiField single={uzatu} label="Тағы бір ақпарат" {...bi("extra4")} />
+        </Section>
+
+        {/* 9. Song */}
+        <Section id="section-song" n={num("song")} title="Ән" hint="Шақыру ашылғанда ойнайды" status={status.song} open={open.song} onToggle={() => toggle("song")}>
+          <SongPicker value={f.song} onChange={(v) => set("song", v)} />
+        </Section>
+
+        <p className="pt-2 text-center text-[12px]" style={{ color: MUTED }}>
+          Мәліметтер осы құрылғыда автоматты сақталып тұрады.
+        </p>
+      </main>
+
+      {bottomBar}
     </div>
   );
 }

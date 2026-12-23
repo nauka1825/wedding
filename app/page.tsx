@@ -1,14 +1,266 @@
 "use client";
+
+import Link from "next/link";
 import { useEffect, useRef } from "react";
-export const dynamic = "force-dynamic";
+import {
+  FaArrowRight,
+  FaLanguage,
+  FaMapMarkedAlt,
+  FaUserCheck,
+  FaMusic,
+  FaPhoneAlt,
+  FaEye,
+} from "react-icons/fa";
+import { TEMPLATE_LIST } from "@/lib/sample-wedding";
+import TemplateSwatch from "@/components/TemplateSwatch";
+
+// Cormorant Garamond + Montserrat both include the Kazakh letters (Ә Ғ Қ Ң Ө Ұ Ү Һ І).
+const DISPLAY = "'Cormorant Garamond', Georgia, serif";
+const SANS = "'Montserrat', system-ui, sans-serif";
+
+const NAVY = "#0B3556";
+const BODY = "#4A6178";
+const BLUE = "#1E7DB5";
+
+const PHONE = "+976 9952 1825";
+
+const EVENTS = [
+  {
+    href: "/toi",
+    title: "Үйлену тойы",
+    desc: "Қазақша және моңғолша",
+    image: "/images/uilenu_toi.jpg",
+  },
+  {
+    href: "/uzatu",
+    title: "Қыз ұзату",
+    desc: "Ұзату кешіне шақыру",
+    image: "/images/khiz_uzatu.jpeg",
+  },
+];
+
+const STEPS = [
+  { title: "Түрін таңдаңыз", desc: "Үйлену тойы немесе қыз ұзату" },
+  { title: "Мәліметтерді толтырыңыз", desc: "Аты-жөні, күні, мекенжайы, суреттер" },
+  { title: "Сілтемені жіберіңіз", desc: "Қонақтар шақыруды телефоннан ашады" },
+];
+
+const FEATURES = [
+  { icon: FaLanguage, title: "Екі тілде", desc: "Қазақша · моңғолша" },
+  { icon: FaMapMarkedAlt, title: "Карта", desc: "Жол сілтеу бір түртумен" },
+  { icon: FaUserCheck, title: "Қонақ жауабы", desc: "Кім келетінін біліңіз" },
+  { icon: FaMusic, title: "Ән мен таймер", desc: "Тойға дейінгі уақыт" },
+];
+
 export default function Home() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  return (
+    <main className="min-h-screen" style={{ background: "#F3F8FC", fontFamily: SANS }}>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');`,
+        }}
+      />
+
+      {/* ─── HERO ─── */}
+      <section
+        className="relative overflow-hidden px-5 pt-12 pb-8"
+        style={{
+          background: "linear-gradient(160deg, #0D5A8E 0%, #1E7DB5 50%, #4AABDC 100%)",
+          borderRadius: "0 0 36px 36px",
+        }}
+      >
+        <Particles />
+        <div
+          className="absolute -top-24 -right-16 w-72 h-72 rounded-full pointer-events-none"
+          style={{ background: "radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 70%)" }}
+        />
+
+        <div className="relative text-center">
+          <span
+            className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5"
+            style={{
+              background: "rgba(255,255,255,0.16)",
+              border: "1px solid rgba(255,255,255,0.28)",
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.2em",
+              textTransform: "uppercase",
+            }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-200" />
+            Онлайн шақыру
+          </span>
+
+          <h1
+            className="mt-5 text-white"
+            style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 40, lineHeight: 1.1 }}
+          >
+            Тойға шақыруды
+            <br />
+            оңай жасаңыз
+          </h1>
+          <p className="mt-3 mx-auto max-w-[320px]" style={{ color: "rgba(255,255,255,0.88)", fontSize: 14, lineHeight: 1.6 }}>
+            Әдемі электронды шақыру жасап, сілтемесін қонақтарыңызға жіберіңіз.
+          </p>
+        </div>
+
+        {/* Event choice */}
+        <div className="relative mt-8 space-y-3">
+          <p className="text-center" style={{ color: "rgba(255,255,255,0.8)", fontSize: 11, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase" }}>
+            Не жасайсыз?
+          </p>
+          {EVENTS.map((e) => (
+            <Link
+              key={e.href}
+              href={e.href}
+              className="group relative block overflow-hidden rounded-3xl transition-transform duration-300 active:scale-[0.98] hover:-translate-y-0.5"
+              style={{ height: 150, boxShadow: "0 18px 40px -18px rgba(4,30,55,0.7)" }}
+            >
+              <div
+                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                style={{ backgroundImage: `url('${e.image}')` }}
+              />
+              <div
+                className="absolute inset-0"
+                style={{ background: "linear-gradient(100deg, rgba(5,32,58,0.88) 0%, rgba(5,32,58,0.55) 50%, rgba(5,32,58,0.1) 100%)" }}
+              />
+              <div className="relative h-full flex flex-col justify-end p-5 text-left">
+                <h2 className="text-white" style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 30, lineHeight: 1.05 }}>
+                  {e.title}
+                </h2>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <p style={{ color: "rgba(255,255,255,0.82)", fontSize: 13 }}>{e.desc}</p>
+                  <span
+                    className="inline-flex items-center gap-2 rounded-full px-4 py-2 transition-transform group-hover:translate-x-0.5"
+                    style={{ background: "#fff", color: NAVY, fontSize: 12, fontWeight: 700, flexShrink: 0 }}
+                  >
+                    Бастау
+                    <FaArrowRight size={11} />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ─── DESIGNS ─── */}
+      <section className="pt-10">
+        <div className="px-5 flex items-end justify-between">
+          <div>
+            <h2 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 28, color: NAVY, lineHeight: 1.1 }}>
+              Дизайн үлгілері
+            </h2>
+            <p style={{ color: BODY, fontSize: 13, marginTop: 4 }}>Толтырмас бұрын қарап шығыңыз</p>
+          </div>
+          <Link href="/preview" className="inline-flex items-center gap-1.5" style={{ color: BLUE, fontSize: 13, fontWeight: 600 }}>
+            Барлығы <FaArrowRight size={10} />
+          </Link>
+        </div>
+
+        <div
+          className="mt-4 flex gap-3 overflow-x-auto snap-x snap-mandatory px-5 pb-3"
+          style={{ scrollbarWidth: "none", scrollPaddingInline: 20 }}
+        >
+          {TEMPLATE_LIST.map((t) => (
+            <Link
+              key={t.id}
+              href={`/preview/${t.id}?lang=kk`}
+              className="group snap-start flex-shrink-0 w-[132px] overflow-hidden rounded-2xl bg-white transition-transform active:scale-[0.97]"
+              style={{ boxShadow: "0 8px 24px -14px rgba(11,53,86,0.45)", border: "1px solid rgba(11,53,86,0.06)" }}
+            >
+              <div className="relative">
+                <TemplateSwatch swatch={t.swatch} number={t.number} className="h-[150px]" />
+                <span
+                  className="absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-90 group-hover:opacity-100"
+                  style={{ background: "rgba(255,255,255,0.9)", color: NAVY }}
+                >
+                  <FaEye size={12} />
+                </span>
+              </div>
+              <div className="px-3 py-2.5">
+                <p style={{ color: NAVY, fontSize: 13, fontWeight: 700 }}>{t.name}</p>
+                <p style={{ color: BODY, fontSize: 11, marginTop: 2, lineHeight: 1.35, minHeight: 30 }}>{t.desc}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ─── HOW IT WORKS ─── */}
+      <section className="px-5 pt-8">
+        <h2 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 28, color: NAVY }}>Қалай жасалады?</h2>
+        <ol className="mt-4 rounded-3xl bg-white p-5 space-y-4" style={{ border: "1px solid rgba(11,53,86,0.06)" }}>
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="flex items-start gap-4">
+              <span
+                className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+                style={{ background: "linear-gradient(135deg, #4AABDC, #1E7DB5)", color: "#fff", fontWeight: 700, fontSize: 14 }}
+              >
+                {i + 1}
+              </span>
+              <div className="pt-0.5">
+                <p style={{ color: NAVY, fontSize: 15, fontWeight: 600 }}>{s.title}</p>
+                <p style={{ color: BODY, fontSize: 13, marginTop: 2 }}>{s.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* ─── FEATURES ─── */}
+      <section className="px-5 pt-8">
+        <h2 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 28, color: NAVY }}>Шақыруда бәрі бар</h2>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {FEATURES.map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="rounded-2xl bg-white p-4" style={{ border: "1px solid rgba(11,53,86,0.06)" }}>
+              <span
+                className="w-9 h-9 rounded-xl flex items-center justify-center"
+                style={{ background: "#E3F1FB", color: BLUE }}
+              >
+                <Icon size={17} />
+              </span>
+              <p className="mt-3" style={{ color: NAVY, fontSize: 14, fontWeight: 600 }}>{title}</p>
+              <p style={{ color: BODY, fontSize: 12, marginTop: 2, lineHeight: 1.45 }}>{desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ─── FOOTER ─── */}
+      <footer className="px-5 pt-10 pb-10">
+        <div
+          className="rounded-3xl p-6 text-center"
+          style={{ background: "linear-gradient(160deg, #0D5A8E 0%, #1E7DB5 100%)" }}
+        >
+          <p className="text-white" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 500, fontSize: 24 }}>
+            Қазақтың тойы бітпесін
+          </p>
+          <p style={{ color: "rgba(255,255,255,0.8)", fontSize: 13, marginTop: 6 }}>Сұрағыңыз болса, хабарласыңыз</p>
+          <a
+            href={`tel:${PHONE.replace(/\s/g, "")}`}
+            className="mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5"
+            style={{ background: "#fff", color: NAVY, fontSize: 14, fontWeight: 700 }}
+          >
+            <FaPhoneAlt size={12} />
+            {PHONE}
+          </a>
+        </div>
+      </footer>
+    </main>
+  );
+}
+
+/** Soft floating dots in the hero. Skipped for people who prefer reduced motion. */
+function Particles() {
+  const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const resize = () => {
       canvas.width = canvas.offsetWidth;
@@ -17,29 +269,19 @@ export default function Home() {
     resize();
     window.addEventListener("resize", resize);
 
-    const particles: {
-      x: number;
-      y: number;
-      r: number;
-      speed: number;
-      opacity: number;
-      drift: number;
-    }[] = [];
-    for (let i = 0; i < 38; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 2.5 + 0.5,
-        speed: Math.random() * 0.3 + 0.1,
-        opacity: Math.random() * 0.35 + 0.05,
-        drift: (Math.random() - 0.5) * 0.3,
-      });
-    }
+    const dots = Array.from({ length: 28 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 0.5,
+      speed: Math.random() * 0.25 + 0.08,
+      opacity: Math.random() * 0.35 + 0.08,
+      drift: (Math.random() - 0.5) * 0.25,
+    }));
 
-    let raf: number;
+    let raf = 0;
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const p of particles) {
+      for (const p of dots) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(255,255,255,${p.opacity})`;
@@ -62,299 +304,5 @@ export default function Home() {
     };
   }, []);
 
-  return (
-    <main
-      className="relative min-h-screen flex flex-col overflow-hidden"
-      style={{
-        background:
-          "linear-gradient(175deg, #B8DEFF 0%, #7EC8F0 25%, #4AABDC 55%, #1E7DB5 80%, #0D5A8E 100%)",
-      }}
-    >
-      {/* Animated particles */}
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        style={{ zIndex: 0 }}
-      />
-
-      {/* Soft cloud-like glow blobs */}
-      <div
-        className="absolute top-[-80px] left-[-60px] w-[340px] h-[280px] rounded-full pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse, rgba(255,255,255,0.18) 0%, transparent 70%)",
-          zIndex: 1,
-        }}
-      />
-      <div
-        className="absolute bottom-[120px] right-[-40px] w-[260px] h-[200px] rounded-full pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse, rgba(255,255,255,0.12) 0%, transparent 70%)",
-          zIndex: 1,
-        }}
-      />
-
-      {/* Header */}
-      <header className="relative z-10 pt-14 pb-4 text-center px-5">
-        {/* Logo mark */}
-        <div className="flex justify-center mb-5">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center"
-            style={{
-              background: "rgba(255,255,255,0.18)",
-              backdropFilter: "blur(12px)",
-              border: "1px solid rgba(255,255,255,0.30)",
-            }}
-          >
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 3C9.5 8 3 9.5 3 12s6.5 4 9 9c2.5-5 9-6.5 9-9S14.5 8 12 3z"
-                fill="rgba(255,255,255,0.85)"
-              />
-            </svg>
-          </div>
-        </div>
-
-        <h1
-          className="text-4xl md:text-5xl font-light text-white mb-2 leading-tight"
-          style={{
-            fontFamily: "'Cormorant Garamond', serif",
-            letterSpacing: "0.01em",
-          }}
-        >
-          Шақыру жасау
-        </h1>
-        <p
-          className="text-white/65 text-sm tracking-[0.25em] uppercase"
-          style={{ fontFamily: "'Josefin Sans', sans-serif" }}
-        >
-          Іс-шара түрін таңдаңыз
-        </p>
-
-        {/* Thin decorative line */}
-        <div className="flex items-center justify-center gap-3 mt-5">
-          <div
-            className="h-px w-16"
-            style={{ background: "rgba(255,255,255,0.25)" }}
-          />
-          <div className="w-1 h-1 rounded-full bg-white/40" />
-          <div
-            className="h-px w-16"
-            style={{ background: "rgba(255,255,255,0.25)" }}
-          />
-        </div>
-      </header>
-
-      {/* Cards */}
-      <section className="relative z-10 flex-1 flex items-center justify-center px-5 py-6">
-        <div className="w-full max-w-sm space-y-4">
-          {/* Wedding card */}
-          <button
-            onClick={() => (window.location.href = "/toi")}
-            className="group relative w-full overflow-hidden rounded-3xl shadow-2xl transition-all duration-500 active:scale-[0.97] hover:scale-[1.02] hover:shadow-sky-900/40"
-            style={{ height: 168 }}
-          >
-            {/* BG image */}
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-              style={{ backgroundImage: "url('/images/uilenu_toi.jpg')" }}
-            />
-            {/* Overlays */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(120deg, rgba(7,40,70,0.82) 0%, rgba(7,40,70,0.45) 55%, transparent 100%)",
-              }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(to top, rgba(0,0,0,0.25) 0%, transparent 60%)",
-              }}
-            />
-
-            {/* Glass pill badge */}
-            <div
-              className="absolute top-4 left-4 px-3 py-1 rounded-full"
-              style={{
-                background: "rgba(255,255,255,0.15)",
-                backdropFilter: "blur(8px)",
-                border: "1px solid rgba(255,255,255,0.22)",
-              }}
-            >
-              <span
-                className="text-white/90 text-[9px] tracking-[0.3em] uppercase"
-                style={{ fontFamily: "'Josefin Sans', sans-serif" }}
-              >
-                Шақыру
-              </span>
-            </div>
-
-            {/* Content */}
-            <div className="relative z-10 flex h-full items-end p-5">
-              <div className="flex items-end justify-between w-full">
-                <div>
-                  <h2
-                    className="text-2xl font-light text-white leading-tight"
-                    style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                  >
-                    Үйлену тойы
-                  </h2>
-                  <p
-                    className="text-white/60 text-xs mt-0.5 tracking-wide"
-                    style={{ fontFamily: "'Josefin Sans', sans-serif" }}
-                  >
-                    Той шақыруын жасау
-                  </p>
-                </div>
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:translate-x-1"
-                  style={{
-                    background: "rgba(255,255,255,0.15)",
-                    border: "1px solid rgba(255,255,255,0.25)",
-                  }}
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2"
-                  >
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </button>
-
-          {/* Uzatu card */}
-          <button
-            onClick={() => (window.location.href = "/uzatu")}
-            className="group relative w-full overflow-hidden rounded-3xl shadow-2xl transition-all duration-500 active:scale-[0.97] hover:scale-[1.02] hover:shadow-sky-900/40"
-            style={{ height: 168 }}
-          >
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-              style={{ backgroundImage: "url('/images/khiz_uzatu.jpeg')" }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(120deg, rgba(7,40,70,0.82) 0%, rgba(7,40,70,0.45) 55%, transparent 100%)",
-              }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(to top, rgba(0,0,0,0.25) 0%, transparent 60%)",
-              }}
-            />
-
-            <div
-              className="absolute top-4 left-4 px-3 py-1 rounded-full"
-              style={{
-                background: "rgba(255,255,255,0.15)",
-                backdropFilter: "blur(8px)",
-                border: "1px solid rgba(255,255,255,0.22)",
-              }}
-            >
-              <span
-                className="text-white/90 text-[9px] tracking-[0.3em] uppercase"
-                style={{ fontFamily: "'Josefin Sans', sans-serif" }}
-              >
-                Шақыру
-              </span>
-            </div>
-
-            <div className="relative z-10 flex h-full items-end p-5">
-              <div className="flex items-end justify-between w-full">
-                <div>
-                  <h2
-                    className="text-2xl font-light text-white leading-tight"
-                    style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                  >
-                    Қыз ұзату
-                  </h2>
-                  <p
-                    className="text-white/60 text-xs mt-0.5 tracking-wide"
-                    style={{ fontFamily: "'Josefin Sans', sans-serif" }}
-                  >
-                    Ұзату кеші шақыруын жасау
-                  </p>
-                </div>
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:translate-x-1"
-                  style={{
-                    background: "rgba(255,255,255,0.15)",
-                    border: "1px solid rgba(255,255,255,0.25)",
-                  }}
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2"
-                  >
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </button>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="relative z-10 mt-auto">
-        <div
-          className="px-5 pt-8 pb-8 text-center"
-          style={{
-            background:
-              "linear-gradient(to top, rgba(5,35,65,0.70) 0%, transparent 100%)",
-          }}
-        >
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div
-              className="h-px w-12"
-              style={{ background: "rgba(255,255,255,0.20)" }}
-            />
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 3C9.5 8 3 9.5 3 12s6.5 4 9 9c2.5-5 9-6.5 9-9S14.5 8 12 3z"
-                fill="rgba(255,255,255,0.35)"
-              />
-            </svg>
-            <div
-              className="h-px w-12"
-              style={{ background: "rgba(255,255,255,0.20)" }}
-            />
-          </div>
-          <p
-            className="text-white/80 text-base font-light mb-1 tracking-wide"
-            style={{
-              fontFamily: "'Cormorant Garamond', serif",
-              fontStyle: "italic",
-            }}
-          >
-            Қазақтың тойы бітпесін
-          </p>
-          <p
-            className="text-white/45 text-xs tracking-widest uppercase"
-            style={{ fontFamily: "'Josefin Sans', sans-serif" }}
-          >
-            +976 9952 1825
-          </p>
-        </div>
-      </footer>
-    </main>
-  );
+  return <canvas ref={ref} className="absolute inset-0 w-full h-full pointer-events-none" />;
 }

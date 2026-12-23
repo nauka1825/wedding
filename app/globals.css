@@ -36,3 +36,72 @@ input, textarea, select {
   -webkit-appearance: none;
 }
  
+/* ───────────── Scroll reveal (see components/templates/motion.tsx) ─────────────
+   Uses the individual `translate` / `scale` properties so it never fights an
+   element's own Tailwind `transform` (e.g. -translate-x-1/2 centring). */
+[data-reveal] {
+  --rv-dur: 1100ms;
+  --rv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition:
+    opacity var(--rv-dur) var(--rv-ease) var(--rv-delay, 0ms),
+    translate var(--rv-dur) var(--rv-ease) var(--rv-delay, 0ms),
+    scale var(--rv-dur) var(--rv-ease) var(--rv-delay, 0ms),
+    filter var(--rv-dur) var(--rv-ease) var(--rv-delay, 0ms),
+    clip-path calc(var(--rv-dur) * 1.25) var(--rv-ease) var(--rv-delay, 0ms);
+}
+[data-reveal]:not([data-shown]) { opacity: 0; }
+[data-reveal="rise"]:not([data-shown]) { translate: 0 38px; }
+[data-reveal="zoom"]:not([data-shown]) { scale: 0.86; }
+[data-reveal="blur"]:not([data-shown]) { filter: blur(14px); translate: 0 10px; }
+[data-reveal="left"]:not([data-shown]) { translate: -56px 0; }
+[data-reveal="right"]:not([data-shown]) { translate: 56px 0; }
+/* Curtain: the wrapper stays measurable for the observer; its child is unveiled top → bottom.
+   The end state is a slightly larger box so card shadows are not cut off. */
+[data-reveal="curtain"]:not([data-shown]) { opacity: 1; }
+[data-reveal="curtain"] > * {
+  clip-path: inset(-40px -40px -40px -40px);
+  transition:
+    clip-path 1.5s var(--rv-ease) var(--rv-delay, 0ms),
+    scale 1.8s var(--rv-ease) var(--rv-delay, 0ms),
+    opacity 1s var(--rv-ease) var(--rv-delay, 0ms);
+}
+[data-reveal="curtain"]:not([data-shown]) > * { clip-path: inset(0 0 100% 0); scale: 1.05; opacity: 0.3; }
+
+/* Word by word: the container stays visible, its words arrive one after another. */
+[data-reveal="words"]:not([data-shown]) { opacity: 1; }
+[data-reveal="words"] .rv-w {
+  display: inline-block;
+  transition:
+    opacity 0.9s var(--rv-ease) calc(var(--rv-delay, 0ms) + var(--i, 0) * var(--st, 60ms)),
+    filter 0.9s var(--rv-ease) calc(var(--rv-delay, 0ms) + var(--i, 0) * var(--st, 60ms)),
+    translate 0.9s var(--rv-ease) calc(var(--rv-delay, 0ms) + var(--i, 0) * var(--st, 60ms));
+}
+[data-reveal="words"]:not([data-shown]) .rv-w { opacity: 0; filter: blur(8px); translate: 0 0.45em; }
+
+/* Looping decorations and hero entrance */
+@keyframes deco-sway { from { rotate: -3.5deg; } to { rotate: 3.5deg; } }
+@keyframes deco-bob { from { translate: 0 -5px; } to { translate: 0 5px; } }
+@keyframes deco-breathe { from { scale: 1; } to { scale: 1.07; } }
+@keyframes deco-spin { to { rotate: 360deg; } }
+@keyframes hero-kenburns { from { scale: 1.16; } to { scale: 1.02; } }
+@keyframes hero-in { from { opacity: 0; filter: blur(12px); translate: 0 22px; } }
+@keyframes hero-line { from { scale: 0 1; opacity: 0; } }
+@keyframes scroll-cue { 0%, 100% { translate: 0 0; opacity: 0.55; } 50% { translate: 0 8px; opacity: 1; } }
+.deco-sway { animation: deco-sway 5.5s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.deco-bob { animation: deco-bob 3.8s ease-in-out infinite alternate; }
+.deco-breathe { animation: deco-breathe 4.6s ease-in-out infinite alternate; }
+.deco-spin { animation: deco-spin 28s linear infinite; }
+.hero-kenburns { animation: hero-kenburns 16s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+.hero-in { animation: hero-in 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+.hero-line { animation: hero-line 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+.scroll-cue { animation: scroll-cue 2.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal], [data-reveal] .rv-w, [data-reveal="curtain"] > * {
+    opacity: 1 !important; translate: none !important; scale: none !important;
+    filter: none !important; clip-path: none !important; transition: none !important;
+  }
+  .deco-sway, .deco-bob, .deco-breathe, .deco-spin, .hero-kenburns, .hero-in, .hero-line, .scroll-cue {
+    animation: none !important;
+  }
+}

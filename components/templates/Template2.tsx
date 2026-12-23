@@ -1,4 +1,7 @@
 "use client";
+import WeddingProgram from "./WeddingProgram";
+import CinematicHero from "./CinematicHero";
+import { rv, RevealWords, type RevealEffect } from "./motion";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Wedding } from "@/lib/supabase";
 import MessageSection from "@/components/MessageSection";
@@ -7,6 +10,9 @@ import {
   FaStar,
   FaMapMarkerAlt,
   FaClock,
+  FaInstagram,
+  FaPhoneAlt,
+  FaDirections,
   FaCalendarAlt,
   FaLock,
   FaBars,
@@ -23,6 +29,18 @@ import { BsStars } from "react-icons/bs";
 import Song from "../song";
 import RSVPSection from "../RSVPSection";
 import GoogleMapEmbed from "../GoogleMapEmbed";
+import Countdown from "./Countdown";
+import {
+  pickLang,
+  resolveVenueLocation,
+  formatWeddingDateLong,
+  formatWeddingDateDots,
+  parseWeddingDate,
+  telHref,
+  instagramHref,
+  kazWith,
+  kazGenitive,
+} from "@/lib/wedding-utils";
 
 /* ───────────────────────────────────────────────────────────
    DESIGN TOKENS — pulled 1:1 from the HTML reference's
@@ -61,13 +79,13 @@ const C = {
 };
 
 const F_DISPLAY_LG_MOBILE = {
-  fontFamily: "'Playfair Display', serif",
+  fontFamily: "'Playfair', serif",
   fontSize: 40,
   lineHeight: 1.2,
   fontWeight: 700,
 };
 const F_HEADLINE_MD = {
-  fontFamily: "'Playfair Display', serif",
+  fontFamily: "'Playfair', serif",
   fontSize: 32,
   lineHeight: 1.3,
   fontWeight: 400,
@@ -155,6 +173,8 @@ interface T2Translations {
   footerPoem: string;
   builtWithLove: string;
   paymentLocked: string;
+  callUs: string;
+  directions: string;
 }
 
 const T2_TRANSLATIONS: Record<Lang, T2Translations> = {
@@ -169,7 +189,7 @@ const T2_TRANSLATIONS: Record<Lang, T2Translations> = {
     },
     heroEyebrow: "Үйлену тойына шақыру",
     heroFallback: (male, female) =>
-      `Құрметті ағайын-туыс, құда-жекжат, дос-жаран, әріптестер мен көршілер! Сіздерді ұлымыз ${male} пен келініміз ${female}-ның үйлену тойына арналған салтанатты ақ дастарханымыздың қадірлі қонағы болуға шақырамыз!`,
+      `Құрметті ағайын-туыс, құда-жекжат, дос-жаран, әріптестер мен көршілер! Сіздерді ұлымыз ${male} ${kazWith(male)} келініміз ${female}${kazGenitive(female)} үйлену тойына арналған салтанатты ақ дастарханымыздың қадірлі қонағы болуға шақырамыз!`,
     organizerTitle: "Той иелері",
     groomSide: "Күйеу жақ",
     brideSide: "Келін жақ",
@@ -181,12 +201,14 @@ const T2_TRANSLATIONS: Record<Lang, T2Translations> = {
     venueLabel: "Мекен-жайы / Venue",
     viewOnMap: "КАРТАДАН КӨРУ",
     extraInfoTitle: "ҚОСЫМША АҚПАРАТ",
-    rsvpTitle: "RSVP",
+    rsvpTitle: "Қатысуыңызды растаңыз",
     rsvpSubtitle: "Сіздің келуіңіз біз үшін үлкен мәртебе!",
     footerPoem:
       "Біз екеуміз тек екеуміз\nЖүректермен бір екенбіз\nМен сен үшін сен мен үшін\nЖаралған екенбіз",
     builtWithLove: "СҮЙІСПЕНШІЛІКПЕН ЖАСАЛДЫ.",
     paymentLocked: "Төлем төленбеген",
+    callUs: "Хабарласу",
+    directions: "Жол сілтеу",
   },
   mn: {
     langButtonLabel: "МОН",
@@ -199,7 +221,7 @@ const T2_TRANSLATIONS: Record<Lang, T2Translations> = {
     },
     heroEyebrow: "Хуримын урилга",
     heroFallback: (male, female) =>
-      `Эрхэм ах эгч дүү нар, худ худгуй, найз нөхөд, хамт олон, хөрш зэргэлдээ нар аа! Хүү маань ${male} болон бэр маань ${female}-ийн хуримын баярт цагаан дэрвэлгэрийн хүндэт зочин болохыг урьж байна!`,
+      `Эрхэм ах эгч дүү нар, худ худгуй, найз нөхөд, хамт олон, хөрш зэргэлдээ нар аа! Хүү маань ${male} болон бэр маань ${female} нарын хуримын баярт цагаан дэрвэлгэрийн хүндэт зочин болохыг урьж байна!`,
     organizerTitle: "Хуримын эзэд",
     groomSide: "Хүргэн тал",
     brideSide: "Бэр тал",
@@ -211,12 +233,14 @@ const T2_TRANSLATIONS: Record<Lang, T2Translations> = {
     venueLabel: "Байршил / Venue",
     viewOnMap: "ГАЗРЫН ЗУРГААС ХАРАХ",
     extraInfoTitle: "НЭМЭЛТ МЭДЭЭЛЭЛ",
-    rsvpTitle: "RSVP",
+    rsvpTitle: "Ирцээ баталгаажуулна уу",
     rsvpSubtitle: "Таны ирэх нь бидний хувьд том хүндэтгэл!",
     footerPoem:
       "Чамд дурла гэж заяа минь намайг хөтөлсөн\nЧамайг хайрла гэж хорвоо надад тушаасан\nХамгаас илүү гэж бурхан надад шивнэсэн\nХайрлаж явья гэж харин би өөрөө шийдсэн",
     builtWithLove: "ХАЙРААР БҮТЭЭВ.",
     paymentLocked: "Төлбөр төлөгдөөгүй",
+    callUs: "Холбогдох",
+    directions: "Чиглэл авах",
   },
 };
 
@@ -234,119 +258,22 @@ function useLang() {
   return useContext(LangContext);
 }
 
-function pickLang(raw: string | null | undefined, lang: Lang): string {
-  if (!raw) return "";
-  const labelRe = /\b(kk|mn)\s*:\s*/gi;
-
-  const matches: { label: string; index: number; length: number }[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = labelRe.exec(raw)) !== null) {
-    matches.push({
-      label: m[1].toLowerCase(),
-      index: m.index,
-      length: m[0].length,
-    });
-    if (m[0].length === 0) labelRe.lastIndex++;
-  }
-  if (matches.length === 0) return raw.trim();
-
-  const parts: Partial<Record<Lang, string>> = {};
-  matches.forEach((match, i) => {
-    const start = match.index + match.length;
-    const end = i + 1 < matches.length ? matches[i + 1].index : raw.length;
-    const value = raw.slice(start, end).trim();
-    if (value) parts[match.label as Lang] = value;
-  });
-
-  return parts[lang] ?? parts.kk ?? parts.mn ?? raw.trim();
-}
-
-/* ------------------------------------------------------------------------
-   parseLatLngFromString — the latitude column can now hold a plain number
-   (old records), a "lat,lng" string, or a full Google Maps URL. This pulls
-   real coordinates out of any of those shapes. Supported URL forms:
-     - "47.918873,106.917702"                          (plain "lat,lng")
-     - https://www.google.com/maps/@47.918,106.917,15z  (@lat,lng,zoom)
-     - .../place/.../!3d47.918!4d106.917                (place-detail data)
-     - https://maps.google.com/?q=47.918,106.917        (q= query param)
-     - https://www.google.com/maps?ll=47.918,106.917    (ll= query param)
-   Short links (goo.gl/maps, maps.app.goo.gl) cannot be parsed client-side
-   since they redirect — those need to be expanded before saving.
-   ------------------------------------------------------------------------ */
-function parseLatLngFromString(
-  raw: string | null | undefined,
-): { lat: number; lng: number } | null {
-  if (!raw) return null;
-  const str = String(raw).trim();
-  if (!str) return null;
-
-  const plainMatch = str.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
-  if (plainMatch) {
-    return { lat: parseFloat(plainMatch[1]), lng: parseFloat(plainMatch[2]) };
-  }
-
-  const atMatch = str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
-  if (atMatch) {
-    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
-  }
-
-  const placeMatch = str.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
-  if (placeMatch) {
-    return { lat: parseFloat(placeMatch[1]), lng: parseFloat(placeMatch[2]) };
-  }
-
-  const qMatch = str.match(
-    /[?&](?:q|query|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
-  );
-  if (qMatch) {
-    return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
-  }
-
-  return null;
-}
-
-function useInView(threshold = 0.12) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-  return { ref, visible };
-}
-
+/** Scroll-in wrapper; the motion itself is shared by all templates (./motion). */
 function Reveal({
   children,
   className = "",
   style = {},
+  effect = "rise",
+  delay = 0,
 }: {
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  effect?: RevealEffect;
+  delay?: number;
 }) {
-  const { ref, visible } = useInView();
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(20px)",
-        transition: "all 0.8s ease-out",
-        ...style,
-      }}
-    >
+    <div {...rv(effect, delay)} className={className} style={style}>
       {children}
     </div>
   );
@@ -441,6 +368,7 @@ function GlassCard({
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
         border: `0.5px solid ${C.gold}4d`,
+        borderRadius: 20,
         ...style,
       }}
     >
@@ -459,7 +387,7 @@ function ShimmerGold({
 }) {
   return (
     <>
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes shimmer-anim { to { background-position: 200% center; } }
         .shimmer-gold-text {
           background: linear-gradient(90deg, #D4AF37 0%, #FFF8E1 50%, #D4AF37 100%);
@@ -469,7 +397,7 @@ function ShimmerGold({
           background-clip: text;
           animation: shimmer-anim 3s linear infinite;
         }
-      `}</style>
+      ` }} />
       <span className="shimmer-gold-text" style={style}>
         {children}
       </span>
@@ -495,8 +423,10 @@ function HeaderBar({
       style={{
         position: "fixed",
         top: 0,
-        left: 0,
+        left: "50%",
+        transform: "translateX(-50%)",
         width: "100%",
+        maxWidth: 480,
         zIndex: 110,
         display: "flex",
         justifyContent: "space-between",
@@ -593,8 +523,9 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       <nav
         style={{
           position: "fixed",
-          left: 0,
-          right: 0,
+          left: "50%",
+          width: "100%",
+          maxWidth: 480,
           bottom: 0,
           zIndex: 120,
           background: C.background,
@@ -602,7 +533,7 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
           borderRadius: "24px 24px 0 0",
           boxShadow: "0 -8px 32px rgba(0,43,20,0.15)",
           padding: "28px 24px calc(28px + env(safe-area-inset-bottom, 0px))",
-          transform: open ? "translateY(0)" : "translateY(110%)",
+          transform: open ? "translate(-50%, 0)" : "translate(-50%, 110%)",
           transition: "transform 0.45s cubic-bezier(0.22,1,0.36,1)",
         }}
       >
@@ -671,102 +602,67 @@ function HeroSection({
   maleName,
   femaleName,
   description1,
+  dateStr,
 }: {
   mainPhotoUrl?: string | null;
   maleName: string;
   femaleName: string;
   description1?: string | null;
+  dateStr?: string | null;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const greeting = description1 ? decodeHtmlEntities(description1) : t.heroFallback(maleName, femaleName);
   return (
-    <section id="section-hero">
-      <div className="relative h-[75vh] w-full overflow-hidden flex items-end justify-center pb-12">
-        <div className="absolute inset-0 z-0">
-          <img
-            src={mainPhotoUrl || HERO_STOCK_IMAGE}
-            alt="Негізгі сурет"
-            className="w-full h-full object-cover"
-            style={{
-              filter: "brightness(0.85)",
-              display: "block",
-              border: "none",
-            }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(to top, ${C.background}, transparent 65%)`,
-              opacity: 0.95,
-            }}
-          />
-        </div>
-        <Reveal
-          className="relative z-10 text-center"
-          style={{ padding: "0 5vw" }}
-        >
-          <p style={{ ...F_LABEL_CAPS, color: C.secondary, marginBottom: 8 }}>
-            {t.heroEyebrow}
-          </p>
-          <h2
-            style={{
-              ...F_DISPLAY_LG_MOBILE,
-              fontStyle: "italic",
-              color: C.primary,
-              margin: "0 0 16px",
-            }}
-          >
-            {maleName} &amp; {femaleName}
-          </h2>
-          <OrnamentDivider />
-        </Reveal>
-      </div>
+    <>
+      <CinematicHero
+        offset={64}
+        photo={mainPhotoUrl}
+        eyebrow={t.heroEyebrow}
+        names={[maleName, femaleName]}
+        date={dateStr ? formatWeddingDateDots(dateStr) : null}
+        cue={lang === "mn" ? "Доош гүйлгэнэ үү" : "Төмен түсіңіз"}
+        theme={{
+          tint: "10, 30, 22",
+          text: "#fffaf0",
+          soft: "rgba(246, 232, 196, 0.92)",
+          accent: C.gold,
+          nameFont: "'Playfair', serif",
+          nameStyle: { fontStyle: "italic", fontWeight: 500, fontSize: "clamp(40px, 12vw, 56px)" },
+          joinerFont: "'EB Garamond', serif",
+          labelFont: "'Montserrat', sans-serif",
+          fallback: `linear-gradient(160deg, ${C.primary} 0%, #0b2a1f 100%)`,
+          frame: "double",
+          layout: "center",
+        }}
+      />
 
-      <Reveal
+      <section
         className="text-center flex flex-col items-center"
-        style={{ padding: "4rem 5vw", gap: "2rem" }}
+        style={{ padding: "3.5rem 26px 3.5rem", gap: "1.25rem" }}
       >
-        <div style={{ maxWidth: 640 }}>
-          <h3
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontSize: 19,
-              fontStyle: "italic",
-              fontWeight: 400,
-              color: C.primary,
-              marginBottom: 20,
-            }}
-          >
-            {maleName} &amp; {femaleName}
-          </h3>
-          {description1 ? (
-            <MultilineText
-              text={description1}
-              style={{
-                fontFamily: "'EB Garamond', serif",
-                fontSize: 15,
-                lineHeight: 1.7,
-                fontStyle: "italic",
-                color: C.onSurfaceVariant,
-                whiteSpace: "pre-wrap",
-              }}
-            />
-          ) : (
-            <p
-              style={{
-                fontFamily: "'EB Garamond', serif",
-                fontSize: 15,
-                lineHeight: 1.7,
-                fontStyle: "italic",
-                color: C.onSurfaceVariant,
-              }}
-            >
-              {t.heroFallback(maleName, femaleName)}
-            </p>
-          )}
+        <div {...rv("zoom")}>
+          <OrnamentDivider />
         </div>
-        <BsStars size={26} style={{ color: C.gold, marginTop: 8 }} />
-      </Reveal>
-    </section>
+        <RevealWords
+          as="p"
+          text={greeting}
+          style={{
+            maxWidth: 640,
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 18,
+            lineHeight: 1.75,
+            fontStyle: "italic",
+            color: C.onSurfaceVariant,
+            margin: 0,
+          }}
+        />
+        <div {...rv("zoom", 300)}>
+          <span className="deco-breathe inline-block">
+            <ShimmerGold style={{ fontSize: 24 }}>✦</ShimmerGold>
+          </span>
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -798,7 +694,7 @@ function OrganizerSection({
             <p
               key={i}
               style={{
-                fontFamily: "'Playfair Display', serif",
+                fontFamily: "'Playfair', serif",
                 fontSize: 19,
                 fontStyle: "italic",
                 fontWeight: 400,
@@ -901,7 +797,7 @@ function PhotosSection({
             </h4>
             <h3
               style={{
-                fontFamily: "'Playfair Display', serif",
+                fontFamily: "'Playfair', serif",
                 fontSize: 20,
                 fontStyle: "italic",
                 fontWeight: 400,
@@ -1004,24 +900,24 @@ function DateTimeCards({
   if (!date && !time) return null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`grid gap-4 ${date && time ? "grid-cols-2" : "grid-cols-1"}`}>
       {date && (
-        <Reveal>
+        <Reveal className="h-full" effect="left">
           <GlassCard
-            className="p-6 text-center flex flex-col items-center"
+            className="p-5 text-center flex flex-col items-center h-full"
             style={{ border: `1px solid ${C.secondary}4d` }}
           >
             <MdOutlineCalendarMonth
-              size={38}
-              style={{ color: C.secondary, marginBottom: 12 }}
+              size={30}
+              style={{ color: C.secondary, marginBottom: 10 }}
             />
             <h5 style={{ ...F_LABEL_CAPS, color: C.primary, marginBottom: 10 }}>
               {t.dateLabel}
             </h5>
             <p
               style={{
-                fontFamily: "'Playfair Display', serif",
-                fontSize: 19,
+                fontFamily: "'Playfair', serif",
+                fontSize: 17,
                 lineHeight: 1.4,
                 fontWeight: 500,
                 color: C.primary,
@@ -1034,22 +930,22 @@ function DateTimeCards({
         </Reveal>
       )}
       {time && (
-        <Reveal>
+        <Reveal className="h-full" effect="right" delay={120}>
           <GlassCard
-            className="p-6 text-center flex flex-col items-center"
+            className="p-5 text-center flex flex-col items-center h-full"
             style={{ border: `1px solid ${C.secondary}4d` }}
           >
             <MdOutlineSchedule
-              size={38}
-              style={{ color: C.secondary, marginBottom: 12 }}
+              size={30}
+              style={{ color: C.secondary, marginBottom: 10 }}
             />
             <h5 style={{ ...F_LABEL_CAPS, color: C.primary, marginBottom: 10 }}>
               {t.timeLabel}
             </h5>
             <p
               style={{
-                fontFamily: "'Playfair Display', serif",
-                fontSize: 19,
+                fontFamily: "'Playfair', serif",
+                fontSize: 17,
                 lineHeight: 1.4,
                 fontWeight: 500,
                 color: C.primary,
@@ -1077,15 +973,19 @@ function VenueCard({
   photo,
   latitude,
   longitude,
+  phone,
 }: {
   venueName: string | null;
   venueAddress: string | null;
   photo: string | null;
   latitude?: any;
   longitude?: any;
+  phone?: string | null;
 }) {
   const { t } = useLang();
-  const mapsHref = latitude || "https://maps.app.goo.gl/CFuAhiAHpKMHssta9";
+  const location = resolveVenueLocation(latitude, longitude, venueAddress);
+  const mapsHref = location.mapsUrl;
+  const tel = telHref(phone);
   return (
     <Reveal style={{ marginTop: 32 }}>
       <GlassCard
@@ -1134,7 +1034,7 @@ function VenueCard({
           </div>
         </div>
 
-        <div style={{ padding: 32 }}>
+        <div style={{ padding: 24 }}>
           <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
             <FaStar size={14} style={{ color: C.gold }} />
             <h5 style={{ ...F_LABEL_CAPS, color: C.primary, margin: 0 }}>
@@ -1145,7 +1045,7 @@ function VenueCard({
           {venueName && (
             <p
               style={{
-                fontFamily: "'Playfair Display', serif",
+                fontFamily: "'Playfair', serif",
                 fontSize: 22,
                 fontStyle: "italic",
                 fontWeight: 500,
@@ -1169,24 +1069,28 @@ function VenueCard({
             </p>
           )}
 
-          <div style={{ marginBottom: 20 }}>
-            <GoogleMapEmbed
-              address={venueAddress || undefined}
-              latitude={latitude}
-              longitude={longitude}
-              accentColor={C.primary}
-              height={200}
-            />
-          </div>
+          {location.embedUrl && (
+            <div style={{ marginTop: 20 }}>
+              <GoogleMapEmbed
+                address={venueAddress}
+                location={latitude}
+                longitude={longitude}
+                accentColor={C.primary}
+                height={200}
+              />
+            </div>
+          )}
 
+          <div className="flex flex-wrap gap-3" style={{ marginTop: 20 }}>
           {mapsHref && (
             <a
               href={mapsHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2"
+              className="inline-flex items-center justify-center gap-2 flex-1"
               style={{
-                padding: "12px 32px",
+                padding: "12px 20px",
+                whiteSpace: "nowrap",
                 background: C.primary,
                 color: C.secondaryFixed,
                 border: `1px solid ${C.secondary}`,
@@ -1203,10 +1107,30 @@ function VenueCard({
                 (e.currentTarget.style.background = C.primary)
               }
             >
-              <FaMapMarkerAlt size={14} />
-              {t.viewOnMap}
+              <FaDirections size={15} />
+              {t.directions}
             </a>
           )}
+          {tel && (
+            <a
+              href={tel}
+              className="inline-flex items-center justify-center gap-2 flex-1"
+              style={{
+                padding: "12px 20px",
+                whiteSpace: "nowrap",
+                background: "transparent",
+                color: C.primary,
+                border: `1px solid ${C.primary}55`,
+                ...F_LABEL_CAPS,
+                textDecoration: "none",
+                borderRadius: 999,
+              }}
+            >
+              <FaPhoneAlt size={13} />
+              {t.callUs}
+            </a>
+          )}
+          </div>
         </div>
       </GlassCard>
     </Reveal>
@@ -1260,28 +1184,48 @@ function ExtraInfoCard({ extras }: { extras: (string | null | undefined)[] }) {
 function DetailsSection({
   date,
   time,
+  isoDate,
   venueName,
   venueAddress,
   extras,
   photo5Url,
   latitude,
   longitude,
+  phone,
+  program,
 }: {
   date: string | null;
   time: string | null;
+  isoDate: string | null;
   venueName: string | null;
   venueAddress: string | null;
   extras: (string | null | undefined)[];
   photo5Url: string | null;
   latitude?: any;
   longitude?: any;
+  phone?: string | null;
+  program?: unknown;
 }) {
+  const { lang } = useLang();
   return (
     <section
       id="section-details"
-      style={{ background: C.background, padding: "3rem 5vw" }}
+      style={{ background: C.background, padding: "3rem 20px" }}
     >
       <DateTimeCards date={date} time={time} />
+
+      <Reveal style={{ marginTop: 28 }}>
+        <Countdown
+          dateStr={isoDate}
+          lang={lang}
+          color={C.primary}
+          mutedColor={C.secondary}
+          tileBackground={C.surfaceContainerLowest}
+          tileBorder={`${C.gold}66`}
+          numberFont="'Playfair', serif"
+          labelFont="'Montserrat', sans-serif"
+        />
+      </Reveal>
 
       <VenueCard
         venueName={venueName}
@@ -1289,7 +1233,12 @@ function DetailsSection({
         photo={photo5Url}
         latitude={latitude}
         longitude={longitude}
+        phone={phone}
       />
+
+      <Reveal style={{ marginTop: 28 }}>
+        <WeddingProgram program={program} lang={lang} theme={{ title: C.primary, text: C.onSurface, muted: C.secondary, accent: C.secondary, line: `${C.gold}88`, card: C.surfaceContainerLowest, cardBorder: `${C.gold}55`, displayFont: "'Playfair', serif", bodyFont: "'Montserrat', sans-serif" }} />
+      </Reveal>
 
       <ExtraInfoCard extras={extras} />
     </section>
@@ -1302,13 +1251,19 @@ function PoemAndCoupleSection({
   photo4,
   link1,
   link2,
+  maleName,
+  femaleName,
 }: {
   poem: string | null;
   photo3: string | null;
   photo4: string | null;
   link1: string | null;
   link2: string | null;
+  maleName: string;
+  femaleName: string;
 }) {
+  link1 = instagramHref(link1);
+  link2 = instagramHref(link2);
   const hasPhoto3 = Boolean(photo3);
   const hasPhoto4 = Boolean(photo4);
   const hasPhotos = hasPhoto3 || hasPhoto4;
@@ -1320,9 +1275,10 @@ function PoemAndCoupleSection({
   return (
     <section
       id="section-poem"
-      style={{ background: C.surfaceContainerLow, padding: "4rem 5vw" }}
+      style={{ background: C.surfaceContainerLow, padding: "4rem 20px" }}
     >
       <Reveal
+        effect="blur"
         className="text-center"
         style={{ maxWidth: 640, margin: "0 auto" }}
       >
@@ -1339,7 +1295,7 @@ function PoemAndCoupleSection({
           <MultilineText
             text={poem}
             style={{
-              fontFamily: "'Playfair Display', serif",
+              fontFamily: "'Playfair', serif",
               fontStyle: "italic",
               fontSize: 17,
               color: C.onSurfaceVariant,
@@ -1405,18 +1361,20 @@ function PoemAndCoupleSection({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2"
                 style={{
-                  padding: "10px 24px",
+                  padding: "10px 22px",
                   background: C.primary,
                   color: C.secondaryFixed,
                   ...F_LABEL_CAPS,
-                  fontSize: 11,
+                  letterSpacing: "0.08em",
+                  textTransform: "none",
+                  fontSize: 13,
                   textDecoration: "none",
                   borderRadius: 999,
                   border: `1px solid ${C.secondary}`,
                 }}
               >
-                <FaCameraRetro size={13} />
-                Instagram
+                <FaInstagram size={15} />
+                {maleName}
               </a>
             )}
             {link2 && (
@@ -1426,18 +1384,20 @@ function PoemAndCoupleSection({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2"
                 style={{
-                  padding: "10px 24px",
+                  padding: "10px 22px",
                   background: C.primary,
                   color: C.secondaryFixed,
                   ...F_LABEL_CAPS,
-                  fontSize: 11,
+                  letterSpacing: "0.08em",
+                  textTransform: "none",
+                  fontSize: 13,
                   textDecoration: "none",
                   borderRadius: 999,
                   border: `1px solid ${C.secondary}`,
                 }}
               >
-                <FaCameraRetro size={13} />
-                Instagram
+                <FaInstagram size={15} />
+                {femaleName}
               </a>
             )}
           </div>
@@ -1452,16 +1412,14 @@ function MessagesSection({ weddingId }: { weddingId: string }) {
   return (
     <section
       id="section-messages"
-      style={{ background: C.background, padding: "4rem 5vw" }}
+      style={{ background: C.background, padding: "3.5rem 16px" }}
     >
       <Reveal>
-        <GlassCard
-          className="p-10 mx-auto text-center"
-          style={{ maxWidth: 560, border: `2px solid ${C.secondary}33` }}
-        >
+        <div className="mx-auto text-center" style={{ maxWidth: 560 }}>
           <h3
             style={{
               ...F_HEADLINE_MD,
+              fontSize: 26,
               fontStyle: "italic",
               color: C.primary,
               marginBottom: 8,
@@ -1498,7 +1456,7 @@ function MessagesSection({ weddingId }: { weddingId: string }) {
               lang={lang}
             />
           </div>
-        </GlassCard>
+        </div>
       </Reveal>
     </section>
   );
@@ -1521,7 +1479,7 @@ function FooterSection({
         color: C.secondaryFixed,
       }}
     >
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes footer-gradient-move {
           0%   { background-position: 0% 50%; }
           50%  { background-position: 100% 50%; }
@@ -1538,7 +1496,7 @@ function FooterSection({
           background-size: 300% 300%;
           animation: footer-gradient-move 10s ease-in-out infinite;
         }
-      `}</style>
+      ` }} />
       <div style={{ maxWidth: 420 }}>
         <p
           style={{
@@ -1599,13 +1557,13 @@ function FooterSection({
 /* ─── GlobalStyles ─── */
 function GlobalStyles() {
   return (
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;600&display=swap');
+    <style dangerouslySetInnerHTML={{ __html: `
+      @import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;600&display=swap');
       * { box-sizing: border-box; }
       img { border: none !important; outline: none !important; }
       body, #__next { background: ${C.background} !important; }
       ::-webkit-scrollbar { display: none; }
-    `}</style>
+    ` }} />
   );
 }
 
@@ -1626,7 +1584,7 @@ function PaymentLockOverlay() {
         />
         <p
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Playfair', serif",
             fontWeight: 600,
             fontSize: 22,
             color: "#ffffff",
@@ -1655,15 +1613,8 @@ export default function Template2({
   const toggleLang = () => setLang((prev) => (prev === "kk" ? "mn" : "kk"));
 
   const isoDate = wedding.wedding_date || null;
-  const dateObj = isoDate ? new Date(isoDate) : null;
-  const months = lang === "mn" ? MON_MONTHS : KAZ_MONTHS;
-  const date =
-    dateObj && !Number.isNaN(dateObj.getTime())
-      ? `${months[dateObj.getMonth()]} ${dateObj.getDate()}, ${dateObj.getFullYear()}`
-      : null;
-  const time = wedding.wedding_date?.includes("T")
-    ? wedding.wedding_date.split("T")[1].slice(0, 5)
-    : null;
+  const date = formatWeddingDateLong(isoDate, lang) || null;
+  const time = parseWeddingDate(isoDate)?.time ?? null;
 
   const organizerText = pickLang(wedding.organizer, lang) || null;
   const venueNameText = pickLang(wedding.venue_name, lang) || null;
@@ -1720,6 +1671,7 @@ export default function Template2({
           maleName={wedding.male_name}
           femaleName={wedding.female_name}
           description1={description1Text}
+          dateStr={isoDate}
         />
 
         {organizerText && (
@@ -1733,12 +1685,15 @@ export default function Template2({
         <DetailsSection
           date={date}
           time={time}
+          isoDate={isoDate}
           venueName={venueNameText}
           venueAddress={venueAddressText}
           extras={extras}
           photo5Url={venuePhoto}
           latitude={wedding.latitude}
           longitude={wedding.longitude}
+          phone={wedding.phone}
+          program={wedding.program}
         />
 
         <PhotosSection galleryUrls={wedding.gallery_urls} />
@@ -1749,6 +1704,8 @@ export default function Template2({
           photo4={wedding.photo4_url || null}
           link1={wedding.link1 || null}
           link2={wedding.link2 || null}
+          maleName={wedding.male_name}
+          femaleName={wedding.female_name}
         />
 
         <MessagesSection weddingId={wedding.id} />

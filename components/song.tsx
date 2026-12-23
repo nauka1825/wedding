@@ -1,38 +1,42 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MdMusicNote, MdMusicOff } from "react-icons/md";
+import { resolveSongSrc } from "@/lib/wedding-utils";
 
+/** Music toggle used inside template headers. Plays the song named in
+ *  `extra5` (if it is one of the bundled songs). Starts immediately when the
+ *  browser allows it, otherwise on the guest's first tap on the page. */
 export default function Song({ extra5 }: { extra5?: string | null }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
-
-  const songSrc =
-    extra5 === "jasjubailar" ? "/songs/jasjubailar.mp3" : "/songs/man.mp3";
+  const songSrc = resolveSongSrc(extra5, "man");
 
   useEffect(() => {
     const audio = audioRef.current;
-
     if (!audio) return;
-
-    audio
-      .play()
-      .then(() => {
-        setPlaying(true);
-      })
-      .catch(() => {
-        console.log("Autoplay blocked");
-      });
-  }, []);
+    const start = () => {
+      audio
+        .play()
+        .then(() => setPlaying(true))
+        .catch(() => {});
+    };
+    start();
+    const onFirstTap = () => {
+      if (audio.paused && !audio.dataset.userPaused) start();
+      window.removeEventListener("pointerdown", onFirstTap);
+    };
+    window.addEventListener("pointerdown", onFirstTap);
+    return () => window.removeEventListener("pointerdown", onFirstTap);
+  }, [songSrc]);
 
   const toggle = () => {
     const audio = audioRef.current;
-
     if (!audio) return;
-
     if (audio.paused) {
-      audio.play();
-      setPlaying(true);
+      delete audio.dataset.userPaused;
+      audio.play().then(() => setPlaying(true)).catch(() => {});
     } else {
+      audio.dataset.userPaused = "1";
       audio.pause();
       setPlaying(false);
     }
@@ -42,7 +46,8 @@ export default function Song({ extra5 }: { extra5?: string | null }) {
     <>
       <button
         onClick={toggle}
-        aria-label={playing ? "Музыканы тохтотуу" : "Музыка ойнотуу"}
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label={playing ? "Музыканы тоқтату" : "Музыканы қосу"}
         style={{
           background: "none",
           border: "none",
@@ -60,7 +65,7 @@ export default function Song({ extra5 }: { extra5?: string | null }) {
         {playing ? <MdMusicNote size={22} /> : <MdMusicOff size={22} />}
       </button>
 
-      <audio ref={audioRef} loop key={songSrc}>
+      <audio ref={audioRef} loop key={songSrc} preload="none">
         <source src={songSrc} type="audio/mpeg" />
       </audio>
     </>
