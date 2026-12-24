@@ -1,334 +1,176 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { StaticCss } from "@/components/templates/kit/static";
+/* The first screen of a үйлену той invitation: the wedding photo full
+   screen, the couple's names, and the language choice (Қазақша / Монгол).
+   The invitation then opens in that language — the designs have no
+   language switch of their own. ұзату invitations are Kazakh only and open
+   directly. */
+
+import { useState, type CSSProperties } from "react";
 import type { Wedding } from "@/lib/supabase";
 import TemplateRenderer from "@/components/TemplateRenderer";
-import { formatWeddingDateDots } from "@/lib/wedding-utils";
+import { formatWeddingDateDots, type Lang } from "@/lib/wedding-utils";
 import { isUzatuTemplate } from "@/lib/sample-wedding";
+import { CanvasFx, prefersReducedMotion } from "@/components/templates/kit/canvas";
 
-type Lang = "kk" | "mn";
+const SERIF = "'Cormorant Garamond', Georgia, serif";
+const SANS = "'Onest', system-ui, sans-serif";
+const CHAMPAGNE = "#F3DDB3";
+const INK = "#15110E";
 
-function formatDateShort(iso: string | null) {
-  // Text-based so the viewer's timezone never shifts the day.
-  return formatWeddingDateDots(iso);
-}
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Onest:wght@400;500;600;700&display=swap');
+@keyframes lg-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.lg-rise { animation: lg-rise .9s cubic-bezier(.22,1,.36,1) both; animation-delay: var(--d, 0ms); }
+@keyframes lg-zoom { from { transform: scale(1.14); } to { transform: scale(1.02); } }
+.lg-photo { animation: lg-zoom 2.6s cubic-bezier(.22,1,.36,1) both; }
+.lg-photo-wrap, .lg-panel { transition: opacity .5s ease, transform .55s cubic-bezier(.22,1,.36,1), filter .55s ease; }
+.lg-leave .lg-photo-wrap { opacity: 0; transform: scale(1.08); filter: blur(8px); }
+.lg-leave .lg-panel { opacity: 0; transform: translateY(28px); }
+.lg-choice:focus-visible { outline: 3px solid ${CHAMPAGNE}; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .lg-rise, .lg-photo { animation: none; } }
+`;
 
-function LanguagePicker({
-  wedding,
-  onSelect,
-}: {
-  wedding: Wedding;
-  onSelect: (lang: Lang) => void;
-}) {
-  const G = { gold: "#C9A15A", goldLight: "#E8D5A8" };
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+const CHOICES: { lang: Lang; code: string; name: string; hint: string }[] = [
+  { lang: "kk", code: "ҚАЗ", name: "Қазақша", hint: "Шақыруды ашу" },
+  { lang: "mn", code: "МОН", name: "Монгол", hint: "Урилгыг нээх" },
+];
 
-  const maleName = wedding.male_name;
-  const femaleName = wedding.female_name;
-  const mainPhoto =
-    wedding.main_photo_url || wedding.photo3_url || wedding.photo5_url || null;
+const delay = (ms: number) => ({ ["--d" as string]: `${ms}ms` }) as CSSProperties;
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+function LanguagePicker({ wedding, onSelect }: { wedding: Wedding; onSelect: (lang: Lang) => void }) {
+  const [picked, setPicked] = useState<Lang | null>(null);
+  const photo = wedding.main_photo_url || wedding.gallery_urls?.[0] || wedding.photo5_url || null;
+  const names = [wedding.male_name, wedding.female_name].map((n) => (n || "").trim()).filter(Boolean);
+  const date = formatWeddingDateDots(wedding.wedding_date);
 
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const heartPath = (size: number) => {
-      ctx.beginPath();
-      ctx.moveTo(0, size * 0.35);
-      ctx.bezierCurveTo(
-        size * 0.5,
-        -size * 0.35,
-        size * 1.15,
-        size * 0.25,
-        0,
-        size * 1.05,
-      );
-      ctx.bezierCurveTo(
-        -size * 1.15,
-        size * 0.25,
-        -size * 0.5,
-        -size * 0.35,
-        0,
-        size * 0.35,
-      );
-      ctx.closePath();
-    };
-
-    // Hearts rise from the very bottom of the screen and fade out by the
-    // time they reach the "Шақыру · Урилга" label, roughly 30% down from
-    // the top — then they respawn at the bottom.
-    const fadeZoneTop = () => canvas.height * 0.3;
-
-    const hearts: {
-      x: number;
-      y: number;
-      size: number;
-      speed: number;
-      baseOpacity: number;
-      drift: number;
-    }[] = [];
-    for (let i = 0; i < 22; i++) {
-      hearts.push({
-        x: Math.random() * canvas.width,
-        y: canvas.height + Math.random() * canvas.height * 0.5,
-        size: Math.random() * 5 + 3,
-        speed: Math.random() * 0.5 + 0.25,
-        baseOpacity: Math.random() * 0.35 + 0.35,
-        drift: (Math.random() - 0.5) * 0.35,
-      });
-    }
-
-    let raf: number;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const zoneTop = fadeZoneTop();
-      for (const h of hearts) {
-        // Fully visible below the fade zone, fades to 0 as it crosses it.
-        let opacity = h.baseOpacity;
-        if (h.y < zoneTop) {
-          const fade = Math.max(0, h.y / zoneTop);
-          opacity = h.baseOpacity * fade;
-        }
-
-        ctx.save();
-        ctx.translate(h.x, h.y);
-        ctx.fillStyle = `rgba(80,200,120,${opacity})`;
-        heartPath(h.size);
-        ctx.fill();
-        ctx.restore();
-
-        h.y -= h.speed;
-        h.x += h.drift;
-
-        // Once it's faded out above the zone, respawn at the bottom.
-        if (h.y < zoneTop * 0.15) {
-          h.y = canvas.height + Math.random() * 40;
-          h.x = Math.random() * canvas.width;
-        }
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-    };
-  }, []);
+  const choose = (lang: Lang) => {
+    if (picked) return;
+    setPicked(lang);
+    window.setTimeout(() => onSelect(lang), prefersReducedMotion() ? 0 : 520);
+  };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      <style dangerouslySetInnerHTML={{ __html: `
-        @import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Montserrat:wght@400;500;600;700&display=swap');
+    <div
+      className={`relative h-[100svh] min-h-[600px] w-full overflow-hidden ${picked ? "lg-leave" : ""}`}
+      style={{ background: INK, fontFamily: SANS }}
+    >
+      <StaticCss css={CSS} />
 
-        @keyframes plp-fade-up {
-          from { opacity: 0; transform: translateY(14px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .plp-fade-1 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.05s both; }
-        .plp-fade-2 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.15s both; }
-        .plp-fade-3 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.25s both; }
-        .plp-fade-4 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.35s both; }
-        .plp-fade-5 { animation: plp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.45s both; }
-
-        .plp-btn-primary {
-          position: relative;
-          overflow: hidden;
-        }
-        .plp-btn-primary::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%);
-          transform: translateX(-100%);
-          transition: transform 0.6s ease;
-        }
-        .plp-btn-primary:hover::after { transform: translateX(100%); }
-      ` }} />
-
-      {/* Full-bleed couple photo */}
-      <div className="absolute inset-0 z-0">
-        {mainPhoto ? (
-          <img src={mainPhoto} alt="" className="w-full h-full object-cover" />
+      {/* The wedding photo, full screen */}
+      <div className="lg-photo-wrap absolute inset-0">
+        {photo ? (
+          <img src={photo} alt="" className="lg-photo h-full w-full object-cover" />
         ) : (
-          <div
-            className="w-full h-full"
-            style={{
-              background: "linear-gradient(160deg, #3a2f22 0%, #14100c 100%)",
-            }}
-          />
+          <div className="h-full w-full" style={{ background: "radial-gradient(ellipse at 50% 30%, #4A3A2C 0%, #15110E 70%)" }} />
         )}
-        {/* Gradient for text legibility — darkest at the bottom */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(10,8,6,0.05) 0%, rgba(10,8,6,0.15) 38%, rgba(10,8,6,0.55) 62%, rgba(8,6,4,0.88) 82%, rgba(6,4,3,0.96) 100%)",
+              "linear-gradient(180deg, rgba(10,8,7,0.5) 0%, rgba(10,8,7,0) 20%, rgba(10,8,7,0) 42%, rgba(10,8,7,0.62) 66%, rgba(10,8,7,0.92) 86%, rgba(10,8,7,0.97) 100%)",
           }}
         />
       </div>
+      <CanvasFx kind="bokeh" colors={["#FFFFFF", CHAMPAGNE]} density={0.45} />
 
-      {/* Rising green hearts, fading out near the label */}
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
-      />
-
-      {/* Content, bottom-anchored over the photo */}
-      <div className="relative z-10 min-h-screen flex flex-col justify-end items-center text-center px-8 pb-9 pt-24">
-        {/* 1. Шақыру · Урилға */}
-        <p
-          className="plp-fade-1"
-          style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: "0.22em",
-            color: G.goldLight,
-            textTransform: "uppercase",
-          }}
-        >
-          Шақыру &nbsp;·&nbsp; Урилга
-        </p>
-
-        {/* 2-4. Names with & between, italic script */}
-        <h1
-          className="plp-fade-2 mt-3 leading-[1.05]"
-          style={{
-            fontFamily: "'Playfair', serif",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "clamp(2.4rem, 12vw, 3.1rem)",
-            color: "#fff",
-          }}
-        >
-          {maleName || "..."}
+      {/* Names, date and the language choice */}
+      <div className="lg-panel absolute inset-x-0 bottom-0 z-10 px-5 text-center text-white" style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}>
+        <h1 className="lg-rise" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(40px, 12vw, 56px)", lineHeight: 1.02, ...delay(220) }}>
+          {names.map((n, i) => (
+            <span key={i}>
+              {i > 0 && (
+                <span className="mx-2.5 inline-block align-middle" style={{ fontSize: "0.55em", color: CHAMPAGNE }}>
+                  &amp;
+                </span>
+              )}
+              <span className="inline-block">{n}</span>
+            </span>
+          ))}
         </h1>
-        <span
-          className="plp-fade-3 block leading-none my-1"
-          style={{
-            fontFamily: "'Playfair', serif",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "clamp(1.5rem, 7vw, 1.9rem)",
-            color: G.goldLight,
-          }}
-        >
-          &amp;
-        </span>
-        <h1
-          className="plp-fade-4 leading-[1.05] mb-4"
-          style={{
-            fontFamily: "'Playfair', serif",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "clamp(2.4rem, 12vw, 3.1rem)",
-            color: "#fff",
-          }}
-        >
-          {femaleName || "..."}
-        </h1>
-
-        {/* 5. Үйлену тойы · Хурим */}
-        <p
-          className="plp-fade-5"
-          style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: "0.2em",
-            color: "rgba(255,255,255,0.85)",
-            textTransform: "uppercase",
-          }}
-        >
-          Үйлену тойы &nbsp;·&nbsp; Хурим
-        </p>
-
-        {/* 5b. Date, if available */}
-        {wedding.wedding_date && (
-          <p
-            className="plp-fade-5 mt-1.5"
-            style={{
-              fontFamily: "'Montserrat', sans-serif",
-              fontSize: 12,
-              fontWeight: 500,
-              letterSpacing: "0.1em",
-              color: "rgba(255,255,255,0.65)",
-            }}
-          >
-            {formatDateShort(wedding.wedding_date)}
-          </p>
+        {date && (
+          <div className="lg-rise mt-4 flex items-center justify-center gap-3 text-[12px] font-medium tracking-[0.32em] text-white/80" style={delay(320)}>
+            <span className="h-px w-9 bg-white/35" />
+            {date}
+            <span className="h-px w-9 bg-white/35" />
+          </div>
         )}
 
-        {/* 6. Тілді таңдаңыз · Хэлээ сонгоно уу */}
-        <p
-          className="plp-fade-5 mt-1.5 mb-7"
+        <div
+          className="lg-rise mx-auto mt-7 max-w-[400px] rounded-[30px] p-2"
           style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: 10.5,
-            fontWeight: 500,
-            letterSpacing: "0.14em",
-            color: "rgba(255,255,255,0.55)",
-            textTransform: "uppercase",
+            background: "rgba(255,255,255,0.1)",
+            border: "1px solid rgba(255,255,255,0.2)",
+            backdropFilter: "blur(18px) saturate(1.4)",
+            WebkitBackdropFilter: "blur(18px) saturate(1.4)",
+            ...delay(450),
           }}
         >
-          Тілді таңдаңыз &nbsp;·&nbsp; Хэлээ сонгоно уу
-        </p>
-
-        {/* 7. Language buttons */}
-        <div className="plp-fade-5 flex w-full max-w-xs gap-3">
-          <button
-            onClick={() => onSelect("kk")}
-            className="plp-btn-primary flex-1 py-4 rounded-2xl transition-transform active:scale-[0.96]"
-            style={{
-              background: G.goldLight,
-              color: "#2b2420",
-              fontFamily: "'Montserrat', sans-serif",
-              fontWeight: 700,
-              fontSize: 14.5,
-              letterSpacing: "0.02em",
-              boxShadow: "0 12px 26px -10px rgba(232,213,168,0.55)",
-            }}
-          >
-            Қазақша
-          </button>
-
-          <button
-            onClick={() => onSelect("mn")}
-            className="flex-1 py-4 rounded-2xl border-2 transition-all active:scale-[0.96] hover:bg-white/10"
-            style={{
-              background: "rgba(20,16,12,0.35)",
-              borderColor: "rgba(255,255,255,0.75)",
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
-              color: "#fff",
-              fontFamily: "'Montserrat', sans-serif",
-              fontWeight: 700,
-              fontSize: 14.5,
-              letterSpacing: "0.02em",
-            }}
-          >
-            Монгол
-          </button>
+          <p className="px-3 pt-2.5 pb-3 text-[11px] font-medium uppercase tracking-[0.2em] text-white/75">
+            Тілді таңдаңыз · Хэлээ сонгоно уу
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {CHOICES.map((c) => {
+              const on = picked === c.lang;
+              return (
+                <button
+                  key={c.lang}
+                  type="button"
+                  lang={c.lang}
+                  onClick={() => choose(c.lang)}
+                  disabled={!!picked}
+                  className="lg-choice group flex flex-col gap-4 rounded-[24px] p-4 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.97] disabled:cursor-default"
+                  style={{
+                    background: on ? CHAMPAGNE : "rgba(255,255,255,0.94)",
+                    color: INK,
+                    boxShadow: on ? "0 0 0 3px rgba(243,221,179,0.45)" : "0 14px 30px -16px rgba(0,0,0,0.6)",
+                    opacity: picked && !on ? 0.55 : 1,
+                  }}
+                >
+                  <span className="flex w-full items-center justify-between">
+                    <span className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.16em]" style={{ background: INK, color: "#fff" }}>
+                      {c.code}
+                    </span>
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[15px] transition-transform duration-300 group-hover:translate-x-0.5"
+                      style={{ background: "rgba(21,17,14,0.08)" }}
+                      aria-hidden
+                    >
+                      →
+                    </span>
+                  </span>
+                  <span>
+                    <span className="block" style={{ fontFamily: SERIF, fontSize: 27, fontWeight: 500, lineHeight: 1 }}>
+                      {c.name}
+                    </span>
+                    <span className="mt-1.5 block text-[12px] font-medium" style={{ color: "#6E645C" }}>
+                      {c.hint}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-export default function WeddingLanguageGate({ wedding }: { wedding: Wedding }) {
+export default function WeddingLanguageGate({
+  wedding,
+  onLang,
+}: {
+  wedding: Wedding;
+  /** Called with the chosen language instead of opening the invitation here
+   *  (the design preview uses it to switch to its own URL). */
+  onLang?: (lang: Lang) => void;
+}) {
   const [lang, setLang] = useState<Lang | null>(null);
 
-  // ұзату designs are Kazakh only — no language picker, open them directly.
-  if (isUzatuTemplate(wedding.template)) {
+  // ұзату designs are Kazakh only — no language choice, open them directly.
+  if (isUzatuTemplate(wedding.template) || !(wedding.male_name || "").trim()) {
     return (
       <div className="relative">
         <TemplateRenderer wedding={wedding} lang="kk" />
@@ -337,7 +179,7 @@ export default function WeddingLanguageGate({ wedding }: { wedding: Wedding }) {
   }
 
   if (!lang) {
-    return <LanguagePicker wedding={wedding} onSelect={setLang} />;
+    return <LanguagePicker wedding={wedding} onSelect={(l) => (onLang ? onLang(l) : setLang(l))} />;
   }
 
   return (

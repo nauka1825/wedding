@@ -9,12 +9,14 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
 import { buildInvite, goTo, pad2, SECTION_IDS as S } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto, softBottom } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
 import { useActiveSection } from "../kit/nav";
 
@@ -33,7 +35,7 @@ const FONTS = "@import url('https://fonts.googleapis.com/css2?family=EB+Garamond
 
 const label: CSSProperties = { fontFamily: SANS, fontSize: 10.5, fontWeight: 500, letterSpacing: "0.28em", textTransform: "uppercase", color: SILVER };
 
-function Head({ n, kicker, title }: { n: number; kicker: string; title: string }) {
+function Head({ n, kicker, title }: { n: number; kicker?: string; title: string }) {
   return (
     <div className="mb-10">
       <p {...rv("fade")} className="flex items-center gap-3" style={label}>
@@ -76,16 +78,16 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([SILVER, BLUSH, "#FFFFFF", PEARL], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
   const active = useActiveSection(inv.sections.map((s) => s.id));
   const ripple = <CanvasDivider kind="ripple" colors={[SILVER, BLUSH]} height={70} />;
   const headline = inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine;
+  const heroName = inv.kind === "uzatu" ? inv.names[0] : inv.coupleLine;
   let n = 0;
   const num = () => ++n;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: IVORY, color: INK, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {inv.locked && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ background: "rgba(250,248,243,0.94)" }}>
           <p style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 26 }}>{t.locked}</p>
@@ -103,39 +105,25 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
       </nav>
 
       {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative min-h-[100svh] overflow-hidden px-7 pt-8 pb-10">
-        <CanvasFx kind="feathers" colors={["#FFFFFF", PEARL, BLUSH]} density={0.8} />
-        <div className="relative flex items-center justify-between hero-in" style={label}>
-          <span>{t.eyebrow}</span>
-          {inv.date && <span>{inv.dots}</span>}
+      <header id={S.hero} className="relative overflow-hidden pb-10">
+        <CanvasFx kind="feathers" colors={["#FFFFFF", PEARL, BLUSH]} density={0.8} style={softBottom} />
+        <HeroPhoto src={inv.mainPhoto} fallback={PEARL} fade fadeHeight={34} />
+        <div className="relative -mt-6 px-7">
+          <h1 className="relative hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(46px, 14vw, 64px)", lineHeight: 0.98, ["--d" as string]: "250ms" }}>
+            {heroName}
+          </h1>
+          {inv.date && (
+            <p className="relative mt-4 hero-in capitalize" style={{ fontSize: 14.5, color: MUTED, ["--d" as string]: "450ms" }}>
+              {inv.dateLong}
+              {inv.date.time ? `, ${inv.date.time}` : ""} · {inv.weekday}
+            </p>
+          )}
         </div>
-        <div className="relative mt-8 hero-in" style={{ ["--d" as string]: "150ms" }}>
-          <div className="ml-auto w-[78%] overflow-hidden rounded-t-[999px]" style={{ background: PEARL }}>
-            {inv.mainPhoto ? <img src={inv.mainPhoto} alt="" className="block aspect-[3/4] w-full object-cover hero-kenburns" /> : <div className="aspect-[3/4]" />}
-          </div>
-          <span aria-hidden className="absolute -left-2 top-[18%] h-[64%] w-px" style={{ background: SILVER }} />
-        </div>
-        <h1 className="relative mt-8 hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(46px, 14vw, 64px)", lineHeight: 0.98, ["--d" as string]: "350ms" }}>
-          {headline}
-        </h1>
-        <p className="relative mt-3 hero-in" style={{ fontFamily: SERIF, fontSize: 22, color: BLUSH_TEXT, ["--d" as string]: "480ms" }}>
-          ұзату тойы
-        </p>
-        {inv.date && (
-          <p className="relative mt-5 hero-in capitalize" style={{ fontSize: 14.5, color: MUTED, ["--d" as string]: "600ms" }}>
-            {inv.dateLong}
-            {inv.date.time ? `, ${inv.date.time}` : ""} · {inv.weekday}
-          </p>
-        )}
-        <button type="button" onClick={() => goTo(S.invite)} className="relative mt-10 flex items-center gap-3" style={label}>
-          <span className="h-10 w-px scroll-cue" style={{ background: INK }} />
-          {t.scroll}
-        </button>
       </header>
 
       {/* ─── INVITATION ─── */}
       <Sec id={S.invite}>
-        <Head n={num()} kicker={t.invite} title="Құрметті ағайын!" />
+        <Head n={num()} title="Құрметті ағайын!" />
         <div {...rv("blur")}>
           {inv.invitation.split("\n").map((line, i) => (
             <p key={i} className={i ? "mt-4" : ""} style={{ fontFamily: SERIF, fontSize: i ? 19 : 22, lineHeight: 1.55, color: i ? MUTED : INK }}>
@@ -174,8 +162,9 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
               </div>
             ))}
           </div>
-          {cd && cd.state !== "past" && (
-            <div {...rv("fade", 100)} className="mt-10">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div {...rv("fade", 100)} className="mt-10 tabular-nums">
               <p style={label}>{cd.state === "today" ? t.today : t.countdown}</p>
               {cd.state === "before" && (
                 <p className="mt-3" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 26, lineHeight: 1.4 }}>
@@ -187,7 +176,8 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
                 </p>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-8">
               <LineLink href={inv.calendar} external>{t.addToCalendar}</LineLink>
@@ -221,9 +211,6 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
             </div>
           )}
           {inv.venueAddress && <p {...rv("fade")} className="mt-6" style={{ fontFamily: SERIF, fontSize: 20, color: MUTED }}>{inv.venueAddress}</p>}
-          <div {...rv("rise")} className="mt-5 overflow-hidden [filter:grayscale(0.85)_contrast(0.95)]" style={{ border: `1px solid ${LINE}` }}>
-            <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={0} accentColor={SILVER} />
-          </div>
           {inv.location.mapsUrl && (
             <div className="mt-7">
               <LineLink href={inv.location.mapsUrl} external>{t.route}</LineLink>
@@ -400,20 +387,13 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
         {ripple}
         <p className="mt-4 text-center" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 36, lineHeight: 1.15 }}>{t.footer}</p>
         <p className="mt-2 text-center" style={label}>{t.withLove}{inv.organizer ? ` · ${inv.organizer}` : ""}</p>
-        <nav aria-label={t.menu} className="mt-12" style={{ borderTop: `1px solid ${INK}` }}>
-          <p className="py-3" style={label}>{t.menu}</p>
-          <div className="grid grid-cols-2 gap-x-6">
-            {inv.sections.map((s, i) => (
-              <button key={s.id} type="button" onClick={() => goTo(s.id)} className="flex items-baseline gap-2 py-2.5 text-left" style={{ borderTop: `1px solid ${LINE}` }}>
-                <span className="text-[10.5px]" style={{ color: SILVER }}>{pad2(i + 1)}</span>
-                <span className="text-[14.5px]">{s.label}</span>
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => goTo(S.hero)} className="mt-6 w-full py-3 text-center" style={{ ...label, color: INK, borderTop: `1px solid ${LINE}` }}>
-            ↑ {t.toTop}
-          </button>
-        </nav>
+        <div className="mt-12 pt-2 pb-2" style={{ borderTop: `1px solid ${INK}`, borderBottom: `1px solid ${LINE}` }}>
+          <FooterNote
+            t={t}
+            className="mt-6 mb-8"
+            theme={{ color: INK, muted: MUTED, accent: BLUSH_TEXT, line: LINE, font: SANS, display: SERIF, displayStyle: { fontStyle: "italic", fontSize: 30 }, button: { background: "transparent", color: INK, border: `1px solid ${INK}`, borderRadius: 0, letterSpacing: "0.08em" } }}
+          />
+        </div>
       </footer>
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}

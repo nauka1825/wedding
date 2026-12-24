@@ -55,6 +55,10 @@ input, textarea, select {
 [data-reveal="blur"]:not([data-shown]) { filter: blur(14px); translate: 0 10px; }
 [data-reveal="left"]:not([data-shown]) { translate: -56px 0; }
 [data-reveal="right"]:not([data-shown]) { translate: 56px 0; }
+/* Side entry: RevealObserver gives the blocks of a section alternating sides
+   (left, right, left…), so they slide in from both edges while scrolling. */
+[data-reveal][data-rv-side="left"]:not([data-shown]) { translate: -72px 0; }
+[data-reveal][data-rv-side="right"]:not([data-shown]) { translate: 72px 0; }
 /* Curtain: the wrapper stays measurable for the observer; its child is unveiled top → bottom.
    The end state is a slightly larger box so card shadows are not cut off. */
 [data-reveal="curtain"]:not([data-shown]) { opacity: 1; }
@@ -95,13 +99,19 @@ input, textarea, select {
 .hero-in { animation: hero-in 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
 .hero-line { animation: hero-line 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
 .scroll-cue { animation: scroll-cue 2.2s ease-in-out infinite; }
+@keyframes hero-photo { from { scale: 1.08; opacity: 0; } }
+.hero-photo { animation: hero-photo 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes heart-beat { 0%, 40%, 100% { scale: 1; } 15% { scale: 1.18; } 28% { scale: 0.96; } }
+@keyframes heart-ring { 0% { scale: 0.7; opacity: 0.28; } 70%, 100% { scale: 1.35; opacity: 0; } }
+.heart-beat { animation: heart-beat 1.6s ease-in-out infinite; transform-origin: 50% 55%; }
+.heart-ring { animation: heart-ring 1.6s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal], [data-reveal] .rv-w, [data-reveal="curtain"] > * {
     opacity: 1 !important; translate: none !important; scale: none !important;
     filter: none !important; clip-path: none !important; transition: none !important;
   }
-  .deco-sway, .deco-bob, .deco-breathe, .deco-spin, .hero-kenburns, .hero-in, .hero-line, .scroll-cue {
+  .deco-sway, .deco-bob, .deco-breathe, .deco-spin, .hero-kenburns, .hero-in, .hero-line, .scroll-cue, .heart-beat, .heart-ring, .hero-photo {
     animation: none !important;
   }
 }

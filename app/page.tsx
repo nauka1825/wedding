@@ -1,5 +1,6 @@
 "use client";
 
+import { StaticCss } from "@/components/templates/kit/static";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
@@ -13,6 +14,7 @@ import {
 } from "react-icons/fa";
 import { TEMPLATE_LIST } from "@/lib/sample-wedding";
 import TemplateSwatch from "@/components/TemplateSwatch";
+import { SITE_PHONE as PHONE, SITE_TEL } from "@/lib/site";
 
 // Cormorant Garamond + Montserrat both include the Kazakh letters (Ә Ғ Қ Ң Ө Ұ Ү Һ І).
 const DISPLAY = "'Cormorant Garamond', Georgia, serif";
@@ -21,8 +23,6 @@ const SANS = "'Montserrat', system-ui, sans-serif";
 const NAVY = "#0B3556";
 const BODY = "#4A6178";
 const BLUE = "#1E7DB5";
-
-const PHONE = "+976 9952 1825";
 
 const EVENTS = [
   {
@@ -55,11 +55,7 @@ const FEATURES = [
 export default function Home() {
   return (
     <main className="min-h-screen" style={{ background: "#F3F8FC", fontFamily: SANS }}>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');`,
-        }}
-      />
+      <StaticCss css={`@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');`} />
 
       {/* ─── HERO ─── */}
       <section
@@ -166,7 +162,7 @@ export default function Home() {
           {TEMPLATE_LIST.map((t) => (
             <Link
               key={t.id}
-              href={`/preview/${t.id}?lang=kk`}
+              href={`/preview/${t.id}`}
               className="group snap-start flex-shrink-0 w-[132px] overflow-hidden rounded-2xl bg-white transition-transform active:scale-[0.97]"
               style={{ boxShadow: "0 8px 24px -14px rgba(11,53,86,0.45)", border: "1px solid rgba(11,53,86,0.06)" }}
             >
@@ -239,7 +235,7 @@ export default function Home() {
           </p>
           <p style={{ color: "rgba(255,255,255,0.8)", fontSize: 13, marginTop: 6 }}>Сұрағыңыз болса, хабарласыңыз</p>
           <a
-            href={`tel:${PHONE.replace(/\s/g, "")}`}
+            href={SITE_TEL}
             className="mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5"
             style={{ background: "#fff", color: NAVY, fontSize: 14, fontWeight: 700 }}
           >

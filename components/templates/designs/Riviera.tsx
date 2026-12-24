@@ -8,14 +8,16 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
-import { buildInvite, goTo, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { buildInvite, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, tileUrl, useTexture } from "../kit/canvas";
-import { LangSwitch, PaymentLock } from "../kit/nav";
+import { PaymentLock } from "../kit/nav";
 
 const WHITE = "#FFFFFF";
 const WALL = "#F7F9FD";
@@ -31,12 +33,14 @@ const ITALIC = "'Spectral', Georgia, serif";
 const FONTS =
   "@import url('https://fonts.googleapis.com/css2?family=Forum&family=Mulish:wght@400;500;600;700;800&family=Spectral:ital,wght@1,300;1,400;1,500&display=swap');";
 
-function Head({ kicker, title }: { kicker: string; title: string }) {
+function Head({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="mb-9 text-center">
-      <p {...rv("fade")} style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 20, color: COBALT }}>
-        {kicker}
-      </p>
+      {kicker && (
+        <p {...rv("fade")} style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 20, color: COBALT }}>
+          {kicker}
+        </p>
+      )}
       <RevealWords as="h2" text={title} style={{ fontFamily: ROMAN, fontSize: 40, lineHeight: 1.05, color: INK, marginTop: 6, letterSpacing: "0.02em" }} />
       <div {...rv("zoom")} className="mx-auto mt-4 flex w-16 items-center justify-center gap-1.5">
         <span className="h-1.5 w-1.5 rotate-45" style={{ background: LEMON }} />
@@ -72,7 +76,8 @@ const STAMP_MASK = [
 const stamp: CSSProperties = { WebkitMask: STAMP_MASK, mask: STAMP_MASK };
 
 export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  // The language is chosen on the opening screen (WeddingLanguageGate).
+  const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "akhbosaga");
   const t = inv.t;
   const tile = useTexture(() => tileUrl(COBALT, WALL, LEMON, 88), []);
@@ -82,48 +87,27 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([COBALT, LEMON, SKY, WHITE], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
 
   const sea = <CanvasDivider kind="waves" colors={[COBALT, "#6E9BD8"]} height={60} />;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: WALL, color: INK, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {inv.locked && <PaymentLock text={t.locked} font={ROMAN} />}
       <FloatingMusic src={inv.song} color={WHITE} background={COBALT} />
 
       {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative flex min-h-[100svh] flex-col overflow-hidden">
-        <div className="h-10 w-full" style={tileBg} />
-        <div className="flex items-center justify-between px-5 pt-4 hero-in">
-          <span style={{ fontFamily: ROMAN, fontSize: 22, color: COBALT }}>{inv.initials}</span>
-          <LangSwitch lang={lang} onChange={setLang} color={COBALT} activeColor={WHITE} activeBackground={COBALT} border="rgba(31,79,163,0.3)" font={SANS} />
-        </div>
-        <div className="flex flex-1 flex-col items-center px-6 pt-5">
-          <div className="hero-in relative w-[76%] max-w-[300px] rounded-t-full p-2.5" style={{ ...tileBg, ["--d" as string]: "150ms" }}>
-            <div className="overflow-hidden rounded-t-full" style={{ background: WHITE, padding: 6 }}>
-              {inv.mainPhoto ? (
-                <img src={inv.mainPhoto} alt="" className="block aspect-[3/4] w-full rounded-t-full object-cover" />
-              ) : (
-                <div className="aspect-[3/4] w-full rounded-t-full" style={{ background: SKY }} />
-              )}
-            </div>
-            <span className="absolute -right-3 top-10 flex h-16 w-16 items-center justify-center rounded-full text-center deco-bob" style={{ background: LEMON, color: INK, fontFamily: ROMAN, fontSize: 15, lineHeight: 1.05, boxShadow: "0 8px 18px -8px rgba(0,0,0,0.35)" }}>
-              {inv.date ? (
-                <>
-                  {pad2(inv.date.day)}
-                  <br />
-                  {pad2(inv.date.month + 1)}
-                </>
-              ) : (
-                "♥"
-              )}
+      <header id={S.hero} className="relative overflow-hidden">
+        <HeroPhoto src={inv.mainPhoto} fallback={SKY} fade fadeHeight={30} />
+        <div className="relative px-6 text-center">
+          {inv.date && (
+            <span className="absolute -top-20 right-5 z-10 flex h-[72px] w-[72px] items-center justify-center rounded-full text-center deco-bob" style={{ background: LEMON, color: INK, fontFamily: ROMAN, fontSize: 16, lineHeight: 1.05, boxShadow: "0 8px 18px -8px rgba(0,0,0,0.35)" }}>
+              {pad2(inv.date.day)}
+              <br />
+              {pad2(inv.date.month + 1)}
             </span>
-          </div>
-          <p className="mt-7 hero-in" style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 20, color: COBALT, ["--d" as string]: "350ms" }}>
-            {t.eyebrow}
-          </p>
-          <h1 className="mt-2 text-center hero-in" style={{ fontFamily: ROMAN, fontSize: "clamp(46px, 13vw, 62px)", lineHeight: 1, letterSpacing: "0.02em", ["--d" as string]: "500ms" }}>
+          )}
+          <h1 className="relative hero-in" style={{ fontFamily: ROMAN, fontSize: "clamp(46px, 13vw, 62px)", lineHeight: 1, letterSpacing: "0.02em", ["--d" as string]: "250ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -135,20 +119,16 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
             )}
           </h1>
           {inv.date && (
-            <p className="mt-4 hero-in text-[13px] font-extrabold uppercase tracking-[0.3em]" style={{ color: MUTED, ["--d" as string]: "650ms" }}>
+            <p className="mt-4 hero-in text-[13px] font-extrabold uppercase tracking-[0.3em]" style={{ color: MUTED, ["--d" as string]: "450ms" }}>
               {inv.dateLong}
             </p>
           )}
-          <button type="button" onClick={() => goTo(S.invite)} aria-label={t.scroll} className="mt-6 flex h-11 w-11 items-center justify-center rounded-full scroll-cue" style={{ background: COBALT, color: WHITE }}>
-            ↓
-          </button>
         </div>
-        <div className="mt-6">{sea}</div>
+        <div className="mt-8">{sea}</div>
       </header>
 
       {/* ─── INVITATION ─── */}
       <section id={S.invite} className="relative px-5 py-14 scroll-mt-4" style={{ background: WHITE }}>
-        <Head kicker={t.invite} title={inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine} />
         <div {...rv("rise")} className="mx-auto max-w-[400px] p-2" style={tileBg}>
           <div className="px-6 py-8 text-center" style={{ background: WHITE }}>
             {inv.invitation.split("\n").map((line, i) => (
@@ -177,8 +157,9 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
               <span className="mt-1 text-[12px] font-bold tracking-[0.3em]">{inv.date.year}{inv.date.time ? ` · ${inv.date.time}` : ""}</span>
             </div>
           </div>
-          {cd && cd.state !== "past" && (
-            <div {...rv("rise", 100)} className="mt-10">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div {...rv("rise", 100)} className="mt-10 tabular-nums">
               <p className="text-center text-[12px] font-extrabold uppercase tracking-[0.24em]" style={{ color: MUTED }}>{cd.state === "today" ? t.today : t.countdown}</p>
               {cd.state === "before" && (
                 <div className="mx-auto mt-4 grid max-w-[360px] grid-cols-4 gap-2">
@@ -192,7 +173,8 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
                 </div>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-8 text-center">
               <Btn href={inv.calendar} external lemon>＋ {t.addToCalendar}</Btn>
@@ -231,9 +213,6 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
             </div>
           )}
           {inv.venueAddress && <p {...rv("fade")} className="mt-6 text-center text-[16px] font-semibold" style={{ color: INK }}>{inv.venueAddress}</p>}
-          <div {...rv("rise")} className="mx-auto mt-5 max-w-[420px] overflow-hidden rounded-[24px]" style={{ border: `4px solid ${WHITE}` }}>
-            <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={18} accentColor={COBALT} />
-          </div>
           {inv.location.mapsUrl && (
             <div className="mt-7 text-center">
               <Btn href={inv.location.mapsUrl} external>{t.route} →</Btn>
@@ -444,19 +423,13 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
           <p style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 20, color: LEMON }}>{t.withLove}</p>
           <p className="mt-1" style={{ fontFamily: ROMAN, fontSize: 40, lineHeight: 1.05 }}>{inv.coupleLine}</p>
           <p className="mt-2 text-[14px]" style={{ color: "rgba(255,255,255,0.8)" }}>{t.footer}</p>
-          <nav aria-label={t.menu} className="mx-auto mt-8 max-w-[360px] rounded-[24px] px-6 py-5 text-left" style={{ background: WHITE, color: INK }}>
-            <p className="text-center" style={{ fontFamily: ROMAN, fontSize: 24, color: COBALT }}>{t.menu}</p>
-            {inv.sections.map((s, i) => (
-              <button key={s.id} type="button" onClick={() => goTo(s.id)} className="flex w-full items-baseline gap-2 py-1.5 text-left">
-                <span className="text-[14.5px] font-bold">{s.label}</span>
-                <span className="h-0 flex-1 translate-y-[-4px]" style={{ borderBottom: `2px dotted ${SKY}` }} />
-                <span style={{ fontFamily: ROMAN, fontSize: 18, color: COBALT }}>{pad2(i + 1)}</span>
-              </button>
-            ))}
-            <button type="button" onClick={() => goTo(S.hero)} className="mt-3 block w-full text-center text-[12px] font-extrabold uppercase tracking-[0.18em]" style={{ color: COBALT }}>
-              ↑ {t.toTop}
-            </button>
-          </nav>
+          <div className="mx-auto mt-8 max-w-[360px] rounded-[24px] px-6 pt-2 pb-7" style={{ background: WHITE, color: INK }}>
+            <FooterNote
+              t={t}
+              className="mt-5"
+              theme={{ color: INK, muted: MUTED, accent: "#E2574C", line: SKY, font: SANS, display: ROMAN, displayStyle: { color: COBALT, fontSize: 28 }, button: { background: COBALT, color: WHITE } }}
+            />
+          </div>
         </div>
         <div className="h-10 w-full" style={tileBg} />
       </footer>

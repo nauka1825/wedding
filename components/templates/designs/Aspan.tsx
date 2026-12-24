@@ -8,12 +8,14 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
-import { buildInvite, goTo, monthMatrix, pad2, SECTION_IDS as S, WEEK_SHORT } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { buildInvite, monthMatrix, pad2, SECTION_IDS as S, WEEK_SHORT } from "../kit/data";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto, softBottom } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 
@@ -32,12 +34,14 @@ const FONTS = "@import url('https://fonts.googleapis.com/css2?family=Alice&famil
 const BLOB = "62% 38% 56% 44% / 48% 58% 42% 52%";
 const soft: CSSProperties = { background: "rgba(255,255,255,0.82)", boxShadow: "0 24px 50px -28px rgba(31,78,121,0.45)", border: "1px solid rgba(255,255,255,0.9)" };
 
-function Head({ kicker, title }: { kicker: string; title: string }) {
+function Head({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="mb-9 text-center">
-      <p {...rv("fade")} className="text-[12px] font-semibold uppercase tracking-[0.28em]" style={{ color: BLUE }}>
-        {kicker}
-      </p>
+      {kicker && (
+        <p {...rv("fade")} className="text-[12px] font-semibold uppercase tracking-[0.28em]" style={{ color: BLUE }}>
+          {kicker}
+        </p>
+      )}
       <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontSize: 38, lineHeight: 1.1, color: DEEP, marginTop: 8 }} />
     </div>
   );
@@ -72,48 +76,37 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([BLUE, SKY_TOP, WHITE, BLUSH], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
   const breeze = <CanvasDivider kind="breeze" colors={[BLUE, DEEP]} height={64} />;
   const headline = inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine;
+  const heroName = inv.kind === "uzatu" ? inv.names[0] : inv.coupleLine;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: SKY, color: DEEP, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {inv.locked && <PaymentLock text={t.locked} font={SERIF} />}
       <FloatingMusic src={inv.song} color={DEEP} background="rgba(255,255,255,0.85)" />
       <TopDock items={inv.sections} theme={{ background: "rgba(255,255,255,0.75)", color: MUTED, activeBackground: DEEP, activeColor: WHITE, border: "rgba(255,255,255,0.95)", font: SANS }} />
 
       {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative flex min-h-[100svh] flex-col items-center overflow-hidden px-6 pt-8 pb-8 text-center" style={{ background: `linear-gradient(180deg, ${SKY_TOP} 0%, ${SKY} 70%)` }}>
-        <CanvasFx kind="clouds" colors={["#FFFFFF"]} density={1.2} />
-        <p className="relative text-[12px] font-semibold uppercase tracking-[0.34em] hero-in" style={{ color: MUTED }}>{t.eyebrow}</p>
-        <div className="relative mt-6 w-[74%] max-w-[300px] hero-in" style={{ ["--d" as string]: "150ms" }}>
-          <div className="absolute -inset-3 deco-breathe" style={{ borderRadius: BLOB, background: "rgba(255,255,255,0.6)", filter: "blur(2px)" }} />
-          <div className="relative overflow-hidden p-2" style={{ borderRadius: BLOB, background: WHITE, boxShadow: "0 30px 60px -30px rgba(31,78,121,0.55)" }}>
-            {inv.mainPhoto ? <img src={inv.mainPhoto} alt="" className="block aspect-[4/5] w-full object-cover" style={{ borderRadius: BLOB }} /> : <div className="aspect-[4/5]" style={{ borderRadius: BLOB, background: SKY_TOP }} />}
-          </div>
+      <header id={S.hero} className="relative overflow-hidden pb-12 text-center" style={{ background: `linear-gradient(180deg, ${SKY_TOP} 0%, ${SKY} 100%)` }}>
+        <CanvasFx kind="clouds" colors={["#FFFFFF"]} density={1.2} style={softBottom} />
+        <HeroPhoto src={inv.mainPhoto} fallback={SKY_TOP} fade fadeHeight={36} />
+        <div className="relative -mt-6 px-6">
+          <h1 className="relative hero-in" style={{ fontFamily: SERIF, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 1.02, ["--d" as string]: "250ms" }}>
+            {heroName}
+          </h1>
+          {inv.date && (
+            <p className="relative mx-auto mt-6 w-fit rounded-full px-5 py-2 text-[13px] font-semibold tracking-[0.12em] hero-in" style={{ ...soft, ["--d" as string]: "450ms" }}>
+              {inv.dateLong}
+              {inv.date.time ? ` · ${inv.date.time}` : ""}
+            </p>
+          )}
         </div>
-        <h1 className="relative mt-8 hero-in" style={{ fontFamily: SERIF, fontSize: "clamp(42px, 12vw, 58px)", lineHeight: 1.02, ["--d" as string]: "350ms" }}>
-          {headline}
-        </h1>
-        <p className="relative mt-1 hero-in" style={{ fontFamily: SERIF, fontSize: 26, color: BLUE, ["--d" as string]: "450ms" }}>
-          ұзату тойы
-        </p>
-        {inv.date && (
-          <p className="relative mt-5 rounded-full px-5 py-2 text-[13px] font-semibold tracking-[0.12em] hero-in" style={{ ...soft, ["--d" as string]: "600ms" }}>
-            {inv.dateLong}
-            {inv.date.time ? ` · ${inv.date.time}` : ""}
-          </p>
-        )}
-        <button type="button" onClick={() => goTo(S.invite)} className="relative mt-auto flex flex-col items-center pt-6 text-[11px] font-semibold uppercase tracking-[0.24em]" style={{ color: MUTED }}>
-          {t.scroll}
-          <span className="scroll-cue text-lg">↓</span>
-        </button>
       </header>
 
       {/* ─── INVITATION ─── */}
       <Sec id={S.invite}>
-        <Head kicker={t.invite} title={t.eyebrow} />
+        <Head title="Ардақты қонақтар!" />
         <div {...rv("rise")} className="mx-auto max-w-[400px] rounded-[36px] px-6 py-8 text-center" style={soft}>
           {inv.invitation.split("\n").map((line, i) => (
             <p key={i} className={i ? "mt-3" : ""} style={{ fontSize: 16.5, lineHeight: 1.75, color: i ? MUTED : DEEP }}>
@@ -160,8 +153,9 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
               })}
             </div>
           </div>
-          {cd && cd.state !== "past" && (
-            <div {...rv("rise", 100)} className="mt-8 text-center">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div {...rv("rise", 100)} className="mt-8 text-center tabular-nums">
               <p className="text-[11.5px] font-semibold uppercase tracking-[0.22em]" style={{ color: MUTED }}>{cd.state === "today" ? t.today : t.countdown}</p>
               {cd.state === "before" && (
                 <div className="mx-auto mt-4 grid max-w-[360px] grid-cols-4 gap-2">
@@ -174,7 +168,8 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
                 </div>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-8 text-center">
               <Pill href={inv.calendar} external filled={false}>＋ {t.addToCalendar}</Pill>
@@ -211,9 +206,6 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
             </div>
           )}
           {inv.venueAddress && <p {...rv("fade")} className="mt-6 text-center text-[16px]" style={{ color: MUTED }}>{inv.venueAddress}</p>}
-          <div {...rv("rise")} className="mx-auto mt-5 max-w-[420px] overflow-hidden rounded-[32px] p-1.5" style={{ background: WHITE }}>
-            <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={28} accentColor={BLUE} />
-          </div>
           {inv.location.mapsUrl && (
             <div className="mt-7 text-center">
               <Pill href={inv.location.mapsUrl} external>{t.route} →</Pill>
@@ -374,18 +366,13 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
           <p className="text-[12px] font-semibold uppercase tracking-[0.3em]" style={{ color: BLUE }}>{t.withLove}</p>
           <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 38, lineHeight: 1.1 }}>{t.footer}</p>
           <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 22, color: MUTED }}>{inv.organizer ?? headline}</p>
-          <nav aria-label={t.menu} className="mx-auto mt-9 max-w-[320px] rounded-[32px] px-5 py-5" style={soft}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.26em]" style={{ color: BLUE }}>{t.menu}</p>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[14px]">
-              {inv.sections.map((s, i) => (
-                <span key={s.id} className="flex items-center gap-2">
-                  {i > 0 && <span className="h-1 w-1 rounded-full" style={{ background: BLUE }} />}
-                  <button type="button" onClick={() => goTo(s.id)} className="font-medium" style={{ color: DEEP }}>{s.label}</button>
-                </span>
-              ))}
-            </div>
-            <button type="button" onClick={() => goTo(S.hero)} className="mt-4 text-[12px] font-semibold uppercase tracking-[0.2em]" style={{ color: BLUE }}>↑ {t.toTop}</button>
-          </nav>
+          <div className="mx-auto mt-10 max-w-[340px] rounded-[32px] px-5 pt-2 pb-7" style={soft}>
+            <FooterNote
+              t={t}
+              className="mt-5"
+              theme={{ color: DEEP, muted: MUTED, accent: "#E58FA4", line: SKY_TOP, font: SANS, display: SERIF, displayStyle: { fontSize: 28 }, button: { background: DEEP, color: WHITE } }}
+            />
+          </div>
         </div>
       </footer>
 

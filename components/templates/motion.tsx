@@ -48,12 +48,21 @@ export function RevealObserver() {
     );
 
     const watched = new WeakSet<Element>();
+    // Blocks of one section come in from alternating sides: left, right, left…
+    const SIDEWAYS = new Set(["rise", "fade", "zoom", "blur"]);
+    const sideCount = new WeakMap<Element, number>();
     const scan = () => {
       pending().forEach((el) => {
         if (watched.has(el)) return;
         watched.add(el);
         const d = el.dataset.rvDelay;
         if (d) el.style.setProperty("--rv-delay", `${d}ms`);
+        if (SIDEWAYS.has(el.dataset.reveal ?? "") && !el.dataset.rvSide) {
+          const box = el.closest("section, header, footer") ?? document.body;
+          const n = sideCount.get(box) ?? 0;
+          sideCount.set(box, n + 1);
+          el.dataset.rvSide = n % 2 ? "right" : "left";
+        }
         io.observe(el);
       });
     };

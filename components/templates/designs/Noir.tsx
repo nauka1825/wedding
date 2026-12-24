@@ -8,14 +8,15 @@
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
 import { buildInvite, goTo, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
-import { LangSwitch, PaymentLock, useScrolledPast } from "../kit/nav";
+import { PaymentLock, useScrolledPast } from "../kit/nav";
 
 const BLACK = "#0C0C0D";
 const PANEL = "#141416";
@@ -33,11 +34,11 @@ const FONTS =
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 const caps: CSSProperties = { fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: "0.32em", textTransform: "uppercase" };
 
-function Head({ n, label, title }: { n: string; label: string; title: string }) {
+function Head({ n, label, title }: { n: string; label?: string; title: string }) {
   return (
     <div className="mb-10 text-center">
       <p {...rv("fade")} style={{ ...caps, color: GOLD }}>
-        {n} · {label}
+        {label ? `${n} · ${label}` : n}
       </p>
       <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontSize: 36, lineHeight: 1.15, color: IVORY, marginTop: 14 }} />
     </div>
@@ -68,7 +69,8 @@ function GoldLink({ href, children, external }: { href: string; children: ReactN
 const divider = <CanvasDivider kind="sparkle" colors={[GOLD, "#FFF3DC"]} height={56} />;
 
 export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  // The language is chosen on the opening screen (WeddingLanguageGate).
+  const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "man");
   const t = inv.t;
   const grain = useTexture(() => grainUrl(0.08, "#ffffff"), []);
@@ -79,7 +81,6 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([GOLD, GOLD_DEEP, "#FFF3DC", "#8C7A5B"], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [q, setQ] = useState(0);
-  const cd = useCountdown(inv.date?.date);
 
   // wish slider: auto-advance
   const total = wishes.list.length;
@@ -100,7 +101,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: BLACK, color: IVORY, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {grain && <div aria-hidden className="pointer-events-none fixed inset-0 z-[1] opacity-60 mix-blend-overlay" style={{ backgroundImage: `url(${grain})` }} />}
       {inv.locked && <PaymentLock text={t.locked} font={DISPLAY} />}
       <FloatingMusic src={inv.song} color={GOLD} background="rgba(20,20,22,0.88)" />
@@ -109,7 +110,8 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       <button
         type="button"
         onClick={() => setMenu(true)}
-        className="fixed top-4 z-[70] px-4 py-2.5 transition-all"
+        aria-label={t.menu}
+        className="fixed top-4 z-[70] flex h-11 w-11 items-center justify-center transition-all"
         style={{
           ...caps,
           fontSize: 10.5,
@@ -122,7 +124,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
           pointerEvents: scrolled ? "auto" : "none",
         }}
       >
-        ☰ {t.menu}
+        <span className="text-[17px] leading-none">☰</span>
       </button>
       {menu && (
         <div className="fixed inset-0 z-[80] flex justify-center" style={{ background: "rgba(8,8,9,0.97)" }} role="dialog" aria-modal="true" aria-label={t.menu}>
@@ -159,14 +161,10 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
           <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ border: `1px solid ${GOLD}`, fontFamily: DISPLAY, fontSize: 15, color: GOLD }}>
             {inv.initials.replace(/ /g, "")}
           </span>
-          <LangSwitch lang={lang} onChange={setLang} color={GOLD} activeColor={BLACK} activeBackground={GOLD} border={LINE} font={SANS} />
         </div>
 
         <div className="relative text-center">
-          <p className="hero-in" style={{ ...caps, color: GOLD, ["--d" as string]: "200ms" }}>
-            {t.eyebrow}
-          </p>
-          <h1 className="hero-in mt-5" style={{ fontFamily: DISPLAY, fontSize: "clamp(48px, 14vw, 68px)", lineHeight: 1, ["--d" as string]: "400ms" }}>
+          <h1 className="hero-in" style={{ fontFamily: DISPLAY, fontSize: "clamp(48px, 14vw, 68px)", lineHeight: 1, ["--d" as string]: "400ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -182,13 +180,11 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
               {inv.dots.replace(/ · /g, " · ")}
             </p>
           )}
-          <button type="button" onClick={() => goTo(S.invite)} aria-label={t.scroll} className="mx-auto mt-9 block h-14 w-px scroll-cue" style={{ background: `linear-gradient(${GOLD}, transparent)` }} />
         </div>
       </header>
 
       {/* ─── INVITATION ─── */}
       <Sec id={S.invite}>
-        <Head n={num()} label={t.invite} title={inv.kind === "uzatu" ? inv.brideGenitive : t.eyebrow} />
         <div {...rv("blur")} className="mx-auto max-w-[380px] text-center">
           {inv.invitation.split("\n").map((line, i) => (
             <p key={i} className={i ? "mt-4" : ""} style={{ fontSize: i ? 16 : 18, lineHeight: 1.8, fontWeight: 300, color: i ? MUTED : IVORY }}>
@@ -224,8 +220,9 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
               </p>
             )}
           </div>
-          {cd && cd.state !== "past" && (
-            <div {...rv("rise", 100)} className="mx-auto mt-10 max-w-[360px] text-center">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div {...rv("rise", 100)} className="mx-auto mt-10 max-w-[360px] text-center tabular-nums">
               <p style={{ ...caps, color: MUTED }}>{cd.state === "today" ? t.today : t.countdown}</p>
               {cd.state === "before" && (
                 <div className="mt-5 grid grid-cols-4">
@@ -238,7 +235,8 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
                 </div>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-10 text-center">
               <GoldLink href={inv.calendar} external>{t.addToCalendar}</GoldLink>
@@ -283,9 +281,6 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
               {inv.venueAddress}
             </p>
           )}
-          <div {...rv("rise")} className="mx-auto mt-6 max-w-[380px] [filter:grayscale(1)_invert(0.9)_contrast(0.95)]">
-            <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={0} accentColor="#888888" />
-          </div>
           {inv.location.mapsUrl && (
             <div className="mt-8 text-center">
               <GoldLink href={inv.location.mapsUrl} external>{t.route} →</GoldLink>
@@ -502,7 +497,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </div>
       </Sec>
 
-      {/* ─── FOOTER: index menu ─── */}
+      {/* ─── FOOTER: closing words + heart + contact ─── */}
       <footer className="relative overflow-hidden px-8 pt-16 pb-24" style={{ background: PANEL, borderTop: `1px solid ${LINE}` }}>
         <CanvasFx kind="dust" colors={[GOLD]} density={0.5} />
         <div className="relative text-center">
@@ -512,22 +507,11 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
           <p className="mt-6" style={{ fontFamily: DISPLAY, fontSize: 30 }}>{t.footer}</p>
           <p className="mt-2" style={{ ...caps, color: MUTED }}>{inv.coupleLine}</p>
         </div>
-        <nav aria-label={t.menu} className="relative mt-12">
-          <p style={{ ...caps, color: GOLD }}>{t.menu}</p>
-          <ol className="mt-4 grid grid-cols-2 gap-x-6">
-            {inv.sections.map((s, i) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => goTo(s.id)} className="flex w-full items-baseline gap-3 py-2.5 text-left" style={{ borderBottom: `1px solid ${LINE}` }}>
-                  <span style={{ ...caps, fontSize: 9.5, color: GOLD_DEEP, width: 26 }}>{ROMAN[i]}</span>
-                  <span style={{ fontSize: 14 }}>{s.label}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <button type="button" onClick={() => goTo(S.hero)} className="mt-8" style={{ ...caps, fontSize: 10, color: GOLD }}>
-            ↑ {t.toTop}
-          </button>
-        </nav>
+        <FooterNote
+          t={t}
+          className="relative mt-12"
+          theme={{ color: IVORY, muted: MUTED, accent: GOLD, line: LINE, font: SANS, display: DISPLAY, button: { border: `1px solid ${GOLD}`, color: GOLD, background: "transparent", borderRadius: 0 } }}
+        />
       </footer>
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}

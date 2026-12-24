@@ -9,14 +9,16 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv } from "../motion";
-import { buildInvite, goTo, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { buildInvite, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
-import { LangSwitch, PaymentLock } from "../kit/nav";
+import { PaymentLock } from "../kit/nav";
 
 const KRAFT = "#EFE6D8";
 const PAPER = "#FBF7F0";
@@ -32,7 +34,8 @@ const NOTE = "'Shantell Sans', 'Caveat', cursive";
 const FONTS =
   "@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Shantell+Sans:wght@400;500;600&display=swap');";
 
-const HELLO = { kk: "Біз үйленеміз!", mn: "Бид гэрлэнэ!" };
+/** Torn paper edge laid over the bottom of the opening photo. */
+const TORN = "polygon(0% 100%, 0% 45%, 3% 20%, 7% 55%, 11% 25%, 15% 60%, 19% 30%, 23% 50%, 27% 15%, 31% 55%, 35% 35%, 39% 65%, 43% 25%, 47% 50%, 51% 20%, 55% 60%, 59% 30%, 63% 55%, 67% 20%, 71% 50%, 75% 30%, 79% 65%, 83% 25%, 87% 55%, 91% 20%, 95% 50%, 100% 30%, 100% 100%)";
 
 function Tape({ i = 0, style }: { i?: number; style?: CSSProperties }) {
   return <span aria-hidden className="absolute z-10 h-6 w-24" style={{ background: TAPES[i % TAPES.length], boxShadow: "0 1px 2px rgba(0,0,0,0.08)", ...style }} />;
@@ -83,7 +86,8 @@ const lined: CSSProperties = {
 };
 
 export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  // The language is chosen on the opening screen (WeddingLanguageGate).
+  const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "jasjubailar");
   const t = inv.t;
   const grain = useTexture(() => grainUrl(0.09, "#5a3c1e"), []);
@@ -92,47 +96,24 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti(["#E9C46A", "#E39B7B", "#B7C9A8", "#ADC4E6", RED], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
   const bg: CSSProperties = { background: KRAFT, backgroundImage: grain ? `url(${grain})` : undefined };
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ ...bg, color: INK, fontFamily: SERIF }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {inv.locked && <PaymentLock text={t.locked} font={HAND} />}
       <FloatingMusic src={inv.song} color={INK} background="rgba(251,247,240,0.92)" />
 
       {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative min-h-[100svh] overflow-hidden px-6 pt-5 pb-12">
-        <CanvasFx kind="confetti" colors={["#E9C46A", "#E39B7B", "#B7C9A8", "#ADC4E6"]} density={0.8} />
-        <div className="relative flex items-center justify-between hero-in">
-          <span style={{ fontFamily: HAND, fontSize: 26, fontWeight: 700 }}>{inv.initials}</span>
-          <LangSwitch lang={lang} onChange={setLang} color={INK} activeColor={PAPER} activeBackground={INK} border="rgba(43,38,34,0.25)" font={SERIF} />
-        </div>
-
-        <p className="relative mt-6 text-center hero-in" style={{ fontFamily: HAND, fontSize: 34, color: RED, ["--d" as string]: "150ms" }}>
-          {inv.kind === "uzatu" ? t.eyebrow : HELLO[inv.lang]}
-        </p>
-
-        <div className="relative mx-auto mt-4 w-[82%] max-w-[330px] hero-in" style={{ ["--d" as string]: "300ms" }}>
-          <Polaroid
-            src={inv.mainPhoto}
-            rotate={-3}
-            tape={0}
-            aspect="aspect-[4/5]"
-            caption={
-              <span className="block" style={{ fontSize: inv.coupleLine.length > 16 ? 26 : 30, fontWeight: 700, lineHeight: 1.15 }}>
-                {inv.names.map((n, i) => (
-                  <span key={i} className="inline-block">
-                    {i > 0 && <>&nbsp;&amp;&nbsp;</>}
-                    {n}
-                  </span>
-                ))}
-              </span>
-            }
-          />
+      <header id={S.hero} className="relative overflow-hidden pb-14">
+        <HeroPhoto src={inv.mainPhoto} fallback={PAPER}>
+          <div aria-hidden className="absolute inset-x-0 -bottom-px h-7" style={{ ...bg, clipPath: TORN }} />
+        </HeroPhoto>
+        <div className="relative px-6 pt-5 text-center">
+          <CanvasFx kind="confetti" colors={["#E9C46A", "#E39B7B", "#B7C9A8", "#ADC4E6"]} density={0.8} />
           {inv.date && (
             <div
-              className="absolute -right-6 -top-8 z-20 flex h-28 w-28 flex-col items-center justify-center rounded-full text-center deco-sway"
+              className="absolute -top-24 right-4 z-20 flex h-28 w-28 flex-col items-center justify-center rounded-full text-center deco-sway"
               style={{ background: "rgba(251,247,240,0.95)", border: `2px dashed ${RED}`, color: RED, transform: "rotate(12deg)", boxShadow: "0 6px 16px -6px rgba(0,0,0,0.3)" }}
             >
               <span className="text-[9.5px] font-bold uppercase tracking-[0.2em]">{t.save}</span>
@@ -140,12 +121,22 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
               <span className="text-[11px] font-bold">{inv.date.year}</span>
             </div>
           )}
+          <h1 className="relative hero-in" style={{ fontFamily: HAND, fontSize: "clamp(48px, 15vw, 66px)", fontWeight: 700, lineHeight: 1.02, ["--d" as string]: "250ms" }}>
+            {inv.names[0]}
+            {inv.names[1] && (
+              <>
+                <span className="block" style={{ fontSize: "0.62em", color: RED }}>&amp;</span>
+                {inv.names[1]}
+              </>
+            )}
+          </h1>
+          {inv.date && (
+            <p className="relative mt-3 hero-in" style={{ fontFamily: HAND, fontSize: 28, color: MUTED, ["--d" as string]: "450ms" }}>
+              {inv.dots.replace(/ · /g, ".")}
+              {inv.date.time ? ` · ${inv.date.time}` : ""}
+            </p>
+          )}
         </div>
-
-        <button type="button" onClick={() => goTo(S.invite)} className="relative mx-auto mt-16 flex flex-col items-center" style={{ fontFamily: HAND, fontSize: 22, color: MUTED }}>
-          {t.scroll}
-          <span className="scroll-cue text-2xl">↓</span>
-        </button>
       </header>
 
       {/* ─── INVITATION on notebook paper ─── */}
@@ -153,7 +144,6 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
         <div {...rv("rise")} className="relative mx-auto max-w-[400px] pl-12 pr-5 pt-10 pb-8" style={{ ...lined, transform: "rotate(-1deg)" }}>
           <Tape i={1} style={{ top: -10, left: 30, transform: "rotate(-6deg)" }} />
           <Tape i={2} style={{ top: -8, right: 20, transform: "rotate(5deg)" }} />
-          <p style={{ fontFamily: HAND, fontSize: 30, fontWeight: 700, lineHeight: "32px", color: RED }}>{t.invite}!</p>
           {inv.invitation.split("\n").map((line, i) => (
             <p key={i} style={{ fontSize: 16.5, lineHeight: "32px", marginTop: i ? 0 : 0 }}>
               {line}
@@ -189,8 +179,9 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
             </div>
           </div>
 
-          {cd && cd.state !== "past" && (
-            <div className="mt-12">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div className="mt-12 tabular-nums">
               <p className="text-center" style={{ fontFamily: HAND, fontSize: 26, color: MUTED }}>{cd.state === "today" ? t.today : `${t.countdown}…`}</p>
               {cd.state === "before" && (
                 <div className="mt-4 grid grid-cols-4 gap-2.5">
@@ -204,7 +195,8 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
                 </div>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-10 text-center">
               <a href={inv.calendar} target="_blank" rel="noopener noreferrer" className="inline-block px-5 py-2.5" style={{ fontFamily: HAND, fontSize: 24, fontWeight: 700, color: RED, border: `2px solid ${RED}`, borderRadius: "255px 15px 225px 15px/15px 225px 15px 255px" }}>
@@ -245,11 +237,6 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
               📍 {inv.venueAddress}
             </div>
           )}
-          <div {...rv("rise")} className="relative mx-auto mt-8 max-w-[400px] bg-white p-2.5" style={{ boxShadow: "0 12px 26px -12px rgba(60,40,20,0.45)" }}>
-            <Tape i={1} style={{ top: -10, left: 16, transform: "rotate(-8deg)" }} />
-            <Tape i={3} style={{ top: -10, right: 16, transform: "rotate(8deg)" }} />
-            <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={200} radius={2} accentColor={INK} />
-          </div>
           {inv.location.mapsUrl && (
             <div className="mt-8 text-center">
               <a href={inv.location.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-3 text-[15px] font-semibold" style={{ background: INK, color: PAPER, transform: "rotate(-1.5deg)", boxShadow: "4px 4px 0 rgba(200,85,61,0.8)" }}>
@@ -450,21 +437,17 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
         )}
       </section>
 
-      {/* ─── FOOTER: notebook tabs menu ─── */}
+      {/* ─── FOOTER: a torn notebook page with the closing words ─── */}
       <footer className="relative px-5 pt-12 pb-24">
-        <nav aria-label={t.menu} className="flex flex-wrap justify-center gap-x-1.5 gap-y-2 px-2">
-          {inv.sections.map((s, i) => (
-            <button key={s.id} type="button" onClick={() => goTo(s.id)} className="rounded-t-xl px-3.5 pt-2 pb-3 text-[13px] font-semibold" style={{ background: NOTES[i % 4], fontFamily: NOTE, boxShadow: "inset 0 -6px 8px -6px rgba(0,0,0,0.15)" }}>
-              {s.label}
-            </button>
-          ))}
-        </nav>
-        <div className="relative -mt-1 px-6 pt-10 pb-12 text-center" style={{ background: PAPER, boxShadow: "0 16px 30px -18px rgba(60,40,20,0.45)" }}>
+        <div className="relative px-6 pt-10 pb-10 text-center" style={{ background: PAPER, boxShadow: "0 16px 30px -18px rgba(60,40,20,0.45)", transform: "rotate(-1deg)" }}>
+          <Tape i={2} style={{ top: -10, left: "50%", transform: "translateX(-50%) rotate(-3deg)" }} />
           <p style={{ fontFamily: HAND, fontSize: 40, fontWeight: 700, lineHeight: 1 }}>{t.footer}</p>
           <p className="mt-3" style={{ fontFamily: HAND, fontSize: 28, color: RED }}>{inv.coupleLine}</p>
-          <button type="button" onClick={() => goTo(S.hero)} className="mt-6 text-[13px] font-semibold uppercase tracking-[0.2em]" style={{ color: MUTED }}>
-            ↑ {t.toTop}
-          </button>
+          <FooterNote
+            t={t}
+            className="mt-8"
+            theme={{ color: INK, muted: MUTED, accent: RED, line: "rgba(43,38,34,0.2)", font: SERIF, display: HAND, displayStyle: { fontSize: 30, fontWeight: 700, color: RED }, button: { background: INK, color: PAPER, borderRadius: 4, boxShadow: "4px 4px 0 rgba(200,85,61,0.8)" } }}
+          />
         </div>
       </footer>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { StaticCss } from "@/components/templates/kit/static";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -353,16 +354,12 @@ export default function AdminRSVPPage({ initialId = "" }: { initialId?: string }
 
   return (
     <main className="min-h-screen" style={{ background: BG, fontFamily: SANS, color: NAVY }}>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');
+      <StaticCss css={`@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');
 @keyframes adm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .adm-in { animation: adm-in .35s ease both; }
 @keyframes adm-spin { to { transform: rotate(360deg); } }
 .adm-spin { animation: adm-spin .9s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .adm-in, .adm-spin { animation: none; } }`,
-        }}
-      />
+@media (prefers-reduced-motion: reduce) { .adm-in, .adm-spin { animation: none; } }`} />
 
       {/* Top bar */}
       <header className="flex items-center justify-between px-5 pt-5">

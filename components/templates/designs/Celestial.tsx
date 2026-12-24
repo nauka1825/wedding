@@ -9,14 +9,16 @@
  */
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
-import { buildInvite, goTo, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { buildInvite, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
-import { LangSwitch, PaymentLock, TopDock } from "../kit/nav";
+import { PaymentLock, TopDock } from "../kit/nav";
 
 const NIGHT = "#070B1E";
 const STAR = "#F6F1E7";
@@ -38,11 +40,11 @@ const FONTS =
 
 const caps: CSSProperties = { fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: "0.3em", textTransform: "uppercase" };
 
-function Head({ label, title }: { label: string; title: string }) {
+function Head({ label, title }: { label?: string; title: string }) {
   return (
     <div className="mb-10 text-center">
       <p {...rv("fade")} style={{ ...caps, color: GOLD }}>
-        ✦ {label} ✦
+        {label ? `✦ ${label} ✦` : "✦"}
       </p>
       <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontWeight: 400, fontSize: 40, lineHeight: 1.08, color: STAR, marginTop: 12 }} />
     </div>
@@ -95,7 +97,8 @@ function Outline({ href, children, external }: { href: string; children: ReactNo
 }
 
 export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  // The language is chosen on the opening screen (WeddingLanguageGate).
+  const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "toijiri");
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
@@ -104,7 +107,6 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [picked, setPicked] = useState(0);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
 
   // Wish stars: stable positions in the sky box.
   const skyStars = useMemo(
@@ -121,7 +123,7 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: `linear-gradient(180deg, ${NIGHT} 0%, #0E0C2A 40%, #1B1446 75%, #0B0A22 100%)`, color: STAR, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
         <CanvasFx kind="stars" colors={["#FFFFFF", GOLD, LAV]} density={0.9} />
       </div>
@@ -131,50 +133,28 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
 
       <div className="relative z-[1]">
         {/* ─── HERO ─── */}
-        <header id={S.hero} className="relative flex min-h-[100svh] flex-col items-center px-6 pt-5 pb-10 text-center">
-          <div className="flex w-full items-center justify-between hero-in">
-            <span style={{ fontFamily: DISPLAY, fontSize: 20, color: GOLD }}>{inv.initials}</span>
-            <LangSwitch lang={lang} onChange={setLang} color={STAR} activeColor={NIGHT} activeBackground={GOLD} border={LINE} font={SANS} />
-          </div>
-
-          <div className="relative mt-8 hero-in" style={{ ["--d" as string]: "150ms" }}>
-            <div className="absolute -right-4 -top-6 z-10 deco-bob">
-              <Moon size={70} />
-            </div>
-            <div className="relative h-64 w-64">
-              <div className="absolute inset-0 rounded-full cel-orbit" style={{ border: `1px dashed ${LINE}` }}>
-                <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full" style={{ background: GOLD, boxShadow: GLOW }} />
-              </div>
-              <div className="absolute inset-5 overflow-hidden rounded-full" style={{ boxShadow: "0 0 0 1px rgba(242,216,167,0.4), 0 0 50px rgba(185,180,240,0.35)" }}>
-                {inv.mainPhoto ? <img src={inv.mainPhoto} alt="" className="h-full w-full object-cover hero-kenburns" /> : <div className="h-full w-full" style={{ background: "#2A1F5C" }} />}
-              </div>
-            </div>
-          </div>
-
-          <p className="mt-9 hero-in" style={{ ...caps, color: GOLD, ["--d" as string]: "350ms" }}>{t.eyebrow}</p>
-          <h1 className="mt-3 hero-in" style={{ fontFamily: DISPLAY, fontWeight: 300, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 1, ["--d" as string]: "500ms" }}>
-            {inv.names[0]}
-            {inv.names[1] && (
-              <>
-                <span className="my-1 block" style={{ fontSize: 26, color: LAV }}>✦</span>
-                {inv.names[1]}
-              </>
+        <header id={S.hero} className="relative overflow-hidden pb-14 text-center">
+          <HeroPhoto src={inv.mainPhoto} fallback="#2A1F5C" fade fadeHeight={40} />
+          <div className="relative -mt-10 px-6">
+            <h1 className="hero-in" style={{ fontFamily: DISPLAY, fontWeight: 300, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 1, ["--d" as string]: "250ms" }}>
+              {inv.names[0]}
+              {inv.names[1] && (
+                <>
+                  <span className="my-1 block" style={{ fontSize: 26, color: LAV }}>✦</span>
+                  {inv.names[1]}
+                </>
+              )}
+            </h1>
+            {inv.date && (
+              <p className="mt-5 hero-in" style={{ ...caps, fontSize: 12, color: STAR, ["--d" as string]: "450ms" }}>
+                {inv.dateLong}
+              </p>
             )}
-          </h1>
-          {inv.date && (
-            <p className="mt-5 hero-in" style={{ ...caps, fontSize: 12, color: STAR, ["--d" as string]: "650ms" }}>
-              {inv.dateLong}
-            </p>
-          )}
-          <button type="button" onClick={() => goTo(S.invite)} className="mt-auto flex flex-col items-center gap-2 pt-8" style={{ ...caps, fontSize: 10, color: MUTED }}>
-            {t.scroll}
-            <span className="scroll-cue" style={{ color: GOLD }}>✦</span>
-          </button>
+          </div>
         </header>
 
         {/* ─── INVITATION ─── */}
         <Sec id={S.invite}>
-          <Head label={t.invite} title={inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine} />
           <div {...rv("blur")} className="mx-auto max-w-[380px] text-center">
             {inv.invitation.split("\n").map((line, i) => (
               <p key={i} className={i ? "mt-4" : ""} style={{ fontSize: i ? 16 : 18, lineHeight: 1.8, fontWeight: i ? 300 : 500, color: i ? MUTED : STAR }}>
@@ -211,8 +191,9 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
               {inv.weekday}
               {inv.date.time ? ` · ${inv.date.time}` : ""}
             </p>
-            {cd && cd.state !== "past" && (
-              <div {...rv("rise", 100)} className="mt-9 text-center">
+            <LiveCountdown date={inv.date?.date}>
+              {(cd) => cd && cd.state !== "past" && (
+              <div {...rv("rise", 100)} className="mt-9 text-center tabular-nums">
                 <p style={{ ...caps, fontSize: 10, color: MUTED }}>{cd.state === "today" ? t.today : t.countdown}</p>
                 {cd.state === "before" && (
                   <div className="mx-auto mt-4 grid max-w-[340px] grid-cols-4 gap-3">
@@ -225,7 +206,8 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
                   </div>
                 )}
               </div>
-            )}
+              )}
+            </LiveCountdown>
             {inv.calendar && (
               <div className="mt-8 text-center">
                 <Outline href={inv.calendar} external>✦ {t.addToCalendar}</Outline>
@@ -263,9 +245,6 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
               </div>
             )}
             {inv.venueAddress && <p {...rv("fade")} className="mt-7 text-center text-[16px]" style={{ color: MUTED }}>{inv.venueAddress}</p>}
-            <div {...rv("rise")} className="mx-auto mt-6 max-w-[400px] overflow-hidden rounded-[24px] [filter:invert(0.9)_hue-rotate(200deg)_saturate(0.6)_brightness(0.9)]">
-              <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={24} accentColor="#666666" />
-            </div>
             {inv.location.mapsUrl && (
               <div className="mt-8 text-center">
                 <Outline href={inv.location.mapsUrl} external>{t.route} →</Outline>
@@ -493,21 +472,11 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
           <div className="mx-auto w-fit"><Moon size={84} /></div>
           <p className="mt-6" style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1.1 }}>{t.footer}</p>
           <p className="mt-2" style={{ ...caps, fontSize: 10, color: GOLD }}>{inv.coupleLine}</p>
-          <nav aria-label={t.menu} className="relative mx-auto mt-10 max-w-[300px] text-left">
-            <p className="mb-3 text-center" style={{ ...caps, fontSize: 10, color: LAV }}>{t.menu}</p>
-            <span className="absolute left-[9px] top-10 bottom-14 w-px" style={{ background: `linear-gradient(${GOLD}, ${LAV})` }} />
-            {inv.sections.map((s, i) => (
-              <button key={s.id} type="button" onClick={() => goTo(s.id)} className="relative flex w-full items-center gap-4 py-2 text-left">
-                <span className="relative z-10 h-[18px] w-[18px] shrink-0 rounded-full" style={{ background: NIGHT, border: `1px solid ${GOLD}` }}>
-                  <span className="absolute inset-[4px] rounded-full" style={{ background: i % 2 ? LAV : GOLD }} />
-                </span>
-                <span className="text-[15px]">{s.label}</span>
-              </button>
-            ))}
-            <button type="button" onClick={() => goTo(S.hero)} className="mt-4 block w-full text-center" style={{ ...caps, fontSize: 10, color: GOLD }}>
-              ↑ {t.toTop}
-            </button>
-          </nav>
+          <FooterNote
+            t={t}
+            className="mx-auto mt-12 max-w-[320px]"
+            theme={{ color: STAR, muted: LAV, accent: GOLD, line: LINE, font: SANS, display: DISPLAY, displayStyle: { fontSize: 28 }, button: { background: "transparent", color: GOLD, border: `1px solid ${GOLD}`, boxShadow: "0 0 24px rgba(242,216,167,0.25)" } }}
+          />
         </footer>
       </div>
 

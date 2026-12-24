@@ -8,14 +8,16 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
-import { buildInvite, goTo, monthMatrix, pad2, SECTION_IDS as S, WEEK_SHORT, type Lang } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { buildInvite, monthMatrix, pad2, SECTION_IDS as S, WEEK_SHORT, type Lang } from "../kit/data";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
-import { LangSwitch, PaymentLock, TopDock } from "../kit/nav";
+import { PaymentLock, TopDock } from "../kit/nav";
 
 const BG = "#FFF7F4";
 const INK = "#3B2340";
@@ -42,12 +44,14 @@ const glass: CSSProperties = {
   boxShadow: "0 20px 50px -20px rgba(91,48,96,0.25)",
 };
 
-function Heading({ kicker, title }: { kicker: string; title: string }) {
+function Heading({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="text-center mb-8">
-      <p {...rv("fade")} style={{ fontFamily: SCRIPT, fontSize: 20, color: ROSE_TEXT }}>
-        {kicker}
-      </p>
+      {kicker && (
+        <p {...rv("fade")} style={{ fontFamily: SCRIPT, fontSize: 20, color: ROSE_TEXT }}>
+          {kicker}
+        </p>
+      )}
       <RevealWords
         as="h2"
         text={title}
@@ -100,7 +104,8 @@ function GlassLink({ href, children, external }: { href: string; children: React
 }
 
 export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  // The language is chosen on the opening screen (WeddingLanguageGate).
+  const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "man");
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
@@ -108,11 +113,10 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([ROSE, LILAC, PEACH, "#ffffff"], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: BG, color: INK, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {inv.locked && <PaymentLock text={t.locked} font={SERIF} />}
       <FloatingMusic src={inv.song} color={INK} background="rgba(255,255,255,0.7)" />
       <TopDock
@@ -121,35 +125,16 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
       />
 
       {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative flex min-h-[100svh] flex-col px-5 pt-5 pb-10 overflow-hidden">
-        <CanvasFx kind="aurora" colors={[ROSE, LILAC, PEACH, "#FFE3EC"]} />
-        <CanvasFx kind="petals" colors={["#F6B7C8", "#E3D3FA", "#FFFFFF"]} density={0.7} />
-        <div className="relative flex items-center justify-between hero-in">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full text-[15px]" style={{ ...glass, fontFamily: SERIF, fontStyle: "italic", boxShadow: "none" }}>
-            {inv.initials.replace(/ /g, "")}
-          </span>
-          <LangSwitch lang={lang} onChange={setLang} color={INK} activeColor="#fff" activeBackground={INK} border={GLASS_LINE} font={SANS} />
-        </div>
-
-        <div className="relative mt-6 flex flex-1 flex-col items-center">
-          <div className="hero-in relative w-[74%] max-w-[300px]" style={{ ["--d" as string]: "150ms" }}>
-            <div className="absolute -inset-2 rounded-t-full rounded-b-[36px]" style={{ background: GRAD, opacity: 0.55, filter: "blur(18px)" }} />
-            <div className="relative overflow-hidden rounded-t-full rounded-b-[36px] p-1.5" style={glass}>
-              {inv.mainPhoto ? (
-                <img src={inv.mainPhoto} alt="" className="block aspect-[3/4] w-full rounded-t-full rounded-b-[30px] object-cover hero-kenburns" />
-              ) : (
-                <div className="aspect-[3/4] w-full rounded-t-full rounded-b-[30px]" style={{ background: GRAD }} />
-              )}
-            </div>
-          </div>
-
-          <div className="relative -mt-10 w-full rounded-[32px] px-6 pt-6 pb-7 text-center hero-in" style={{ ...glass, ["--d" as string]: "350ms" }}>
-            <p style={{ fontFamily: SCRIPT, fontSize: 22, color: ROSE_TEXT }}>{t.eyebrow}</p>
-            <h1 className="mt-1" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 0.95 }}>
+      <header id={S.hero} className="relative pb-2">
+        <HeroPhoto src={inv.mainPhoto} fallback={GRAD} className="rounded-b-[40px]" imgStyle={{ minHeight: "78svh" }}>
+          <CanvasFx kind="petals" colors={["#F6B7C8", "#E3D3FA", "#FFFFFF"]} density={0.55} />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%]" style={{ background: "linear-gradient(180deg, rgba(59,35,64,0) 0%, rgba(59,35,64,0.32) 42%, rgba(42,22,50,0.82) 100%)" }} />
+          <div className="absolute inset-x-0 bottom-0 px-6 pb-9 text-center text-white">
+            <h1 className="hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(50px, 15vw, 68px)", lineHeight: 0.95, textShadow: "0 2px 24px rgba(42,22,50,0.45)", ["--d" as string]: "250ms" }}>
               {inv.names[0]}
               {inv.names[1] && (
                 <>
-                  <span className="block" style={{ fontFamily: SCRIPT, fontStyle: "normal", fontSize: 26, color: LILAC, margin: "6px 0" }}>
+                  <span className="block" style={{ fontFamily: SCRIPT, fontStyle: "normal", fontSize: 28, color: "#F3D6E6", margin: "8px 0", textShadow: "none" }}>
                     &amp;
                   </span>
                   {inv.names[1]}
@@ -157,23 +142,20 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
               )}
             </h1>
             {inv.date && (
-              <p className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-bold tracking-[0.16em] uppercase" style={{ background: "rgba(255,255,255,0.7)", color: INK }}>
+              <p
+                className="mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[12.5px] font-bold uppercase tracking-[0.2em] hero-in"
+                style={{ background: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", ["--d" as string]: "450ms" }}
+              >
                 {inv.dots.replace(/ · /g, ".")}
-                {inv.date.time && <span style={{ color: MUTED }}>· {inv.date.time}</span>}
+                {inv.date.time && <span style={{ opacity: 0.75 }}>· {inv.date.time}</span>}
               </p>
             )}
           </div>
-
-          <button type="button" onClick={() => goTo(S.invite)} className="relative mt-6 flex flex-col items-center gap-1 text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: MUTED }}>
-            {t.scroll}
-            <span className="scroll-cue text-lg">↓</span>
-          </button>
-        </div>
+        </HeroPhoto>
       </header>
 
       {/* ─── INVITATION ─── */}
       <Section id={S.invite}>
-        <Heading kicker={t.invite} title={inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine} />
         <div {...rv("blur")} className="rounded-[32px] px-6 py-8 text-center" style={glass}>
           {inv.invitation.split("\n").map((line, i) => (
             <p key={i} className={i ? "mt-3" : ""} style={{ fontSize: 16, lineHeight: 1.75, color: i ? MUTED : INK, fontWeight: i ? 400 : 700 }}>
@@ -234,8 +216,9 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
             </div>
           </div>
 
-          {cd && cd.state !== "past" && (
-            <div {...rv("rise", 120)} className="mt-6">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div {...rv("rise", 120)} className="mt-6 tabular-nums">
               <p className="text-center text-[11px] font-bold uppercase tracking-[0.22em]" style={{ color: MUTED }}>
                 {cd.state === "today" ? t.today : t.countdown}
               </p>
@@ -255,7 +238,8 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
                 </div>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-6 text-center">
               <GlassLink href={inv.calendar} external>
@@ -295,9 +279,6 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
             {inv.venuePhoto && <img src={inv.venuePhoto} alt="" loading="lazy" className="block aspect-[16/10] w-full object-cover" />}
             <div className="p-5 text-center">
               {inv.venueAddress && <p className="text-[15px] leading-relaxed" style={{ color: MUTED }}>📍 {inv.venueAddress}</p>}
-              <div className="mt-4">
-                <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={200} radius={22} accentColor={LILAC} />
-              </div>
               {inv.location.mapsUrl && (
                 <div className="mt-5">
                   <GradButton href={inv.location.mapsUrl} external>
@@ -521,26 +502,20 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
         </div>
       </Section>
 
-      {/* ─── FOOTER with menu ─── */}
+      {/* ─── FOOTER: closing words + heart + contact ─── */}
       <footer className="relative overflow-hidden px-6 pt-16 pb-24 text-center">
         <CanvasFx kind="aurora" colors={[LILAC, ROSE, PEACH]} />
         <div className="relative">
           <p style={{ fontFamily: SCRIPT, fontSize: 22, color: ROSE_TEXT }}>{t.withLove}</p>
           <p className="mt-1" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 44, lineHeight: 1 }}>{inv.coupleLine}</p>
           <p className="mt-3 text-[14px]" style={{ color: MUTED }}>{t.footer}</p>
-          <nav aria-label={t.menu} className="mx-auto mt-8 max-w-[360px] rounded-[28px] p-4" style={glass}>
-            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.26em]" style={{ color: MUTED }}>{t.menu}</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {inv.sections.map((s) => (
-                <button key={s.id} type="button" onClick={() => goTo(s.id)} className="rounded-full px-3.5 py-2 text-[12.5px] font-bold" style={{ background: "rgba(255,255,255,0.75)", color: INK }}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={() => goTo(S.hero)} className="mt-4 text-[12px] font-bold underline underline-offset-4" style={{ color: ROSE_TEXT }}>
-              ↑ {t.toTop}
-            </button>
-          </nav>
+          <div className="mx-auto mt-10 max-w-[360px] rounded-[28px] px-5 pt-2 pb-7" style={glass}>
+            <FooterNote
+              className="mt-5"
+              t={t}
+              theme={{ color: INK, muted: MUTED, accent: ROSE, line: GLASS_LINE, font: SANS, display: SCRIPT, displayStyle: { color: ROSE_TEXT }, button: { background: INK, color: "#fff" } }}
+            />
+          </div>
         </div>
       </footer>
 

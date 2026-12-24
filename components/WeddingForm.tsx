@@ -1,5 +1,6 @@
 "use client";
 
+import { StaticCss } from "@/components/templates/kit/static";
 /* Шақыру жасау формасы: үйлену тойы (/toi) және қыз ұзату (/uzatu).
    Saves one row into `weddings`. The ұзату form is Kazakh-only and has its
    own 3 designs, so it stores plain Kazakh text. Bilingual text is stored as
@@ -19,7 +20,6 @@ import {
   FaFacebook,
   FaInstagram,
   FaMagic,
-  FaMapMarkedAlt,
   FaPause,
   FaPhoneAlt,
   FaPlay,
@@ -29,17 +29,16 @@ import {
   FaUndo,
 } from "react-icons/fa";
 import { supabase, uploadImage, type Template, type Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "./GoogleMapEmbed";
 import TemplateRenderer from "./TemplateRenderer";
 import TemplateSwatch from "./TemplateSwatch";
 import { TEMPLATE_LIST, SAMPLE_PROGRAM, SAMPLE_PROGRAM_UZATU, PREVIEW_WEDDING_ID } from "@/lib/sample-wedding";
+import { SITE_TEL } from "@/lib/site";
 import {
   SONG_OPTIONS,
   WEEKDAYS,
   formatWeddingDateLong,
   kazGenitive,
   parseWeddingDate,
-  resolveVenueLocation,
   type Lang,
   type ProgramItem,
 } from "@/lib/wedding-utils";
@@ -76,8 +75,6 @@ type FormState = {
   time: string;
   venueName: Bilingual;
   venueAddress: Bilingual;
-  /** Google Maps link or "lat, lng" — saved as is into `latitude`. */
-  mapLink: string;
   organizer: Bilingual;
   phone: string;
   desc1: Bilingual;
@@ -99,7 +96,6 @@ const EMPTY_FORM: FormState = {
   time: "",
   venueName: EMPTY_BI,
   venueAddress: EMPTY_BI,
-  mapLink: "",
   organizer: EMPTY_BI,
   phone: "",
   desc1: EMPTY_BI,
@@ -395,6 +391,78 @@ function PhotoSlot({
   );
 }
 
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+
+/** 24-hour time picker: hour 00–23 and minute, never AM/PM whatever the
+ *  phone's language. Value is "HH:MM", or "" when not set. */
+function TimeInput24({
+  value,
+  onChange,
+  label,
+  className = "",
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  className?: string;
+}) {
+  const [h = "", m = ""] = value ? value.split(":") : [];
+  // Keep an odd minute (e.g. 17:45 from a draft is fine, 17:47 too).
+  const minutes = m && !MINUTES.includes(m) ? [...MINUTES, m].sort() : MINUTES;
+  const select = "appearance-none bg-transparent outline-none text-center font-semibold cursor-pointer px-1 py-0.5 rounded-md disabled:cursor-default";
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`${INPUT} flex items-center gap-0.5 focus-within:border-sky-500 focus-within:ring-4 focus-within:ring-sky-500/10 ${className}`}
+      style={{ borderColor: LINE }}
+    >
+      <select
+        aria-label={`${label}: сағат`}
+        value={h}
+        onChange={(e) => onChange(e.target.value ? `${e.target.value}:${m || "00"}` : "")}
+        className={select}
+        style={{ color: h ? NAVY : "#94A3B8" }}
+      >
+        <option value="">--</option>
+        {HOURS.map((x) => (
+          <option key={x} value={x}>
+            {x}
+          </option>
+        ))}
+      </select>
+      <span style={{ color: h ? NAVY : "#94A3B8" }}>:</span>
+      <select
+        aria-label={`${label}: минут`}
+        value={h ? m : ""}
+        disabled={!h}
+        onChange={(e) => onChange(`${h}:${e.target.value}`)}
+        className={select}
+        style={{ color: h ? NAVY : "#94A3B8" }}
+      >
+        {!h && <option value="">--</option>}
+        {minutes.map((x) => (
+          <option key={x} value={x}>
+            {x}
+          </option>
+        ))}
+      </select>
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label="Уақытты өшіру"
+          className="ml-auto w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[13px] leading-none"
+          style={{ color: MUTED }}
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ProgramEditor({
   items,
   onChange,
@@ -436,14 +504,7 @@ function ProgramEditor({
       {items.map((it, i) => (
         <div key={i} className="rounded-2xl p-3 space-y-2" style={{ background: "#F8FAFC", border: `1px solid ${LINE}` }}>
           <div className="flex items-center gap-2">
-            <input
-              type="time"
-              value={it.time}
-              onChange={(e) => update(i, { time: e.target.value })}
-              className={`${INPUT} !w-[150px] !py-2 font-semibold`}
-              style={{ borderColor: LINE }}
-              aria-label="Уақыты"
-            />
+            <TimeInput24 value={it.time} onChange={(v) => update(i, { time: v })} label="Уақыты" className="!w-[150px] !py-2" />
             <span className="flex-1" />
             <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Жоғары" className="w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-30" style={{ background: "#fff", border: `1px solid ${LINE}`, color: BODY }}>
               <FaArrowUp size={11} />
@@ -572,7 +633,7 @@ function SuccessModal({ onClose }: { onClose: () => void }) {
           Тойыңыздың мәліметтері тіркелді. Бізбен хабарласып, <b style={{ color: BLUE }}>төлемді төлеп</b>, шақыру сілтемесін алыңыз.
         </p>
         <div className="mt-5 space-y-2 text-left">
-          <a href="tel:+97699521825" className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: "#F0F8FE", color: NAVY }}>
+          <a href={SITE_TEL} className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: "#F0F8FE", color: NAVY }}>
             <FaPhoneAlt size={14} style={{ color: BLUE }} />
             <span className="text-[14px] font-semibold">+976 9952 1825</span>
           </a>
@@ -711,14 +772,12 @@ export default function WeddingForm({
   const programClean = program
     .map((p) => ({ time: p.time.trim(), kk: p.kk.trim(), mn: p.mn.trim() }))
     .filter((p) => p.kk || p.mn);
-  const mapAddress = f.venueAddress.kk.trim() || f.venueAddress.mn.trim() || null;
-  const location = resolveVenueLocation(f.mapLink.trim() || null, null, mapAddress);
 
   const status: Record<SectionId, "done" | "required" | "optional"> = {
     design: "done",
     names: f.femaleName.trim() && (uzatu || f.maleName.trim()) ? "done" : "required",
     date: f.date ? "done" : "optional",
-    venue: filled(f.venueName) || filled(f.venueAddress) || f.mapLink.trim() ? "done" : "optional",
+    venue: filled(f.venueName) || filled(f.venueAddress) ? "done" : "optional",
     program: programClean.length ? "done" : "optional",
     texts: filled(f.desc1) || filled(f.organizer) || filled(f.desc2) ? "done" : "optional",
     photos: mainPhoto || gallery.length || photo3 || photo4 || photo5 ? "done" : "optional",
@@ -735,7 +794,7 @@ export default function WeddingForm({
     wedding_date: weddingDate,
     venue_name: txt(f.venueName),
     venue_address: txt(f.venueAddress),
-    latitude: f.mapLink.trim() || null,
+    latitude: null,
     longitude: null,
     organizer: txt(f.organizer),
     phone: f.phone.trim() || null,
@@ -841,11 +900,7 @@ export default function WeddingForm({
 
   const dateParts = parseWeddingDate(weddingDate);
   const fonts = (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: `@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');`,
-      }}
-    />
+    <StaticCss css={`@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap');`} />
   );
 
   const bottomBar = (
@@ -1065,7 +1120,7 @@ export default function WeddingForm({
               <input type="date" {...text("date")} className={INPUT} style={{ borderColor: LINE }} />
             </Field>
             <Field label="Басталу уақыты">
-              <input type="time" {...text("time")} className={INPUT} style={{ borderColor: LINE }} />
+              <TimeInput24 value={f.time} onChange={(v) => set("time", v)} label="Басталу уақыты" />
             </Field>
           </div>
           {dateParts && (
@@ -1077,27 +1132,9 @@ export default function WeddingForm({
         </Section>
 
         {/* 4. Venue */}
-        <Section id="section-venue" n={num("venue")} title="Той өтетін орын" hint="Қонақтар картадан жол таба алады" status={status.venue} open={open.venue} onToggle={() => toggle("venue")}>
+        <Section id="section-venue" n={num("venue")} title="Той өтетін орын" hint="Зал атауы мен мекенжайы" status={status.venue} open={open.venue} onToggle={() => toggle("venue")}>
           <BiField single={uzatu} label="Мейрамхана / зал атауы" {...bi("venueName")} placeholder={{ kk: "Sky Palace мейрамханасы", mn: "Sky Palace ресторан" }} />
           <BiField single={uzatu} label="Мекенжайы" {...bi("venueAddress")} placeholder={{ kk: "Өлгий қаласы, 5-баг", mn: "Өлгий хот, 5-р баг" }} />
-          <Field
-            label="Google Maps сілтемесі"
-            hint="Google Maps-тан орынды тауып, «Бөлісу» → «Сілтемені көшіру» басып, осында қойыңыз. Координат та болады: 48.9683, 89.9622"
-          >
-            <div className="flex gap-2">
-              <input {...text("mapLink")} placeholder="https://maps.app.goo.gl/…" className={INPUT} style={{ borderColor: LINE }} inputMode="url" />
-              <a
-                href="https://www.google.com/maps"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 rounded-xl px-3 flex items-center gap-1.5 text-[12px] font-semibold"
-                style={{ background: "#E3F1FB", color: BLUE }}
-              >
-                <FaMapMarkedAlt size={14} /> Ашу
-              </a>
-            </div>
-          </Field>
-          {location.embedUrl && <GoogleMapEmbed location={f.mapLink.trim() || null} address={mapAddress} height={170} />}
         </Section>
 
         {/* 5. Programme */}

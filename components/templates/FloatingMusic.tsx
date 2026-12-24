@@ -1,5 +1,6 @@
 "use client";
 
+import { StaticCss } from "@/components/templates/kit/static";
 import { useEffect, useRef, useState } from "react";
 
 /** Round play/pause button pinned to the bottom-right of the 480px page
@@ -118,12 +119,7 @@ export default function FloatingMusic({
       <audio ref={audioRef} loop preload="none" key={src}>
         <source src={src} type="audio/mpeg" />
       </audio>
-      <style
-        dangerouslySetInnerHTML={{
-          __html:
-            "@keyframes fm-pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.35);opacity:0}}",
-        }}
-      />
+      <StaticCss css={"@keyframes fm-pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.35);opacity:0}}"} />
     </>
   );
 }

@@ -8,14 +8,16 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv } from "../motion";
-import { buildInvite, goTo, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { buildInvite, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
-import { LangSwitch, PaymentLock } from "../kit/nav";
+import { PaymentLock } from "../kit/nav";
 
 const CREAM = "#FFF3E2";
 const SUN = "#F28C38";
@@ -44,12 +46,14 @@ function Stripes({ height = 10 }: { height?: number }) {
   );
 }
 
-function Head({ kicker, title }: { kicker: string; title: string }) {
+function Head({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="mb-9 text-center">
-      <p {...rv("fade")} style={{ fontFamily: SCRIPT, fontSize: 22, color: TERRA }}>
-        {kicker}
-      </p>
+      {kicker && (
+        <p {...rv("fade")} style={{ fontFamily: SCRIPT, fontSize: 22, color: TERRA }}>
+          {kicker}
+        </p>
+      )}
       <h2 {...rv("zoom")} style={{ fontFamily: DISPLAY, fontSize: 40, lineHeight: 1.05, color: BROWN, marginTop: 4 }}>
         {title}
       </h2>
@@ -77,43 +81,29 @@ const ticket: CSSProperties = {
 };
 
 export default function Sunset({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  // The language is chosen on the opening screen (WeddingLanguageGate).
+  const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "jasjubailar");
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
   const rsvpBox = useRef<HTMLDivElement>(null);
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti(STRIPES, rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
-  const cd = useCountdown(inv.date?.date);
   const arches = <CanvasDivider kind="arches" colors={STRIPES} height={74} />;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden" style={{ background: CREAM, color: BROWN, fontFamily: SANS }}>
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {inv.locked && <PaymentLock text={t.locked} font={DISPLAY} />}
       <FloatingMusic src={inv.song} color={CREAM} background={TERRA} />
 
       {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative flex min-h-[100svh] flex-col overflow-hidden px-6 pt-5">
-        <CanvasFx kind="rays" colors={[SUN, MUSTARD, PINK]} />
-        <div className="relative flex items-center justify-between hero-in">
-          <span className="rounded-full px-3 py-1.5 text-[14px] font-extrabold" style={{ background: BROWN, color: CREAM }}>{inv.initials}</span>
-          <LangSwitch lang={lang} onChange={setLang} color={BROWN} activeColor={CREAM} activeBackground={TERRA} border={BROWN} font={SANS} />
-        </div>
-        <div className="relative mt-6 flex flex-1 flex-col items-center">
-          <div className="hero-in relative w-[72%] max-w-[290px]" style={{ ["--d" as string]: "150ms" }}>
-            <div className="rounded-t-full p-2.5" style={{ background: TERRA }}>
-              <div className="rounded-t-full p-2.5" style={{ background: SUN }}>
-                <div className="rounded-t-full p-2.5" style={{ background: MUSTARD }}>
-                  <div className="overflow-hidden rounded-t-full" style={{ background: PINK }}>
-                    {inv.mainPhoto ? <img src={inv.mainPhoto} alt="" className="block aspect-[3/4] w-full object-cover" /> : <div className="aspect-[3/4]" />}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <p className="relative mt-6 hero-in" style={{ fontFamily: SCRIPT, fontSize: 26, color: TERRA, ["--d" as string]: "300ms" }}>{t.eyebrow}</p>
-          <h1 className="relative mt-1 text-center hero-in" style={{ fontFamily: DISPLAY, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 1, color: CREAM, WebkitTextStroke: `1.5px ${BROWN}`, ...retroText, ["--d" as string]: "450ms" }}>
+      <header id={S.hero} className="relative overflow-hidden">
+        <HeroPhoto src={inv.mainPhoto} fallback={PINK} />
+        <Stripes height={6} />
+        <div className="relative px-6 pt-10 pb-12 text-center">
+          <CanvasFx kind="rays" colors={[SUN, MUSTARD, PINK]} />
+          <h1 className="relative hero-in" style={{ fontFamily: DISPLAY, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 1, color: CREAM, WebkitTextStroke: `1.5px ${BROWN}`, ...retroText, ["--d" as string]: "250ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -123,21 +113,17 @@ export default function Sunset({ wedding, defaultLang = "kk" }: { wedding: Weddi
             )}
           </h1>
           {inv.date && (
-            <p className="relative mt-6 rounded-full px-5 py-2 text-[14px] font-extrabold tracking-[0.14em] hero-in" style={{ background: BROWN, color: MUSTARD, ["--d" as string]: "600ms" }}>
+            <p className="relative mx-auto mt-6 w-fit rounded-full px-5 py-2 text-[14px] font-extrabold tracking-[0.14em] hero-in" style={{ background: BROWN, color: MUSTARD, ["--d" as string]: "450ms" }}>
               {inv.dots.replace(/ · /g, ".")}
               {inv.date.time ? ` · ${inv.date.time}` : ""}
             </p>
           )}
-          <button type="button" onClick={() => goTo(S.invite)} aria-label={t.scroll} className="relative mt-6 mb-8 flex h-12 w-12 items-center justify-center rounded-full text-xl scroll-cue" style={{ background: MUSTARD, border: `2px solid ${BROWN}` }}>
-            ↓
-          </button>
         </div>
       </header>
       <Stripes />
 
       {/* ─── INVITATION ─── */}
       <section id={S.invite} className="relative px-5 py-14 scroll-mt-4">
-        <Head kicker={t.invite} title={inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine} />
         <div {...rv("rise")} className="mx-auto max-w-[400px] overflow-hidden rounded-[32px]" style={{ background: "#FFFAF1", border: `2px solid ${BROWN}`, boxShadow: `6px 6px 0 ${TERRA}` }}>
           <Stripes height={6} />
           <div className="px-6 py-8 text-center">
@@ -177,8 +163,9 @@ export default function Sunset({ wedding, defaultLang = "kk" }: { wedding: Weddi
               {t.startsAt}: {inv.date.time}
             </p>
           )}
-          {cd && cd.state !== "past" && (
-            <div {...rv("rise", 100)} className="mt-8 text-center">
+          <LiveCountdown date={inv.date?.date}>
+            {(cd) => cd && cd.state !== "past" && (
+            <div {...rv("rise", 100)} className="mt-8 text-center tabular-nums">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.2em]" style={{ color: MUTED }}>{cd.state === "today" ? t.today : t.countdown}</p>
               {cd.state === "before" && (
                 <div className="mx-auto mt-4 grid max-w-[360px] grid-cols-4 gap-2">
@@ -191,7 +178,8 @@ export default function Sunset({ wedding, defaultLang = "kk" }: { wedding: Weddi
                 </div>
               )}
             </div>
-          )}
+            )}
+          </LiveCountdown>
           {inv.calendar && (
             <div className="mt-8 text-center">
               <Chunky href={inv.calendar} external bg={SUN}>☀ {t.addToCalendar}</Chunky>
@@ -229,9 +217,6 @@ export default function Sunset({ wedding, defaultLang = "kk" }: { wedding: Weddi
             </div>
           )}
           {inv.venueAddress && <p {...rv("fade")} className="mt-7 text-center text-[16px] font-semibold">{inv.venueAddress}</p>}
-          <div {...rv("rise")} className="mx-auto mt-5 max-w-[420px] overflow-hidden rounded-[28px]" style={{ border: `2px solid ${BROWN}`, boxShadow: `5px 5px 0 ${TERRA}` }}>
-            <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={26} accentColor={TERRA} />
-          </div>
           {inv.location.mapsUrl && (
             <div className="mt-8 text-center">
               <Chunky href={inv.location.mapsUrl} external>{t.route} →</Chunky>
@@ -439,19 +424,13 @@ export default function Sunset({ wedding, defaultLang = "kk" }: { wedding: Weddi
           <p style={{ fontFamily: SCRIPT, fontSize: 24, color: MUSTARD }}>{t.withLove}</p>
           <p className="mt-2" style={{ fontFamily: DISPLAY, fontSize: 42, lineHeight: 1.05 }}>{t.footer}</p>
           <p className="mt-3 text-[14px] font-semibold" style={{ color: PINK }}>{inv.coupleLine}</p>
-          <nav aria-label={t.menu} className="mt-9">
-            <p className="text-[12px] font-extrabold uppercase tracking-[0.24em]" style={{ color: MUSTARD }}>{t.menu}</p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {inv.sections.map((s, i) => (
-                <button key={s.id} type="button" onClick={() => goTo(s.id)} className="rounded-full px-4 py-2.5 text-[13px] font-bold" style={{ background: STRIPES[i % 4], color: i % 4 > 1 ? BROWN : CREAM, border: `2px solid ${CREAM}` }}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={() => goTo(S.hero)} className="mt-6 text-[12px] font-extrabold uppercase tracking-[0.2em]" style={{ color: MUSTARD }}>
-              ↑ {t.toTop}
-            </button>
-          </nav>
+          <div className="mx-auto mt-10 max-w-[340px] rounded-[28px] px-5 pt-2 pb-7" style={{ background: CREAM, color: BROWN, border: `2px solid ${MUSTARD}`, boxShadow: `6px 6px 0 ${TERRA}` }}>
+            <FooterNote
+              t={t}
+              className="mt-5"
+              theme={{ color: BROWN, muted: MUTED, accent: TERRA, line: PINK, font: SANS, display: SCRIPT, displayStyle: { color: TERRA, fontSize: 26 }, button: { background: SUN, color: BROWN, border: `2px solid ${BROWN}`, boxShadow: `3px 3px 0 ${BROWN}` } }}
+            />
+          </div>
         </div>
       </footer>
 

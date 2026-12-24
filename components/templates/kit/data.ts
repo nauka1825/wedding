@@ -85,6 +85,8 @@ const TEXTS = {
     more: "Қосымша ақпарат",
     save: "Күнді белгілеңіз",
     and: "және",
+    wishHappy: "Бақыт тілейміз!",
+    contactUs: "Бізбен байланыс",
   },
   mn: {
     eyebrow: { toi: "Хурим", uzatu: "Хурим" },
@@ -127,6 +129,8 @@ const TEXTS = {
     more: "Нэмэлт мэдээлэл",
     save: "Өдрөө тэмдэглээрэй",
     and: "ба",
+    wishHappy: "Аз жаргал хүсье!",
+    contactUs: "Бидэнтэй холбогдох",
   },
 };
 
@@ -203,7 +207,10 @@ export function buildInvite(
 
   const venueName = pickLang(wedding.venue_name, L) || null;
   const venueAddress = pickLang(wedding.venue_address, L) || null;
-  const location: VenueLocation = resolveVenueLocation(wedding.latitude, wedding.longitude, venueAddress);
+  // No map is shown any more. Older invitations that saved a Google Maps link
+  // (or coordinates) in `latitude` still get the "route" button; there is no
+  // fallback search by address text.
+  const location: VenueLocation = resolveVenueLocation(wedding.latitude, wedding.longitude, null);
   const organizer = pickLang(wedding.organizer, L) || null;
 
   const generated =
@@ -242,7 +249,7 @@ export function buildInvite(
   const has = {
     date: !!date,
     program: program.length > 0,
-    venue: !!(venueName || venueAddress || location.embedUrl || location.mapsUrl),
+    venue: !!(venueName || venueAddress || location.mapsUrl),
     gallery: gallery.length > 0,
     couple: couple.length > 0 || !!poem,
     info: info.length > 0 || !!telHref(wedding.phone),

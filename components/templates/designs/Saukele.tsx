@@ -9,12 +9,14 @@
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
-import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import FloatingMusic from "../FloatingMusic";
 import Lightbox from "../Lightbox";
 import { rv, RevealWords } from "../motion";
 import { buildInvite, goTo, pad2, SECTION_IDS as S } from "../kit/data";
-import { useCountdown, useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
+import { LiveCountdown, StaticCss } from "../kit/static";
+import { HeroPhoto, softBottom } from "../kit/hero";
+import { FooterNote } from "../kit/footer";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
 import { PaymentLock, useScrolledPast } from "../kit/nav";
 
@@ -44,11 +46,11 @@ function Diamond({ size = 8 }: { size?: number }) {
   return <span aria-hidden className="inline-block rotate-45" style={{ width: size, height: size, background: GOLD }} />;
 }
 
-function Head({ kicker, title }: { kicker: string; title: string }) {
+function Head({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="mb-10 text-center">
       <p {...rv("fade")} className="flex items-center justify-center gap-3" style={{ ...caps, color: GOLD }}>
-        <Diamond size={6} /> {kicker} <Diamond size={6} />
+        <Diamond size={6} /> {kicker} {kicker && <Diamond size={6} />}
       </p>
       <RevealWords as="h2" text={title} style={{ ...goldText, fontFamily: SERIF, fontWeight: 700, fontSize: 38, lineHeight: 1.12, marginTop: 12 }} />
     </div>
@@ -90,12 +92,12 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([GOLD, GOLD_LIGHT, CREAM, "#B33A50"], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const cd = useCountdown(inv.date?.date);
   const grain = useTexture(() => grainUrl(0.09, "#000000"), []);
   const scrolled = useScrolledPast();
   const [menu, setMenu] = useState(false);
   const ornament = <CanvasDivider kind="ornament" colors={[GOLD, GOLD_LIGHT]} height={84} />;
   const headline = inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine;
+  const heroName = inv.kind === "uzatu" ? inv.names[0] : inv.coupleLine;
   const jump = (id: string) => {
     setMenu(false);
     goTo(id);
@@ -106,7 +108,7 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
       className="relative min-h-screen overflow-x-hidden"
       style={{ background: `radial-gradient(ellipse at 50% 0%, ${WINE} 0%, #44101D 45%, ${DEEP} 100%)`, color: CREAM, fontFamily: SANS }}
     >
-      <style dangerouslySetInnerHTML={{ __html: FONTS }} />
+      <StaticCss css={FONTS} />
       {grain && <div aria-hidden className="pointer-events-none fixed inset-0 z-0 mix-blend-overlay" style={{ backgroundImage: `url(${grain})` }} />}
       {inv.locked && <PaymentLock text={t.locked} font={SERIF} />}
       <FloatingMusic src={inv.song} color={DEEP} background={GOLD} />
@@ -124,8 +126,8 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
       {menu && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-8" style={{ background: "rgba(20,3,8,0.92)", backdropFilter: "blur(6px)" }} onClick={() => setMenu(false)}>
           <nav aria-label={t.menu} className="w-full max-w-[340px] text-center hero-in" onClick={(e) => e.stopPropagation()}>
-            <p style={{ ...caps, color: GOLD }}>{t.menu}</p>
-            <div className="mt-6 space-y-1">
+            <div className="mx-auto w-fit"><Diamond /></div>
+            <div className="mt-5 space-y-1">
               {inv.sections.map((s) => (
                 <button key={s.id} type="button" onClick={() => jump(s.id)} className="block w-full py-2.5" style={{ fontFamily: SERIF, fontSize: 24, color: CREAM }}>
                   {s.label}
@@ -139,43 +141,29 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
 
       <div className="relative z-[1]">
         {/* ─── HERO ─── */}
-        <header id={S.hero} className="relative flex min-h-[100svh] flex-col items-center overflow-hidden px-6 pt-10 pb-8 text-center">
-          <CanvasFx kind="dust" colors={[GOLD, GOLD_LIGHT, "#FFF3D6"]} density={1.1} />
-          <p className="relative hero-in" style={{ ...caps, color: GOLD }}>{t.eyebrow}</p>
-          <div className="relative mt-7 w-[68%] max-w-[270px] hero-in" style={{ ["--d" as string]: "150ms" }}>
-            <div className="p-[3px]" style={{ clipPath: SAUKELE, background: `linear-gradient(180deg, ${GOLD_LIGHT}, ${GOLD} 60%, #8C6420)` }}>
-              <div className="p-[6px]" style={{ clipPath: SAUKELE, background: DEEP }}>
-                <div className="overflow-hidden" style={{ clipPath: SAUKELE }}>
-                  {inv.mainPhoto ? <img src={inv.mainPhoto} alt="" className="block aspect-[3/4.4] w-full object-cover hero-kenburns" /> : <div className="aspect-[3/4.4]" style={{ background: WINE }} />}
-                </div>
+        <header id={S.hero} className="relative overflow-hidden pb-10 text-center">
+          <CanvasFx kind="dust" colors={[GOLD, GOLD_LIGHT, "#FFF3D6"]} density={1.1} style={softBottom} />
+          <HeroPhoto src={inv.mainPhoto} fallback={WINE} fade fadeHeight={40} />
+          <div className="relative -mt-8 px-6">
+            <span aria-hidden className="relative mx-auto block h-5 w-5 rotate-45 deco-breathe" style={{ background: GOLD, boxShadow: "0 0 20px rgba(241,213,143,0.8)" }} />
+            <h1 className="relative mt-6 hero-in" style={{ ...goldText, fontFamily: SERIF, fontWeight: 700, fontSize: "clamp(42px, 13vw, 60px)", lineHeight: 1.02, ["--d" as string]: "250ms" }}>
+              {heroName}
+            </h1>
+            {inv.date && (
+              <div className="relative mt-6 flex items-center justify-center gap-4 hero-in" style={{ ["--d" as string]: "450ms" }}>
+                <span className="h-px w-10" style={{ background: GOLD }} />
+                <span style={{ ...caps, fontSize: 12, color: GOLD_LIGHT }}>{inv.dots}</span>
+                <span className="h-px w-10" style={{ background: GOLD }} />
               </div>
-            </div>
-            <span aria-hidden className="absolute left-1/2 -top-4 h-6 w-6 -translate-x-1/2 rotate-45 deco-breathe" style={{ background: GOLD, boxShadow: "0 0 20px rgba(241,213,143,0.8)" }} />
+            )}
           </div>
-          <h1 className="relative mt-8 hero-in" style={{ ...goldText, fontFamily: SERIF, fontWeight: 700, fontSize: "clamp(40px, 12vw, 56px)", lineHeight: 1.02, ["--d" as string]: "350ms" }}>
-            {headline}
-          </h1>
-          <p className="relative mt-2 hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 24, color: CREAM, ["--d" as string]: "480ms" }}>
-            ұзату тойына шақырамыз
-          </p>
-          {inv.date && (
-            <div className="relative mt-6 flex items-center gap-4 hero-in" style={{ ["--d" as string]: "620ms" }}>
-              <span className="h-px w-10" style={{ background: GOLD }} />
-              <span style={{ ...caps, fontSize: 12, color: GOLD_LIGHT }}>{inv.dots}</span>
-              <span className="h-px w-10" style={{ background: GOLD }} />
-            </div>
-          )}
-          <button type="button" onClick={() => goTo(S.invite)} className="relative mt-auto flex flex-col items-center gap-2 pt-8" style={{ ...caps, fontSize: 10, color: MUTED }}>
-            {t.scroll}
-            <span className="scroll-cue"><Diamond /></span>
-          </button>
         </header>
 
         {ornament}
 
         {/* ─── INVITATION ─── */}
         <section id={S.invite} className="relative px-6 py-14 scroll-mt-4">
-          <Head kicker={t.invite} title="Құрметті қонақтар!" />
+          <Head title="Құрметті қонақтар!" />
           <Frame className="mx-auto max-w-[400px]">
             <div {...rv("blur")} className="px-6 py-9 text-center" style={{ background: "rgba(42,7,16,0.45)" }}>
               {inv.invitation.split("\n").map((line, i) => (
@@ -217,8 +205,9 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
                 <span style={{ ...caps, fontSize: 10, color: MUTED }}>{inv.date.time ?? "—"}</span>
               </div>
             </div>
-            {cd && cd.state !== "past" && (
-              <div {...rv("rise", 100)} className="mt-10 text-center">
+            <LiveCountdown date={inv.date?.date}>
+              {(cd) => cd && cd.state !== "past" && (
+              <div {...rv("rise", 100)} className="mt-10 text-center tabular-nums">
                 <p style={{ ...caps, fontSize: 10, color: MUTED }}>{cd.state === "today" ? t.today : t.countdown}</p>
                 {cd.state === "before" && (
                   <div className="mx-auto mt-5 flex max-w-[340px] justify-between">
@@ -233,7 +222,8 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
                   </div>
                 )}
               </div>
-            )}
+              )}
+            </LiveCountdown>
             {inv.calendar && (
               <div className="mt-10 text-center">
                 <GoldButton href={inv.calendar} external>◆ {t.addToCalendar}</GoldButton>
@@ -270,11 +260,6 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
               </Frame>
             )}
             {inv.venueAddress && <p {...rv("fade")} className="mt-7 text-center text-[16px]" style={{ color: MUTED }}>{inv.venueAddress}</p>}
-            <div {...rv("rise")} className="mx-auto mt-5 max-w-[400px] p-1.5" style={{ border: `1px solid ${GOLD}` }}>
-              <div className="[filter:sepia(0.35)_saturate(0.9)]">
-                <GoogleMapEmbed location={wedding.latitude} address={inv.venueAddress} height={210} radius={0} accentColor={WINE} />
-              </div>
-            </div>
             {inv.location.mapsUrl && (
               <div className="mt-8 text-center">
                 <GoldButton href={inv.location.mapsUrl} external>{t.route} →</GoldButton>
@@ -447,24 +432,11 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
           <p className="mt-3" style={{ ...goldText, fontFamily: SERIF, fontWeight: 700, fontSize: 34, lineHeight: 1.15 }}>{inv.organizer ?? t.footer}</p>
           <p className="mt-2 italic" style={{ fontFamily: SERIF, fontSize: 19, color: MUTED }}>{t.footer}</p>
           <Frame className="mx-auto mt-10 max-w-[340px]">
-            <nav aria-label={t.menu} className="px-4 py-5">
-              <p style={{ ...caps, fontSize: 10, color: GOLD }}>{t.menu}</p>
-              <div className="mt-4 grid grid-cols-2 gap-px" style={{ background: LINE }}>
-                {inv.sections.map((s) => (
-                  <button key={s.id} type="button" onClick={() => goTo(s.id)} className="px-2 py-3 text-[14px]" style={{ background: DEEP, color: CREAM }}>
-                    {s.label}
-                  </button>
-                ))}
-                {inv.sections.length % 2 === 1 && (
-                  <button type="button" onClick={() => goTo(S.hero)} className="px-2 py-3 text-[14px]" style={{ background: DEEP, color: GOLD }}>
-                    ↑ {t.toTop}
-                  </button>
-                )}
-              </div>
-              {inv.sections.length % 2 === 0 && (
-                <button type="button" onClick={() => goTo(S.hero)} className="mt-4" style={{ ...caps, fontSize: 10, color: GOLD }}>↑ {t.toTop}</button>
-              )}
-            </nav>
+            <FooterNote
+              t={t}
+              className="px-4 pt-4 pb-7"
+              theme={{ color: CREAM, muted: MUTED, accent: GOLD, line: LINE, font: SANS, display: SERIF, displayStyle: { ...goldText, fontWeight: 700, fontSize: 28 }, button: { background: `linear-gradient(135deg, ${GOLD_LIGHT}, ${GOLD})`, color: DEEP, borderRadius: 2 } }}
+            />
           </Frame>
         </footer>
       </div>

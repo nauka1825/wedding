@@ -6,7 +6,7 @@ import { RevealObserver } from "@/components/templates/motion";
 import Aurora from "@/components/templates/designs/Aurora";
 import Noir from "@/components/templates/designs/Noir";
 import Polaroid from "@/components/templates/designs/Polaroid";
-import Bold from "@/components/templates/designs/Bold";
+import Rosa from "@/components/templates/designs/Rosa";
 import Riviera from "@/components/templates/designs/Riviera";
 import Celestial from "@/components/templates/designs/Celestial";
 import Sunset from "@/components/templates/designs/Sunset";
@@ -36,7 +36,7 @@ function renderTemplate(wedding: Wedding, lang: Lang) {
     case "bohemian":
       return <Polaroid key={lang} {...props} />;
     case "sage":
-      return <Bold key={lang} {...props} />;
+      return <Rosa key={lang} {...props} />;
     case "blush":
       return <Riviera key={lang} {...props} />;
     case "midnight":
