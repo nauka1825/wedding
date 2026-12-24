@@ -1,8 +1,8 @@
 "use client";
 
 /* Шақыру жасау формасы: үйлену тойы (/toi) және қыз ұзату (/uzatu).
-   Saves one row into `weddings`. The ұзату form is Kazakh-only and always
-   uses the Azure design (Template4), so it stores plain Kazakh text. Bilingual text is stored as
+   Saves one row into `weddings`. The ұзату form is Kazakh-only and has its
+   own 3 designs, so it stores plain Kazakh text. Bilingual text is stored as
    "kk:<қазақша>\nmn:<монголша>" in a single column (see pickLang), the
    programme as jsonb in `program`, the song key in `extra5`. */
 
@@ -56,9 +56,12 @@ const SANS = "'Montserrat', system-ui, sans-serif";
 const INPUT =
   "w-full rounded-xl border bg-white px-3.5 py-3 text-[15px] text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10";
 
-/* Templates offered here. Azure (Template4) is the Kazakh-only ұзату
-   design with its own form (/uzatu). */
-const TEMPLATES = TEMPLATE_LIST.filter((t) => t.id !== "azure");
+/* Designs offered by each form: 7 for үйлену той (/toi), 3 Kazakh-only
+   designs for қыз ұзату (/uzatu). */
+const TEMPLATES_BY_KIND = {
+  toi: TEMPLATE_LIST.filter((t) => t.kind === "toi"),
+  uzatu: TEMPLATE_LIST.filter((t) => t.kind === "uzatu"),
+};
 
 const DRAFT_KEY = "toi-form-draft-v1";
 
@@ -602,16 +605,17 @@ export default function WeddingForm({
   kind = "toi",
   onSuccess,
 }: {
-  /** "toi" — үйлену тойы, bilingual, any design. "uzatu" — қыз ұзату, Kazakh only, Azure design. */
+  /** "toi" — үйлену тойы, bilingual, any design. "uzatu" — қыз ұзату, Kazakh only, 3 designs. */
   kind?: "toi" | "uzatu";
   onSuccess?: () => void;
 }) {
   const uzatu = kind === "uzatu";
   const draftKey = uzatu ? "uzatu-form-draft-v1" : DRAFT_KEY;
+  const TEMPLATES = TEMPLATES_BY_KIND[kind];
   const defaultTemplate: Template = uzatu ? "azure" : "romantic";
   /** Sections shown for this form, in order (numbers follow this list). */
   const order: SectionId[] = uzatu
-    ? ["names", "date", "venue", "program", "photos", "extras", "song"]
+    ? ["design", "names", "date", "venue", "program", "photos", "extras", "song"]
     : ["design", "names", "date", "venue", "program", "texts", "photos", "extras", "song"];
   const num = (id: SectionId) => order.indexOf(id) + 1;
   const [template, setTemplate] = useState<Template>(defaultTemplate);
@@ -661,12 +665,12 @@ export default function WeddingForm({
         const d = JSON.parse(raw);
         if (d?.f) setF({ ...EMPTY_FORM, ...d.f });
         if (Array.isArray(d?.program)) setProgram(d.program);
-        if (!uzatu && TEMPLATES.some((t) => t.id === d?.template)) setTemplate(d.template);
+        if (TEMPLATES.some((t) => t.id === d?.template)) setTemplate(d.template);
         if (d?.f?.maleName || d?.f?.femaleName) setDraftRestored(true);
       }
     } catch {}
     const wanted = new URLSearchParams(window.location.search).get("template");
-    const match = uzatu ? undefined : TEMPLATES.find((t) => t.id === wanted);
+    const match = TEMPLATES.find((t) => t.id === wanted);
     if (match) {
       setTemplate(match.id);
       requestAnimationFrame(() =>
@@ -968,7 +972,7 @@ export default function WeddingForm({
             {uzatu ? (
               <>
                 <li>• Тек қыздың аты міндетті, қалғанын қалауыңызша толтырыңыз.</li>
-                <li>• Шақыру қазақ тілінде, «Azure» дизайнымен шығады.</li>
+                <li>• Шақыру қазақ тілінде шығады. 3 дизайнның бірін таңдаңыз.</li>
               </>
             ) : (
               <>
@@ -991,8 +995,7 @@ export default function WeddingForm({
           </div>
         )}
 
-        {/* Design (toi only) */}
-        {!uzatu && (
+        {/* Design */}
         <Section id="section-design" n={num("design")} title="Дизайн" hint="Кейін де өзгертуге болады" status={status.design} open={open.design} onToggle={() => toggle("design")}>
           <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 snap-x" style={{ scrollbarWidth: "none", scrollPaddingInline: 16 }}>
             {TEMPLATES.map((t) => {
@@ -1025,7 +1028,6 @@ export default function WeddingForm({
             })}
           </div>
         </Section>
-        )}
 
         {/* Names */}
         {uzatu ? (

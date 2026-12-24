@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { supabase, type Wedding } from "@/lib/supabase";
 import WeddingLanguageGate from "@/components/WeddingLanguageGate";
+import { isUzatuTemplate } from "@/lib/sample-wedding";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
@@ -83,7 +84,7 @@ export async function generateMetadata({
 
   const male = (wedding.male_name || "").trim();
   const female = (wedding.female_name || "").trim();
-  const isUzatu = wedding.template === "azure" || !male;
+  const isUzatu = isUzatuTemplate(wedding.template) || !male;
 
   const title = isUzatu
     ? `${female}${kazGenitive(female)} қыз ұзату тойына шақыру`

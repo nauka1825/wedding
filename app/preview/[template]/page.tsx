@@ -47,8 +47,8 @@ export default function TemplatePreviewPage({
         >
           ← {info.number}. {info.name}
         </Link>
-        {/* The ұзату design (azure) is Kazakh-only, so it gets no language switch. */}
-        {info.id !== "azure" && (["kk", "mn"] as const).map((l) => (
+        {/* ұзату designs are Kazakh only, so they get no language switch. */}
+        {info.kind !== "uzatu" && (["kk", "mn"] as const).map((l) => (
           <Link
             key={l}
             href={`/preview/${info.id}?lang=${l}`}
@@ -61,7 +61,7 @@ export default function TemplatePreviewPage({
           </Link>
         ))}
         <Link
-          href={info.id === "azure" ? "/uzatu" : `/toi?template=${info.id}`}
+          href={info.kind === "uzatu" ? `/uzatu?template=${info.id}` : `/toi?template=${info.id}`}
           className="ml-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-sky-500 hover:bg-sky-400"
         >
           Таңдау

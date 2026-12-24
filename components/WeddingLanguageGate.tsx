@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import type { Wedding } from "@/lib/supabase";
 import TemplateRenderer from "@/components/TemplateRenderer";
 import { formatWeddingDateDots } from "@/lib/wedding-utils";
-import Template4 from "@/components/templates/Template4";
+import { isUzatuTemplate } from "@/lib/sample-wedding";
 
 type Lang = "kk" | "mn";
 
@@ -327,11 +327,11 @@ function LanguagePicker({
 export default function WeddingLanguageGate({ wedding }: { wedding: Wedding }) {
   const [lang, setLang] = useState<Lang | null>(null);
 
-  // Template4 (azure) doesn't use the language picker — open it directly.
-  if (wedding.template === "azure") {
+  // ұзату designs are Kazakh only — no language picker, open them directly.
+  if (isUzatuTemplate(wedding.template)) {
     return (
       <div className="relative">
-        <Template4 wedding={wedding} />
+        <TemplateRenderer wedding={wedding} lang="kk" />
       </div>
     );
   }

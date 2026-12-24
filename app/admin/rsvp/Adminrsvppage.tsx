@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { isUzatuTemplate } from "@/lib/sample-wedding";
 import {
   MONTHS,
   formatWeddingDateLong,
@@ -78,7 +79,7 @@ function coupleName(w: Wedding): string {
 }
 
 function isUzatu(w: Wedding): boolean {
-  return w.template === "azure" || !(w.male_name || "").trim();
+  return isUzatuTemplate(w.template) || !(w.male_name || "").trim();
 }
 
 function weddingWhen(raw: string | null): string {

@@ -10,8 +10,11 @@ export function isPreviewWeddingId(id: string | null | undefined): boolean {
   return !id || id === PREVIEW_WEDDING_ID;
 }
 
+export type TemplateKind = "toi" | "uzatu";
+
 export const TEMPLATE_LIST: {
   id: Template;
+  kind: TemplateKind;
   number: number;
   name: string;
   desc: string;
@@ -19,64 +22,96 @@ export const TEMPLATE_LIST: {
 }[] = [
   {
     id: "romantic",
+    kind: "toi",
     number: 1,
-    name: "Romantic",
-    desc: "Заманауи · Қызғылт · Нәзік",
-    swatch: "linear-gradient(135deg,#FBF6F4 0%,#E9C6CB 45%,#5E2A3E 100%)",
+    name: "Aurora",
+    desc: "Шыны · Ақшыл-қызғылт · Арманшыл",
+    swatch: "linear-gradient(135deg,#FFF6F3 0%,#F4C9D6 40%,#CBB8EE 75%,#3B2340 100%)",
   },
   {
     id: "luxury",
+    kind: "toi",
     number: 2,
-    name: "Luxury",
-    desc: "Жасыл · Алтын · Салтанатты",
-    swatch: "linear-gradient(135deg,#0b2b22 0%,#c9a15a 55%,#0b2b22 100%)",
+    name: "Noir",
+    desc: "Қара · Шампань алтын · Салтанат",
+    swatch: "linear-gradient(135deg,#0B0B0C 0%,#2A2620 50%,#D9C3A0 100%)",
   },
   {
     id: "bohemian",
+    kind: "toi",
     number: 3,
-    name: "Bohemian",
-    desc: "Тас · Жасыл · Табиғи",
-    swatch: "linear-gradient(135deg,#f3f0e6 0%,#4A7C59 55%,#2D5A3D 100%)",
-  },
-  {
-    id: "azure",
-    number: 4,
-    name: "Azure",
-    desc: "Ақ · Бордо · Ұзату тойы",
-    swatch: "linear-gradient(135deg,#fff5f7 0%,#c44f6f 55%,#55192b 100%)",
+    name: "Polaroid",
+    desc: "Альбом · Қолжазба · Жылы",
+    swatch: "linear-gradient(135deg,#F6EFE3 0%,#E9C46A 45%,#E39B7B 75%,#2B2622 100%)",
   },
   {
     id: "sage",
-    number: 5,
-    name: "Sage",
-    desc: "Заманауи · Минимал · Шалфей",
-    swatch: "linear-gradient(135deg,#F4F2EC 0%,#A3B18A 55%,#2E3A29 100%)",
+    kind: "toi",
+    number: 4,
+    name: "Bold",
+    desc: "Үлкен әріп · Тор · Лайм",
+    swatch: "linear-gradient(135deg,#F1F0EA 0%,#D4F36B 45%,#1F3D2B 100%)",
   },
   {
     id: "blush",
-    number: 6,
-    name: "Blush",
-    desc: "Ақ · Көк · Нәзік",
-    swatch: "linear-gradient(135deg,#ffffff 0%,#dfe7ee 50%,#00416A 100%)",
+    kind: "toi",
+    number: 5,
+    name: "Riviera",
+    desc: "Кобальт · Плитка · Лимон",
+    swatch: "linear-gradient(135deg,#FFFFFF 0%,#DCE8F7 35%,#1F4FA3 70%,#F2C94C 100%)",
   },
   {
     id: "midnight",
-    number: 7,
-    name: "Midnight",
-    desc: "Түнгі · Көк · Жұлдызды",
-    swatch: "linear-gradient(135deg,#0A0E1A 0%,#1A2E50 55%,#9DB8DA 100%)",
+    kind: "toi",
+    number: 6,
+    name: "Celestial",
+    desc: "Түнгі аспан · Жұлдыздар · Ай",
+    swatch: "linear-gradient(135deg,#070B1E 0%,#1B1446 50%,#B9B4F0 85%,#F2D8A7 100%)",
   },
   {
     id: "terracotta",
+    kind: "toi",
+    number: 7,
+    name: "Sunset",
+    desc: "Ретро · Күн · Терракота",
+    swatch: "linear-gradient(135deg,#FFF3E2 0%,#F2B134 35%,#F28C38 60%,#C8553D 100%)",
+  },
+  {
+    id: "azure",
+    kind: "uzatu",
     number: 8,
-    name: "Terracotta",
-    desc: "Терракота · Құм · Жылы",
-    swatch: "linear-gradient(135deg,#FBF1E9 0%,#E8926A 55%,#C4622D 100%)",
+    name: "Аспан",
+    desc: "Ұзату · Көгілдір · Бұлттар",
+    swatch: "linear-gradient(135deg,#FFFFFF 0%,#DDEEFA 40%,#7FB3E0 75%,#1F4E79 100%)",
+  },
+  {
+    id: "saukele",
+    kind: "uzatu",
+    number: 9,
+    name: "Сәукеле",
+    desc: "Ұзату · Бордо · Алтын ою",
+    swatch: "linear-gradient(135deg,#F7EBD3 0%,#D4A64A 40%,#5C1526 75%,#2A0710 100%)",
+  },
+  {
+    id: "aqqu",
+    kind: "uzatu",
+    number: 10,
+    name: "Аққу",
+    desc: "Ұзату · Інжу · Ақ қауырсын",
+    swatch: "linear-gradient(135deg,#FFFFFF 0%,#F3EFE8 40%,#C9CFD6 75%,#23272B 100%)",
   },
 ];
 
+export const TOI_TEMPLATES = TEMPLATE_LIST.filter((t) => t.kind === "toi");
+export const UZATU_TEMPLATES = TEMPLATE_LIST.filter((t) => t.kind === "uzatu");
+
 export function isTemplateId(v: string): v is Template {
   return TEMPLATE_LIST.some((t) => t.id === v);
+}
+
+/** True for the қыз ұзату designs (Kazakh only, the bride is the hero). */
+export function isUzatuTemplate(v: string | null | undefined): boolean {
+  return TEMPLATE_LIST.some((t) => t.id === v && t.kind === "uzatu");
 }
 
 /** Typical evening programme, also offered as a one-tap starter in the form. */
@@ -98,13 +133,25 @@ export const SAMPLE_PROGRAM_UZATU = [
 /** Realistic demo data — every field filled, bilingual where the form
  *  stores bilingual values, so each template can be checked end to end. */
 export function sampleWedding(template: Template): Wedding {
-  // Azure is the ұзату тойы design: Kazakh-only, the bride is the hero.
-  if (template === "azure") {
+  // ұзату designs: Kazakh only, the bride is the hero. Mirrors what the
+  // /uzatu form saves (plain Kazakh text, no invitation text, poem or links).
+  if (isUzatuTemplate(template)) {
     return {
       ...sampleWedding("romantic"),
       template,
       male_name: "",
+      venue_name: "Sky Palace мейрамханасы",
+      venue_address: "Баян-Өлгий, Өлгий қаласы, 5-баг",
+      organizer: "Серікбол – Гүлназ",
+      description1: null,
+      description2: null,
+      link1: null,
+      link2: null,
       photo3_url: "/images/women_link.jpg",
+      photo4_url: null,
+      extra1: "Дресс-код: ұлттық нақыштағы киім құптарлық",
+      extra2: "Тойға кешікпей келулеріңізді сұраймыз",
+      extra3: "Көлік тұрағы мейрамхана алдында",
       program: SAMPLE_PROGRAM_UZATU,
     };
   }
