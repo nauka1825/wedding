@@ -364,12 +364,6 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
               )
             }
           </LiveCountdown>
-          {inv.calendar && (
-            <a {...rv("rise")} href={inv.calendar} target="_blank" rel="noopener noreferrer" className="mx-auto mt-8 flex w-fit items-center gap-2 rounded-full px-6 py-3 text-[14px] font-semibold" style={{ background: WINE, color: CREAM }}>
-              <MiniRose size={16} tone="rose" />
-              {t.addToCalendar}
-            </a>
-          )}
         </section>
       )}
 

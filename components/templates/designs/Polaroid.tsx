@@ -197,13 +197,6 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
             </div>
             )}
           </LiveCountdown>
-          {inv.calendar && (
-            <div className="mt-10 text-center">
-              <a href={inv.calendar} target="_blank" rel="noopener noreferrer" className="inline-block px-5 py-2.5" style={{ fontFamily: HAND, fontSize: 24, fontWeight: 700, color: RED, border: `2px solid ${RED}`, borderRadius: "255px 15px 225px 15px/15px 225px 15px 255px" }}>
-                + {t.addToCalendar}
-              </a>
-            </div>
-          )}
         </section>
       )}
 

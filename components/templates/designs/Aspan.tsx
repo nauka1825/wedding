@@ -170,11 +170,6 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
             </div>
             )}
           </LiveCountdown>
-          {inv.calendar && (
-            <div className="mt-8 text-center">
-              <Pill href={inv.calendar} external filled={false}>＋ {t.addToCalendar}</Pill>
-            </div>
-          )}
         </Sec>
       )}
 

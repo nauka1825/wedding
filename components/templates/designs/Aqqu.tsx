@@ -178,11 +178,6 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
             </div>
             )}
           </LiveCountdown>
-          {inv.calendar && (
-            <div className="mt-8">
-              <LineLink href={inv.calendar} external>{t.addToCalendar}</LineLink>
-            </div>
-          )}
         </Sec>
       )}
 

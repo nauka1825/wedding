@@ -237,11 +237,6 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
             </div>
             )}
           </LiveCountdown>
-          {inv.calendar && (
-            <div className="mt-10 text-center">
-              <GoldLink href={inv.calendar} external>{t.addToCalendar}</GoldLink>
-            </div>
-          )}
         </Sec>
       )}
 

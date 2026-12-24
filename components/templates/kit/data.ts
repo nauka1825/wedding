@@ -21,7 +21,6 @@ import {
   telHref,
   type Lang,
   type SONGS,
-  type WeddingDateParts,
   type VenueLocation,
 } from "@/lib/wedding-utils";
 
@@ -69,7 +68,6 @@ const TEXTS = {
     today: "Той бүгін! Асыға күтеміз!",
     startsAt: "Басталуы",
     weekday: "Апта күні",
-    addToCalendar: "Күнтізбеге қосу",
     route: "Жол сілтеу",
     call: "Қоңырау шалу",
     contact: "Байланыс",
@@ -113,7 +111,6 @@ const TEXTS = {
     today: "Хурим өнөөдөр! Хүлээж байна!",
     startsAt: "Эхлэх цаг",
     weekday: "Гараг",
-    addToCalendar: "Календарьт нэмэх",
     route: "Чиглэл авах",
     call: "Залгах",
     contact: "Холбоо барих",
@@ -156,20 +153,6 @@ function handleOf(href: string | null): string {
   if (!href) return "";
   const h = href.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() || "";
   return h && !/instagram\.com$/i.test(h) ? `@${h}` : "Instagram";
-}
-
-/** Google Calendar "add event" link (5 hours long). */
-function calendarHref(date: WeddingDateParts | null, title: string, location: string | null) {
-  if (!date) return null;
-  const [h, m] = (date.time ?? "18:00").split(":").map(Number);
-  const start = new Date(Date.UTC(date.year, date.month, date.day, h, m));
-  const end = new Date(start.getTime() + 5 * 3600 * 1000);
-  const fmt = (x: Date) => x.toISOString().replace(/[-:]/g, "").slice(0, 15);
-  return (
-    "https://calendar.google.com/calendar/render?action=TEMPLATE" +
-    `&text=${encodeURIComponent(title)}&dates=${fmt(start)}/${fmt(end)}` +
-    (location ? `&location=${encodeURIComponent(location)}` : "")
-  );
 }
 
 /** Splits "Дресс-код: ақ түс" into a title and text; otherwise uses `fallback`. */
@@ -306,7 +289,6 @@ export function buildInvite(
     venuePhoto: wedding.photo5_url || null,
     /** ұзату: the extra photo under the headline (photo3). */
     extraPhoto: kind === "uzatu" ? wedding.photo3_url || null : null,
-    calendar: calendarHref(date, `${coupleLine} — ${t.eyebrow}`, venueText),
     song: resolveSongSrc(wedding.extra5, song),
     locked: String(wedding.payment) === "2",
     has,

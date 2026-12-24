@@ -175,11 +175,6 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
             </div>
             )}
           </LiveCountdown>
-          {inv.calendar && (
-            <div className="mt-8 text-center">
-              <Btn href={inv.calendar} external lemon>＋ {t.addToCalendar}</Btn>
-            </div>
-          )}
         </section>
       )}
 

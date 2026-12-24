@@ -240,13 +240,6 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
             </div>
             )}
           </LiveCountdown>
-          {inv.calendar && (
-            <div className="mt-6 text-center">
-              <GlassLink href={inv.calendar} external>
-                ＋ {t.addToCalendar}
-              </GlassLink>
-            </div>
-          )}
         </Section>
       )}
 

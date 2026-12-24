@@ -224,11 +224,6 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
               </div>
               )}
             </LiveCountdown>
-            {inv.calendar && (
-              <div className="mt-10 text-center">
-                <GoldButton href={inv.calendar} external>◆ {t.addToCalendar}</GoldButton>
-              </div>
-            )}
           </section>
         )}
 

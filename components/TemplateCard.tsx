@@ -77,13 +77,13 @@ const TEMPLATE_STYLES = {
   },
   terracotta: {
     bg: "bg-orange-50",
-    border: "border-orange-200",
-    accent: "bg-orange-400",
-    name: "bg-orange-100 text-orange-700",
-    title: "text-orange-900",
-    sub: "text-orange-500",
-    badge: "Terracotta",
-    btn: "border-orange-200 text-orange-700 hover:bg-orange-50",
+    border: "border-rose-200",
+    accent: "bg-rose-400",
+    name: "bg-orange-100 text-rose-800",
+    title: "text-rose-950",
+    sub: "text-rose-400",
+    badge: "Amour",
+    btn: "border-rose-200 text-rose-800 hover:bg-orange-100",
   },
 };
 

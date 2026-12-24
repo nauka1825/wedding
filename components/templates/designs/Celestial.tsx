@@ -208,11 +208,6 @@ export default function Celestial({ wedding, defaultLang = "kk" }: { wedding: We
               </div>
               )}
             </LiveCountdown>
-            {inv.calendar && (
-              <div className="mt-8 text-center">
-                <Outline href={inv.calendar} external>✦ {t.addToCalendar}</Outline>
-              </div>
-            )}
           </Sec>
         )}
 
