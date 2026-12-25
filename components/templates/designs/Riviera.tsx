@@ -130,7 +130,7 @@ function Head({ kicker, title }: { kicker?: string; title: string }) {
           {kicker}
         </p>
       )}
-      <RevealWords as="h2" text={title} style={{ fontFamily: ROMAN, fontSize: fitFont(title, "40px", EM.forum + 0.02), lineHeight: 1.05, color: INK, marginTop: 6, letterSpacing: "0.02em" }} />
+      <RevealWords as="h2" text={title} style={{ fontFamily: ROMAN, fontSize: fitFont(title, "clamp(32px, 9vw, 40px)", EM.forum + 0.02), lineHeight: 1.05, color: INK, marginTop: 6, letterSpacing: "0.02em" }} />
       <div {...rv("zoom")} className="mx-auto mt-4 flex w-20 items-center justify-center gap-2">
         <span className="h-1.5 w-1.5 rotate-45" style={{ background: LEMON }} />
         <svg aria-hidden viewBox="0 0 24 24" width={13} height={13} fill={COBALT}><path d={HEART} /></svg>
@@ -201,7 +201,7 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
             {inv.names[0]}
             {inv.names[1] && (
               <>
-                <span className="block" style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 30, color: LEMON, WebkitTextStroke: `0.6px ${COBALT}` }}>
+                <span className="block" style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 32, color: COBALT }}>
                   &amp;
                 </span>
                 {inv.names[1]}
@@ -222,7 +222,7 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
         <div {...rv("rise")} className="mx-auto max-w-[400px] rounded-[22px] p-2" style={{ ...tileBg, boxShadow: "0 22px 40px -30px rgba(16,34,63,0.5)" }}>
           <div className="rounded-[16px] px-6 py-8 text-center" style={{ background: WHITE }}>
             {inv.invitation.split("\n").map((line, i) => (
-              <p key={i} className={i ? "mt-3" : ""} style={{ fontSize: i ? 15.5 : 17, lineHeight: 1.75, fontWeight: i ? 500 : 800, color: i ? MUTED : INK }}>
+              <p key={i} className={i ? "mt-3" : ""} style={{ fontSize: i ? 15.5 : 17, lineHeight: 1.7, fontWeight: i ? 500 : 700, color: i ? MUTED : INK }}>
                 {line}
               </p>
             ))}
@@ -234,7 +234,7 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
           </div>
         </div>
         {inv.extraPhoto && (
-          <img {...rv("zoom")} src={inv.extraPhoto} alt="" loading="lazy" className="mx-auto mt-10 block aspect-[4/5] w-full max-w-[400px] rounded-[24px] object-cover" style={{ boxShadow: photoShadow }} />
+          <img {...rv("zoom")} src={inv.extraPhoto} alt="" loading="lazy" className="mx-auto mt-10 block aspect-[3/4] w-full max-w-[400px] rounded-[24px] object-cover" style={{ boxShadow: photoShadow }} />
         )}
       </section>
 

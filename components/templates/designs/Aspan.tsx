@@ -2,9 +2,11 @@
 
 /**
  * Аспан — қыз ұзату, soft sky. Pale blue sky with drifting clouds (canvas),
- * cloud-shaped photo frames, breeze-and-birds dividers. Alice with Golos
- * Text, Kazakh only. RSVP as cloud pills, wishes (бата) as speech bubbles,
- * a sky dock on top and a dotted menu in the footer.
+ * photos on white mats with soft rounded corners, breeze-and-birds dividers
+ * (a dashed gust over a soft line that draws itself, birds gliding in).
+ * Alice with Golos Text, Kazakh only. RSVP as cloud pills, wishes (бата) as
+ * speech bubbles, a sky dock on top. Small text uses the deeper SKY_TEXT and
+ * MUTED blues so it stays readable on the pale sky.
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
@@ -17,29 +19,82 @@ import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
-import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
+import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 
 const SKY = "#EAF4FB";
 const SKY_TOP = "#C9E2F5";
 const WHITE = "#FFFFFF";
 const BLUE = "#6FA8DC";
+const SKY_TEXT = "#2B6CB0";
 const DEEP = "#1F4E79";
-const MUTED = "#5D7A93";
+const MUTED = "#486680";
 const BLUSH = "#F4D7DE";
+const ROSE = "#E58FA4";
+const CLOUD_ICON = "M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 8.1 4.5 4.5 0 0 1 17.5 18H7Z";
+const PHONE_ICON = "M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z";
+
+/** Two breeze dividers: a dashed gust over a soft line, with birds. */
+const BREEZES = [
+  {
+    gust: "M-10 38 C 65 14, 130 56, 205 32 C 275 10, 335 48, 405 26",
+    line: "M20 46 C 95 26, 165 60, 245 36 C 310 18, 355 44, 400 32",
+    birds: [
+      { d: "M158 22 Q 165 14 172 22 Q 179 14 186 22", c: "deep", w: 1.8 },
+      { d: "M214 16 Q 219 10 224 16 Q 229 10 234 16", c: "sky", w: 1.6 },
+      { d: "M254 27 Q 258 22 262 27 Q 266 22 270 27", c: "deep", w: 1.4 },
+    ],
+  },
+  {
+    gust: "M-10 34 C 75 54, 145 14, 220 38 C 285 56, 340 18, 405 32",
+    line: "M10 26 C 85 44, 160 12, 235 30 C 300 44, 355 20, 400 28",
+    birds: [
+      { d: "M126 20 Q 132 13 138 20 Q 144 13 150 20", c: "deep", w: 1.7 },
+      { d: "M174 26 Q 178 21 182 26 Q 186 21 190 26", c: "sky", w: 1.5 },
+    ],
+  },
+];
 
 const SERIF = "'Alice', 'Cormorant Garamond', Georgia, serif";
 const SANS = "'Golos Text', system-ui, sans-serif";
-const FONTS = "@import url('https://fonts.googleapis.com/css2?family=Alice&family=Golos+Text:wght@400;500;600;700&display=swap');";
+const FONTS =
+  "@import url('https://fonts.googleapis.com/css2?family=Alice&family=Golos+Text:wght@400;500;600;700&display=swap');" +
+  // breeze divider: the line draws itself, the dashed gust fades in, birds glide in and float
+  ".aspan-draw { stroke-dasharray: 1 1.2; stroke-dashoffset: 0; transition: stroke-dashoffset 1.8s cubic-bezier(0.4, 0, 0.2, 1); }" +
+  "[data-reveal]:not([data-shown]) .aspan-draw { stroke-dashoffset: 1.1; }" +
+  ".aspan-gust { transition: opacity 1.2s ease 300ms; }" +
+  "[data-reveal]:not([data-shown]) .aspan-gust { opacity: 0; }" +
+  ".aspan-bird { transition: opacity 0.8s ease calc(var(--i) * 180ms + 600ms), translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 180ms + 600ms); }" +
+  "[data-reveal]:not([data-shown]) .aspan-bird { opacity: 0; translate: -12px 6px; }" +
+  "@keyframes aspan-glide { 50% { translate: 0 -3px; } }" +
+  ".aspan-bird > path { animation: aspan-glide 3.6s ease-in-out calc(var(--i) * -1.2s) infinite; }" +
+  "@media (prefers-reduced-motion: reduce) { .aspan-draw, .aspan-gust, .aspan-bird { transition: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; translate: none !important; } .aspan-bird > path { animation: none !important; } }";
 
 const BLOB = "62% 38% 56% 44% / 48% 58% 42% 52%";
 const soft: CSSProperties = { background: "rgba(255,255,255,0.82)", boxShadow: "0 24px 50px -28px rgba(31,78,121,0.45)", border: "1px solid rgba(255,255,255,0.9)" };
+
+function Breeze({ k = 0 }: { k?: number }) {
+  const b = BREEZES[k];
+  return (
+    <div {...rv("fade")} data-rv-side="none" aria-hidden className="overflow-hidden py-1">
+      <svg viewBox="0 0 390 64" fill="none" className="block h-auto w-full">
+        <path d={b.gust} className="aspan-gust" stroke={BLUE} strokeWidth={1.5} strokeLinecap="round" strokeDasharray="4 4" opacity={0.7} />
+        <path d={b.line} pathLength={1} className="aspan-draw" stroke={DEEP} strokeWidth={1.2} strokeLinecap="round" opacity={0.35} />
+        {b.birds.map((bird, i) => (
+          <g key={i} className="aspan-bird" style={{ ["--i" as string]: i } as CSSProperties}>
+            <path d={bird.d} stroke={bird.c === "sky" ? BLUE : DEEP} strokeWidth={bird.w} strokeLinecap="round" opacity={i === 2 ? 0.7 : 1} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
 
 function Head({ kicker, title }: { kicker?: string; title: string }) {
   return (
     <div className="mb-9 text-center">
       {kicker && (
-        <p {...rv("fade")} className="text-[12px] font-semibold uppercase tracking-[0.28em]" style={{ color: BLUE }}>
+        <p {...rv("fade")} className="text-[12px] font-semibold uppercase tracking-[0.24em]" style={{ color: SKY_TEXT }}>
           {kicker}
         </p>
       )}
@@ -77,7 +132,6 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([BLUE, SKY_TOP, WHITE, BLUSH], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
-  const breeze = <CanvasDivider kind="breeze" colors={[BLUE, DEEP]} height={64} />;
   const headline = inv.kind === "uzatu" ? inv.brideGenitive : inv.coupleLine;
   const heroName = inv.kind === "uzatu" ? inv.names[0] : inv.coupleLine;
 
@@ -116,19 +170,19 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
           ))}
           {inv.organizer && (
             <div className="mt-7">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em]" style={{ color: BLUE }}>{t.hosts}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em]" style={{ color: SKY_TEXT }}>{t.hosts}</p>
               <p className="mt-1" style={{ fontFamily: SERIF, fontSize: 26 }}>{inv.organizer}</p>
             </div>
           )}
         </div>
         {inv.extraPhoto && (
-          <div {...rv("zoom")} className="mx-auto mt-10 w-[70%] max-w-[280px] overflow-hidden p-2" style={{ borderRadius: "50% / 42%", background: WHITE, boxShadow: "0 24px 50px -26px rgba(31,78,121,0.5)" }}>
-            <img src={inv.extraPhoto} alt="" loading="lazy" className="block aspect-[3/4] w-full object-cover" style={{ borderRadius: "50% / 42%" }} />
+          <div {...rv("zoom")} className="mx-auto mt-10 w-[80%] max-w-[320px] overflow-hidden rounded-[34px] p-2" style={{ background: WHITE, boxShadow: "0 24px 50px -26px rgba(31,78,121,0.5)" }}>
+            <img src={inv.extraPhoto} alt="" loading="lazy" className="block aspect-[3/4] w-full rounded-[27px] object-cover" />
           </div>
         )}
       </Sec>
 
-      {breeze}
+      <Breeze k={0} />
 
       {/* ─── DATE ─── */}
       {inv.date && (
@@ -136,12 +190,12 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
           <Head kicker={t.date} title={inv.dateLong} />
           <div {...rv("zoom")} className="mx-auto max-w-[380px] rounded-[36px] p-5" style={soft}>
             <div className="flex items-baseline justify-between px-1">
-              <span style={{ fontFamily: SERIF, fontSize: 28 }}>{inv.month}</span>
+              <span className="capitalize" style={{ fontFamily: SERIF, fontSize: 28 }}>{inv.month}</span>
               <span className="text-[13px] font-semibold capitalize" style={{ color: MUTED }}>{inv.weekday}</span>
             </div>
             <div className="mt-4 grid grid-cols-7 gap-y-1 text-center">
               {WEEK_SHORT.kk.map((d) => (
-                <span key={d} className="text-[10.5px] font-semibold uppercase" style={{ color: BLUE }}>{d}</span>
+                <span key={d} className="text-[10.5px] font-semibold uppercase" style={{ color: SKY_TEXT }}>{d}</span>
               ))}
               {monthMatrix(inv.date.year, inv.date.month).map((d, i) => {
                 const on = d === inv.date!.day;
@@ -161,9 +215,9 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
               {cd.state === "before" && (
                 <div className="mx-auto mt-4 grid max-w-[360px] grid-cols-4 gap-2">
                   {cd.parts.map((v, i) => (
-                    <div key={i} className="py-4" style={{ ...soft, borderRadius: BLOB }}>
+                    <div key={i} className="rounded-[24px] py-4" style={soft}>
                       <p style={{ fontFamily: SERIF, fontSize: 28, lineHeight: 1 }}>{i ? pad2(v) : v}</p>
-                      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: BLUE }}>{t.unitsShort[i]}</p>
+                      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: SKY_TEXT }}>{t.unitsShort[i]}</p>
                     </div>
                   ))}
                 </div>
@@ -210,7 +264,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
         </Sec>
       )}
 
-      {breeze}
+      <Breeze k={1} />
 
       {/* ─── GALLERY ─── */}
       {inv.has.gallery && (
@@ -218,8 +272,8 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
           <Head kicker={t.gallery} title={t.galleryTitle} />
           <div className="grid grid-cols-2 gap-3">
             {inv.gallery.map((src, i) => (
-              <button key={i} type="button" onClick={() => setView(i)} {...rv("zoom", (i % 2) * 100)} className={`block overflow-hidden p-1.5 ${i % 2 ? "mt-6" : ""}`} style={{ borderRadius: i % 3 ? 32 : BLOB, background: WHITE }}>
-                <img src={src} alt="" loading="lazy" className="block aspect-[4/5] w-full object-cover" style={{ borderRadius: i % 3 ? 26 : BLOB }} />
+              <button key={i} type="button" onClick={() => setView(i)} {...rv("zoom", (i % 2) * 100)} className={`block overflow-hidden rounded-[28px] p-1.5 ${i % 2 ? "mt-6" : ""}`} style={{ background: WHITE, boxShadow: "0 18px 36px -26px rgba(31,78,121,0.5)" }}>
+                <img src={src} alt="" loading="lazy" className="block aspect-[4/5] w-full rounded-[22px] object-cover" />
               </button>
             ))}
           </div>
@@ -233,14 +287,20 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
           <div className="mx-auto max-w-[400px] space-y-3">
             {inv.info.map((it, i) => (
               <div key={i} {...rv("rise", i * 80)} className="rounded-[28px] px-5 py-4" style={soft}>
-                <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em]" style={{ color: BLUE }}>☁ {it.title}</p>
+                <p className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.2em]" style={{ color: SKY_TEXT }}>
+                  <svg aria-hidden viewBox="0 0 24 24" width={17} height={17} fill={BLUE}><path d={CLOUD_ICON} /></svg>
+                  {it.title}
+                </p>
                 <p className="mt-1 text-[15.5px] leading-relaxed">{it.text}</p>
               </div>
             ))}
           </div>
           {inv.tel && (
             <div className="mt-7 text-center">
-              <Pill href={inv.tel}>☎ {t.call} · {inv.phone}</Pill>
+              <Pill href={inv.tel}>
+                <svg aria-hidden viewBox="0 0 24 24" width={17} height={17} fill="currentColor"><path d={PHONE_ICON} /></svg>
+                {t.call} · {inv.phone}
+              </Pill>
             </div>
           )}
         </Sec>
@@ -255,7 +315,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
               <div className="mx-auto flex h-16 w-20 items-center justify-center text-2xl text-white" style={{ borderRadius: BLOB, background: DEEP }}>✓</div>
               <p className="mt-4" style={{ fontFamily: SERIF, fontSize: 36 }}>{rsvp.t.thanks}</p>
               <p className="mt-1" style={{ color: MUTED }}>{rsvp.t.received}</p>
-              <button type="button" onClick={rsvp.again} className="mt-5 text-[13px] font-semibold underline" style={{ color: BLUE }}>{rsvp.t.another}</button>
+              <button type="button" onClick={rsvp.again} className="mt-5 text-[13px] font-semibold underline" style={{ color: SKY_TEXT }}>{rsvp.t.another}</button>
             </div>
           ) : (
             <>
@@ -268,7 +328,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
                 className="mt-6 w-full rounded-full px-5 py-4 text-[16px] outline-none"
                 style={{ background: SKY, color: DEEP }}
               />
-              <p className="mt-6 text-center text-[11.5px] font-semibold uppercase tracking-[0.2em]" style={{ color: BLUE }}>{rsvp.t.question}</p>
+              <p className="mt-6 text-center text-[11.5px] font-semibold uppercase tracking-[0.2em]" style={{ color: SKY_TEXT }}>{rsvp.t.question}</p>
               <div role="radiogroup" className="mt-3 flex flex-col gap-2.5">
                 {rsvp.t.options.map((o) => {
                   const on = rsvp.status === o.value;
@@ -294,7 +354,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
                 onClick={rsvp.submit}
                 disabled={!rsvp.canSubmit}
                 className="mt-6 w-full rounded-full py-4 text-[15px] font-bold transition disabled:opacity-40"
-                style={{ background: BLUE, color: WHITE, boxShadow: "0 14px 26px -12px rgba(111,168,220,0.9)" }}
+                style={{ background: DEEP, color: WHITE, boxShadow: "0 14px 26px -12px rgba(31,78,121,0.7)" }}
               >
                 {rsvp.loading ? rsvp.t.sending : rsvp.t.send}
               </button>
@@ -320,7 +380,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
             </figure>
           ))}
           {wishes.list.length > 5 && (
-            <button type="button" onClick={() => setShowAll((v) => !v)} className="mx-auto block text-[13px] font-semibold underline" style={{ color: BLUE }}>
+            <button type="button" onClick={() => setShowAll((v) => !v)} className="mx-auto block text-[13px] font-semibold underline" style={{ color: SKY_TEXT }}>
               {showAll ? wishes.t.less : wishes.t.more(wishes.list.length - 5)}
             </button>
           )}
@@ -345,7 +405,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
             style={{ background: SKY }}
           />
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-[12px]" style={{ color: wishes.error ? "#b91c1c" : BLUE }}>
+            <span className="text-[12px] tabular-nums" style={{ color: wishes.error ? "#b91c1c" : SKY_TEXT }}>
               {wishes.error || (wishes.sent ? wishes.t.sent : `${wishes.text.length}/${WISH_MAX}`)}
             </span>
             <button type="button" onClick={wishes.submit} disabled={!wishes.canSubmit} className="rounded-full px-6 py-3 text-[14px] font-bold disabled:opacity-40" style={{ background: DEEP, color: WHITE }}>
@@ -359,14 +419,14 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
       <footer className="relative overflow-hidden px-6 pt-14 pb-28 text-center" style={{ background: `linear-gradient(180deg, ${SKY} 0%, ${SKY_TOP} 100%)` }}>
         <CanvasFx kind="clouds" colors={["#FFFFFF"]} density={0.8} />
         <div className="relative">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.3em]" style={{ color: BLUE }}>{t.withLove}</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.3em]" style={{ color: SKY_TEXT }}>{t.withLove}</p>
           <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 38, lineHeight: 1.1 }}>{t.footer}</p>
           <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 22, color: MUTED }}>{inv.organizer ?? headline}</p>
           <div className="mx-auto mt-10 max-w-[340px] rounded-[32px] px-5 pt-2 pb-7" style={soft}>
             <FooterNote
               t={t}
               className="mt-5"
-              theme={{ color: DEEP, muted: MUTED, accent: "#E58FA4", line: SKY_TOP, font: SANS, display: SERIF, displayStyle: { fontSize: 28 }, button: { background: DEEP, color: WHITE } }}
+              theme={{ color: DEEP, muted: MUTED, accent: ROSE, line: SKY_TOP, font: SANS, display: SERIF, displayStyle: { fontSize: 28 }, button: { background: DEEP, color: WHITE } }}
             />
           </div>
         </div>
