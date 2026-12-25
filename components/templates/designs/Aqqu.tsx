@@ -139,7 +139,7 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
           </div>
         )}
         {inv.extraPhoto && (
-          <div {...rv("curtain")} className="mt-12 w-[70%] overflow-hidden rounded-b-[999px]" style={{ background: PEARL }}>
+          <div {...rv("curtain")} className="mt-12 w-[70%] overflow-hidden" style={{ background: PEARL }}>
             <img src={inv.extraPhoto} alt="" loading="lazy" className="block aspect-[3/4] w-full object-cover" />
           </div>
         )}
@@ -229,7 +229,7 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
                 onClick={() => setView(i)}
                 {...rv(i % 2 ? "right" : "left")}
                 className={`block overflow-hidden ${i % 3 === 0 ? "w-full" : i % 3 === 1 ? "w-[72%]" : "ml-auto w-[72%]"}`}
-                style={{ background: PEARL, borderRadius: i % 3 === 0 ? 0 : i % 3 === 1 ? "999px 999px 0 0" : "0 0 999px 999px" }}
+                style={{ background: PEARL }}
               >
                 <img src={src} alt="" loading="lazy" className={`block w-full object-cover ${i % 3 === 0 ? "aspect-[16/10]" : "aspect-[3/4]"}`} />
               </button>

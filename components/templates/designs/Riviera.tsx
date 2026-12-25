@@ -4,7 +4,8 @@
  * Riviera — a Mediterranean garden wedding. White walls, cobalt ceramic
  * tiles (generated on canvas) and lemon yellow, with lemon branches, olive
  * leaves and small white blossoms that grow in between sections. Photos are
- * whole, with soft rounded corners; the date sits in a cobalt arched window.
+ * whole, with soft rounded corners; the date sits on a cobalt card edged
+ * with painted tiles.
  * Forum + Mulish with Spectral italics. RSVP as tile buttons, wishes as
  * postcards with stamps.
  */
@@ -237,18 +238,31 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
         )}
       </section>
 
-      {/* ─── DATE: a cobalt arched window ─── */}
+      {/* ─── DATE: a cobalt card edged with painted tiles ─── */}
       {inv.date && (
         <section id={S.date} className="relative px-5 py-14 scroll-mt-4" style={{ background: WHITE }}>
           <Head kicker={t.date} title={t.save} />
-          <div {...rv("zoom")} className="mx-auto w-[74%] max-w-[270px] p-2.5" style={{ borderRadius: "160px 160px 26px 26px", background: COBALT, boxShadow: "0 26px 44px -28px rgba(31,79,163,0.8)" }}>
-            <div className="flex flex-col items-center px-4 pt-14 pb-7 text-center" style={{ borderRadius: "150px 150px 18px 18px", border: "1.5px solid rgba(255,255,255,0.55)", color: WHITE }}>
-              <svg aria-hidden viewBox="0 0 24 24" width={16} height={16} fill={LEMON}><path d={HEART} /></svg>
-              <span className="mt-3 text-[12px] font-extrabold uppercase tracking-[0.3em]">{inv.weekday}</span>
-              <span style={{ fontFamily: ROMAN, fontSize: 104, lineHeight: 1 }}>{inv.date.day}</span>
-              <span style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 24, color: LEMON }}>{inv.month}</span>
-              <span className="mt-1 text-[12px] font-bold tracking-[0.3em]">{inv.date.year}{inv.date.time ? ` · ${inv.date.time}` : ""}</span>
+          <div {...rv("zoom")} data-rv-side="none" className="mx-auto w-[84%] max-w-[320px] overflow-hidden rounded-[24px]" style={{ background: COBALT, boxShadow: "0 26px 44px -28px rgba(31,79,163,0.8)" }}>
+            <div className="h-4" style={tileBg} />
+            <div className="flex flex-col items-center px-5 pt-8 pb-8 text-center" style={{ color: WHITE }}>
+              <span className="text-[12px] font-extrabold uppercase tracking-[0.3em]">{inv.weekday}</span>
+              <div className="mt-3 flex w-full items-center gap-4">
+                <span className="h-px flex-1" style={{ background: "rgba(255,255,255,0.35)" }} />
+                <span style={{ fontFamily: ROMAN, fontSize: 104, lineHeight: 0.95 }}>{inv.date.day}</span>
+                <span className="h-px flex-1" style={{ background: "rgba(255,255,255,0.35)" }} />
+              </div>
+              <span className="mt-1" style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 26, color: LEMON }}>{inv.month}</span>
+              <span className="mt-3 inline-flex items-center gap-2.5 text-[12px] font-bold tracking-[0.3em]">
+                {inv.date.year}
+                {inv.date.time && (
+                  <>
+                    <svg aria-hidden viewBox="0 0 24 24" width={11} height={11} fill={LEMON}><path d={HEART} /></svg>
+                    {inv.date.time}
+                  </>
+                )}
+              </span>
             </div>
+            <div className="h-4" style={tileBg} />
           </div>
           <LiveCountdown date={inv.date?.date}>
             {(cd) => cd && cd.state !== "past" && (

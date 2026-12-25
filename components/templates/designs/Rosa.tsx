@@ -2,11 +2,12 @@
 
 /**
  * Rosa — a romantic rose garden. Blush paper, rose pink, wine and leaf green.
- * The roses are drawn here as SVG (rings of petals around a curled heart) and
- * bloom as they scroll into view; a rose vine draws itself between sections,
- * the wedding day sits inside a rose wreath and petals drift over the hero
- * and the footer (canvas). Playfair italic headings over Onest.
- * RSVP answers are rose buds that open when chosen; wishes are petal notes.
+ * The roses are painted here as SVG in a watercolour-and-ink manner: a soft
+ * wash of colour under a fine ink line that draws itself as it scrolls into
+ * view. A rose garland draws itself between sections, the day sits on a card
+ * under a bouquet, photos keep their soft rounded corners (no arches, no
+ * circles) and petals drift over the hero and the footer (canvas).
+ * Playfair italic headings over Onest.
  */
 import { useId, useRef, useState, type CSSProperties } from "react";
 import type { Wedding } from "@/lib/supabase";
@@ -36,195 +37,267 @@ const CREAM = "#FFF4F1";
 
 const DISPLAY = "'Playfair', 'Playfair Display', Georgia, serif";
 const SANS = "'Onest', system-ui, sans-serif";
+const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 const FONTS =
   "@import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;1,400;1,500&family=Onest:wght@300;400;500;600;700&display=swap');" +
-  // roses open (scale + turn), leaves grow from their base, the vine draws itself
-  "@keyframes rosa-bloom { from { scale: 0.15; rotate: -70deg; opacity: 0; } }" +
+  // the colour wash swells in, leaves grow from their base, ink lines draw
+  // themselves (dash 1, gap 1.2: hidden at offset 1.1 with no dot at the start)
+  "@keyframes rosa-wash { from { scale: 0.5; opacity: 0; } }" +
   "@keyframes rosa-grow { from { scale: 0; opacity: 0; } }" +
-  ".rosa-bloom, .rosa-bloom-in { transform-box: fill-box; transform-origin: center; }" +
+  "@keyframes rosa-ink { from { stroke-dashoffset: 1.1; } }" +
+  ".rosa-wash, .rosa-wash-in { transform-box: fill-box; transform-origin: center; }" +
   ".rosa-grow, .rosa-grow-in { transform-box: fill-box; transform-origin: 0% 50%; }" +
-  ".rosa-bloom-in { animation: rosa-bloom 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--bd, 0ms) both; }" +
-  ".rosa-grow-in { animation: rosa-grow 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) var(--bd, 0ms) both; }" +
-  ".rosa-bloom, .rosa-grow { transition: scale 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) var(--bd, 0ms), rotate 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) var(--bd, 0ms), opacity 0.8s ease var(--bd, 0ms); }" +
-  "[data-reveal]:not([data-shown]) .rosa-bloom { scale: 0.15; rotate: -70deg; opacity: 0; }" +
+  ".rosa-ink, .rosa-ink-in, .rosa-draw { stroke-dasharray: 1 1.2; stroke-dashoffset: 0; }" +
+  `.rosa-wash-in { animation: rosa-wash 1.4s ${EASE} var(--bd, 0ms) both; }` +
+  `.rosa-grow-in { animation: rosa-grow 1.2s ${EASE} var(--bd, 0ms) both; }` +
+  ".rosa-ink-in { animation: rosa-ink 1s ease-out var(--bd, 0ms) both; }" +
+  `.rosa-wash, .rosa-grow { transition: scale 1.3s ${EASE} var(--bd, 0ms), opacity 0.9s ease var(--bd, 0ms); }` +
+  ".rosa-ink { transition: stroke-dashoffset 1s ease-out var(--bd, 0ms); }" +
+  ".rosa-draw { transition: stroke-dashoffset 2.2s cubic-bezier(0.4, 0, 0.2, 1); }" +
+  "[data-reveal]:not([data-shown]) .rosa-wash { scale: 0.5; opacity: 0; }" +
   "[data-reveal]:not([data-shown]) .rosa-grow { scale: 0; opacity: 0; }" +
-  ".rosa-draw { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 2.2s cubic-bezier(0.4, 0, 0.2, 1); }" +
-  "[data-reveal]:not([data-shown]) .rosa-draw { stroke-dashoffset: 1; }" +
+  "[data-reveal]:not([data-shown]) .rosa-ink, [data-reveal]:not([data-shown]) .rosa-draw { stroke-dashoffset: 1.1; }" +
   ".rosa-bud { transition: scale 0.6s cubic-bezier(0.3, 1.4, 0.5, 1), rotate 0.6s ease; }" +
   "@media (prefers-reduced-motion: reduce) {" +
-  " .rosa-bloom, .rosa-bloom-in, .rosa-grow, .rosa-grow-in { animation: none !important; transition: none !important; scale: 1 !important; rotate: 0deg !important; opacity: 1 !important; }" +
-  " .rosa-draw { transition: none !important; stroke-dashoffset: 0 !important; } }";
+  " .rosa-wash, .rosa-wash-in, .rosa-grow, .rosa-grow-in { animation: none !important; transition: none !important; scale: 1 !important; opacity: 1 !important; }" +
+  " .rosa-ink, .rosa-ink-in, .rosa-draw { animation: none !important; transition: none !important; stroke-dashoffset: 0 !important; } }";
 
 const cap: CSSProperties = { fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: "0.28em", textTransform: "uppercase" };
 const italic: CSSProperties = { fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 400 };
+const lining: CSSProperties = { fontVariantNumeric: "lining-nums" };
 
-/* ─── Roses ────────────────────────────────────────────────────────────── */
+/* ─── Roses: watercolour wash + ink line ───────────────────────────────── */
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Rings of petals from the outside in: radius, petal count, start angle. */
-const PETALS = [
-  { r: 46, n: 5, off: -90 },
-  { r: 36, n: 5, off: -54 },
-  { r: 26, n: 4, off: -15 },
-  { r: 17, n: 3, off: 35 },
-].flatMap((g) =>
-  Array.from({ length: g.n }, (_, i) => ({
-    d: r2(g.r * 0.56),
-    rx: r2(g.r * 0.44),
-    ry: r2(g.r * 0.6),
-    deg: r2(g.off + (360 / g.n) * i),
-  })),
-);
+/** A soft, slightly uneven round patch of colour (closed Catmull-Rom curve). */
+function blob(r: number, seed: number, wobble = 0.1, n = 9): string {
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const k = 1 + wobble * Math.sin(seed * 1.7 + i * 2.3) + wobble * 0.6 * Math.cos(seed + i * 3.1);
+    return [Math.cos(a) * r * k, Math.sin(a) * r * k * 0.92];
+  });
+  let d = `M${r2(pts[0][0])} ${r2(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    d += ` C${r2(p1[0] + (p2[0] - p0[0]) / 6)} ${r2(p1[1] + (p2[1] - p0[1]) / 6)} ${r2(p2[0] - (p3[0] - p1[0]) / 6)} ${r2(p2[1] - (p3[1] - p1[1]) / 6)} ${r2(p2[0])} ${r2(p2[1])}`;
+  }
+  return d + "Z";
+}
+
+/** The ink drawing of a rose seen from above: petals as crescents that wind
+ *  outward from the heart, each ending in a small turned-back lip. */
+function inkArcs(n: number, r0: number, step: number, sweep: number, turn: number, ecc: number): string[] {
+  return Array.from({ length: n }, (_, k) => {
+    const r = r0 + k * step;
+    const a0 = (k * turn * Math.PI) / 180;
+    const sw = ((sweep + (k % 3) * 18) * Math.PI) / 180;
+    const mid = a0 + sw / 2;
+    const cx = -Math.cos(mid) * r * ecc;
+    const cy = -Math.sin(mid) * r * ecc * 0.8;
+    const pts = Array.from({ length: 25 }, (_, i) => {
+      const a = a0 + (sw * i) / 24;
+      return `${r2(cx + Math.cos(a) * r)} ${r2(cy + Math.sin(a) * r * 0.86)}`;
+    });
+    const end = a0 + sw;
+    const ex = cx + Math.cos(end) * r;
+    const ey = cy + Math.sin(end) * r * 0.86;
+    const ta = end + 0.9;
+    return `M${pts.join(" L")} Q${r2(ex + Math.cos(ta) * 3)} ${r2(ey + Math.sin(ta) * 3)} ${r2(ex + Math.cos(ta + 0.7) * 4.5)} ${r2(ey + Math.sin(ta + 0.7) * 4.5)}`;
+  });
+}
+
+const ROSE_INK = [inkArcs(10, 2, 3.4, 220, 137, 0.22), inkArcs(9, 2.5, 3.6, 200, 112, 0.18)];
+const WASH_OUT = [blob(36, 1), blob(35, 4)];
+const WASH_IN = [blob(20, 2, 0.14), blob(19, 7, 0.14)];
+const LEAF_D = "M0 0 C10 -12 30 -13 44 0 C30 13 10 12 0 0 Z";
+const LEAF_VEINS = "M2 0 C16 -1 30 -1 42 0 M13 -0.5 L21 -6 M24 -0.5 L31 -5 M13 0.5 L21 6 M24 0.5 L31 5";
+const BUD_D = "M0 -15 C8 -10 9 1 0 6 C-9 1 -8 -10 0 -15 Z";
 
 type Tone = "rose" | "wine" | "blush";
-/** edge, middle, heart */
+/** wash outside, wash at the heart, ink */
 const TONES: Record<Tone, [string, string, string]> = {
-  rose: ["#FCE3E8", "#E2809A", "#A8264B"],
-  wine: ["#F0A3B3", "#B93458", "#4E0F26"],
-  blush: ["#FFF7F1", "#F5CFC6", "#C9837A"],
+  rose: ["#F4B3C3", "#E26F8F", "#8E2346"],
+  wine: ["#E792A9", "#B8325C", "#5E1530"],
+  blush: ["#FAD7CC", "#EE9F95", "#A9545F"],
 };
 
 function RoseDefs({ uid }: { uid: string }) {
   return (
     <defs>
       {(Object.keys(TONES) as Tone[]).map((k) => (
-        <radialGradient key={k} id={`${uid}-${k}`} cx="0" cy="0" r="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={TONES[k][2]} />
-          <stop offset="0.5" stopColor={TONES[k][1]} />
-          <stop offset="1" stopColor={TONES[k][0]} />
-        </radialGradient>
+        <g key={k}>
+          <radialGradient id={`${uid}-${k}-o`}>
+            <stop offset="0" stopColor={TONES[k][0]} stopOpacity={0.95} />
+            <stop offset="0.75" stopColor={TONES[k][0]} stopOpacity={0.8} />
+            <stop offset="1" stopColor={TONES[k][0]} stopOpacity={0.35} />
+          </radialGradient>
+          <radialGradient id={`${uid}-${k}-i`}>
+            <stop offset="0" stopColor={TONES[k][1]} stopOpacity={0.95} />
+            <stop offset="1" stopColor={TONES[k][1]} stopOpacity={0} />
+          </radialGradient>
+        </g>
       ))}
       <linearGradient id={`${uid}-leaf`} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#47683F" />
-        <stop offset="1" stopColor="#8BAB80" />
+        <stop offset="0" stopColor="#557A4F" stopOpacity={0.92} />
+        <stop offset="1" stopColor="#A9C29B" stopOpacity={0.85} />
       </linearGradient>
     </defs>
   );
 }
 
-/** One rose seen from above, centred on 0,0, about 92 units wide. */
-function RoseG({ uid, tone, s = 1, rot = 0 }: { uid: string; tone: Tone; s?: number; rot?: number }) {
-  const [edge, , heart] = TONES[tone];
+type Anim = "" | "load" | "scroll";
+const cls = (anim: Anim, name: string) => (anim === "load" ? `${name}-in` : anim === "scroll" ? name : undefined);
+const delay = (ms: number) => ({ ["--bd" as string]: `${ms}ms` }) as CSSProperties;
+
+/** One rose centred on 0,0, about 76 units wide. lite = only the inner
+ *  petals, for small sizes where the full drawing would be too busy. */
+function RoseG({ uid, tone, shape = 0, rot = 0, anim = "", at = 0, lite = false, light = false }: { uid: string; tone: Tone; shape?: number; rot?: number; anim?: Anim; at?: number; lite?: boolean; light?: boolean }) {
+  const arcs = lite ? ROSE_INK[shape].slice(0, 6) : ROSE_INK[shape];
   return (
-    <g transform={`rotate(${rot}) scale(${s})`}>
-      {PETALS.map((p, i) => (
-        <ellipse key={i} cx={p.d} cy={0} rx={p.rx} ry={p.ry} transform={`rotate(${p.deg})`} fill={`url(#${uid}-${tone})`} stroke={edge} strokeWidth={1.5} strokeOpacity={0.85} />
+    <g transform={rot ? `rotate(${rot})` : undefined}>
+      <g transform={lite ? "scale(0.62)" : undefined}>
+        <g className={cls(anim, "rosa-wash")} style={delay(at)}>
+          <path d={WASH_OUT[shape]} fill={`url(#${uid}-${tone}-o)`} stroke={TONES[tone][1]} strokeOpacity={0.25} strokeWidth={0.8} />
+          <path d={WASH_IN[shape]} transform="translate(-3 -4)" fill={`url(#${uid}-${tone}-i)`} />
+        </g>
+      </g>
+      {arcs.map((d, i) => (
+        <path
+          key={i}
+          d={d}
+          pathLength={1}
+          className={cls(anim, "rosa-ink")}
+          style={delay(at + 250 + i * 70)}
+          fill="none"
+          stroke={light ? "#FFF1F3" : TONES[tone][2]}
+          strokeOpacity={light ? 0.9 : 0.85}
+          strokeWidth={lite ? 0.9 : 1.15}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
       ))}
-      <circle r={6.5} fill={heart} />
-      <path d="M1.5 -1 C1.5 -4 -3 -4 -3 0 C-3 4.5 4 5 5 0 C6 -6 -1.5 -8.5 -6 -5" fill="none" stroke={edge} strokeWidth={1.3} strokeLinecap="round" strokeOpacity={0.8} />
     </g>
   );
 }
 
-/** A leaf growing from 0,0 along +x, 46 units long. */
 function LeafG({ uid, s = 1 }: { uid: string; s?: number }) {
   return (
     <g transform={`scale(${s})`}>
-      <path d="M0 0 C10 -13 32 -14 46 0 C32 14 10 13 0 0 Z" fill={`url(#${uid}-leaf)`} />
-      <path d="M3 0 C16 -1 30 -1 43 0" fill="none" stroke="#EEF4E8" strokeOpacity={0.55} strokeWidth={1} />
+      <path d={LEAF_D} fill={`url(#${uid}-leaf)`} />
+      <path d={LEAF_VEINS} fill="none" stroke="#3F5A3A" strokeOpacity={0.45} strokeWidth={0.7} />
     </g>
   );
 }
 
-type RoseItem = { k: "r"; x: number; y: number; s: number; tone: Tone; rot?: number };
-type LeafItem = { k: "l"; x: number; y: number; s?: number; rot: number };
-type SprayItem = RoseItem | LeafItem;
+function BudG({ uid, tone }: { uid: string; tone: Tone }) {
+  return (
+    <g>
+      <path d={BUD_D} fill={`url(#${uid}-${tone}-o)`} />
+      <path d="M0 -13 C5 -9 6 -1 1 4 M-2 -6 C-5 -3 -5 2 -2 5" fill="none" stroke={TONES[tone][2]} strokeOpacity={0.7} strokeWidth={0.9} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d="M0 6 C-6 3 -9 -2 -9 -7 M0 6 C6 3 9 -2 9 -7 M0 6 L0 16" fill="none" stroke={LEAF} strokeWidth={1.2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
 
-/** Leaves and roses (and an optional stem) in one SVG.
+type RoseItem = { k: "r"; x: number; y: number; s: number; tone: Tone; rot?: number; shape?: number };
+type LeafItem = { k: "l"; x: number; y: number; s?: number; rot: number };
+type BudItem = { k: "b"; x: number; y: number; s?: number; rot: number; tone: Tone };
+type SprayItem = RoseItem | LeafItem | BudItem;
+
+/** Leaves, buds and roses (and an optional stem) in one SVG.
  *  anim "load": they open on page load; "scroll": when the nearest
- *  data-reveal ancestor scrolls into view. */
-function Spray({ items, box, stem, anim = "", className, style }: { items: SprayItem[]; box: string; stem?: string; anim?: "" | "load" | "scroll"; className?: string; style?: CSSProperties }) {
+ *  data-reveal ancestor scrolls into view. light: ink for a dark ground. */
+function Spray({ items, box, stem, anim = "", light = false, className, style }: { items: SprayItem[]; box: string; stem?: string; anim?: Anim; light?: boolean; className?: string; style?: CSSProperties }) {
   const uid = "r" + useId().replace(/[^a-zA-Z0-9]/g, "");
-  const bloom = anim === "load" ? "rosa-bloom-in" : anim === "scroll" ? "rosa-bloom" : undefined;
-  const grow = anim === "load" ? "rosa-grow-in" : anim === "scroll" ? "rosa-grow" : undefined;
   const leaves = items.filter((i): i is LeafItem => i.k === "l");
+  const buds = items.filter((i): i is BudItem => i.k === "b");
   const roses = items.filter((i): i is RoseItem => i.k === "r");
   return (
     <svg viewBox={box} className={className} style={{ overflow: "visible", ...style }} aria-hidden>
       <RoseDefs uid={uid} />
-      {stem && <path d={stem} pathLength={1} className={anim === "scroll" ? "rosa-draw" : undefined} fill="none" stroke={LEAF} strokeWidth={2} strokeLinecap="round" />}
+      {stem && <path d={stem} pathLength={1} className={anim === "scroll" ? "rosa-draw" : undefined} fill="none" stroke={light ? "#A9C29B" : LEAF} strokeWidth={1.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
       {leaves.map((l, i) => (
         <g key={`l${i}`} transform={`translate(${l.x} ${l.y}) rotate(${l.rot})`}>
-          <g className={grow} style={{ ["--bd" as string]: `${250 + i * 70}ms` } as CSSProperties}>
+          <g className={cls(anim, "rosa-grow")} style={delay(200 + i * 60)}>
             <LeafG uid={uid} s={l.s} />
           </g>
         </g>
       ))}
-      {roses.map((r, i) => (
-        <g key={`r${i}`} transform={`translate(${r.x} ${r.y})`}>
-          <g className={bloom} style={{ ["--bd" as string]: `${400 + i * 160}ms` } as CSSProperties}>
-            <RoseG uid={uid} tone={r.tone} s={r.s} rot={r.rot} />
+      {buds.map((b, i) => (
+        <g key={`b${i}`} transform={`translate(${b.x} ${b.y}) rotate(${b.rot}) scale(${b.s ?? 1})`}>
+          <g className={cls(anim, "rosa-wash")} style={delay(500 + i * 120)}>
+            <BudG uid={uid} tone={b.tone} />
           </g>
+        </g>
+      ))}
+      {roses.map((r, i) => (
+        <g key={`r${i}`} transform={`translate(${r.x} ${r.y}) scale(${r.s})`}>
+          <RoseG uid={uid} tone={r.tone} shape={r.shape ?? i % 2} rot={r.rot} anim={anim} at={300 + i * 220} light={light} />
         </g>
       ))}
     </svg>
   );
 }
 
+/** A small rose for markers and buttons. */
 function MiniRose({ size = 18, tone = "rose", className, style }: { size?: number; tone?: Tone; className?: string; style?: CSSProperties }) {
   const uid = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <svg viewBox="-50 -50 100 100" width={size} height={size} aria-hidden className={`inline-block shrink-0 ${className ?? ""}`} style={style}>
+    <svg viewBox="-26 -26 52 52" width={size} height={size} aria-hidden className={`inline-block shrink-0 ${className ?? ""}`} style={{ overflow: "visible", ...style }}>
       <RoseDefs uid={uid} />
-      <RoseG uid={uid} tone={tone} />
+      <RoseG uid={uid} tone={tone} lite />
     </svg>
   );
 }
 
 /* compositions */
 
-const CORNER: SprayItem[] = [
-  { k: "l", x: 92, y: 88, rot: 10, s: 1.45 },
-  { k: "l", x: 74, y: 76, rot: 205, s: 1.3 },
-  { k: "l", x: 112, y: 58, rot: -70, s: 1.15 },
-  { k: "l", x: 64, y: 108, rot: 128, s: 1.2 },
-  { k: "l", x: 128, y: 96, rot: 48, s: 0.95 },
-  { k: "r", x: 80, y: 80, s: 1.05, tone: "wine" },
-  { k: "r", x: 146, y: 56, s: 0.7, tone: "rose", rot: 30 },
-  { k: "r", x: 50, y: 140, s: 0.6, tone: "blush", rot: -20 },
-  { k: "r", x: 126, y: 126, s: 0.42, tone: "rose", rot: 60 },
-];
-
-const GARLAND_STEM = "M8 60 C70 20 120 80 200 45 S330 15 392 55";
+/** A rose garland between sections. */
+const GARLAND_STEM = "M6 62 C70 30 120 78 200 52 S330 22 394 58";
 const GARLAND: SprayItem[] = [
-  { k: "l", x: 53, y: 46, rot: -62, s: 0.72 },
-  { k: "l", x: 145, y: 56, rot: 40, s: 0.72 },
-  { k: "l", x: 255, y: 26, rot: -138, s: 0.7 },
-  { k: "l", x: 347, y: 32, rot: 52, s: 0.72 },
-  { k: "l", x: 200, y: 45, rot: -155, s: 0.9 },
-  { k: "l", x: 200, y: 45, rot: 22, s: 0.9 },
-  { k: "l", x: 20, y: 54, rot: 160, s: 0.5 },
-  { k: "l", x: 383, y: 50, rot: -20, s: 0.5 },
-  { k: "r", x: 200, y: 45, s: 0.6, tone: "wine" },
-  { k: "r", x: 97, y: 51, s: 0.36, tone: "rose", rot: 40 },
-  { k: "r", x: 303, y: 22, s: 0.38, tone: "blush", rot: -30 },
+  { k: "l", x: 53, y: 50, rot: -62, s: 0.66 },
+  { k: "l", x: 150, y: 66, rot: 40, s: 0.66 },
+  { k: "l", x: 252, y: 36, rot: -138, s: 0.64 },
+  { k: "l", x: 345, y: 34, rot: 52, s: 0.66 },
+  { k: "l", x: 200, y: 52, rot: -160, s: 0.85 },
+  { k: "l", x: 200, y: 52, rot: 18, s: 0.85 },
+  { k: "b", x: 22, y: 50, rot: -64, s: 0.8, tone: "blush" },
+  { k: "b", x: 380, y: 44, rot: 58, s: 0.8, tone: "rose" },
+  { k: "r", x: 200, y: 50, s: 0.6, tone: "rose" },
+  { k: "r", x: 100, y: 55, s: 0.38, tone: "blush", rot: 40 },
+  { k: "r", x: 300, y: 32, s: 0.4, tone: "wine", rot: -30 },
 ];
 
-const WREATH: SprayItem[] = [
-  ...Array.from({ length: 18 }, (_, k): SprayItem => {
-    const a = (k * 20 * Math.PI) / 180;
-    return { k: "l", x: r2(Math.cos(a) * 100), y: r2(Math.sin(a) * 100), rot: k * 20 + 90 + (k % 2 ? -28 : 28), s: 0.62 };
-  }),
-  ...([
-    [90, 0.6, "wine"],
-    [62, 0.4, "rose"],
-    [118, 0.4, "blush"],
-    [245, 0.36, "rose"],
-    [272, 0.28, "blush"],
-  ] as const).map(([deg, s, tone], i): SprayItem => {
-    const a = (deg * Math.PI) / 180;
-    return { k: "r", x: r2(Math.cos(a) * 100), y: r2(Math.sin(a) * 100), s, tone, rot: i * 47 };
-  }),
+/** A bouquet laid along the edge of a card or a photo: three roses on a
+ *  stem that runs out to a bud at each end. */
+const BOUQUET_STEM = "M-112 12 C-80 -2 -40 10 0 4 C40 -2 80 12 112 2";
+const BOUQUET: SprayItem[] = [
+  { k: "l", x: 0, y: 4, rot: 188, s: 1.3 },
+  { k: "l", x: 0, y: 4, rot: -8, s: 1.3 },
+  { k: "l", x: -8, y: 8, rot: 148, s: 1 },
+  { k: "l", x: 8, y: 8, rot: 32, s: 1 },
+  { k: "l", x: -4, y: -6, rot: -138, s: 0.85 },
+  { k: "l", x: 4, y: -6, rot: -42, s: 0.85 },
+  { k: "l", x: -88, y: 6, rot: -150, s: 0.55 },
+  { k: "l", x: -92, y: 8, rot: 140, s: 0.5 },
+  { k: "l", x: 88, y: 6, rot: -30, s: 0.55 },
+  { k: "l", x: 92, y: 6, rot: 40, s: 0.5 },
+  { k: "b", x: -114, y: 10, rot: -100, s: 0.9, tone: "blush" },
+  { k: "b", x: 114, y: 2, rot: 100, s: 0.9, tone: "rose" },
+  { k: "r", x: 0, y: 0, s: 0.8, tone: "rose" },
+  { k: "r", x: -64, y: 8, s: 0.54, tone: "blush", rot: 30 },
+  { k: "r", x: 64, y: 6, s: 0.56, tone: "wine", rot: -20 },
 ];
-const WREATH_STEM = "M100 0 A100 100 0 1 1 -100 0 A100 100 0 1 1 100 0";
 
-const TRIO: SprayItem[] = [
-  { k: "l", x: 0, y: 0, rot: 192, s: 1 },
-  { k: "l", x: 0, y: 0, rot: -12, s: 1 },
-  { k: "l", x: 0, y: 4, rot: 150, s: 0.7 },
-  { k: "l", x: 0, y: 4, rot: 30, s: 0.7 },
-  { k: "r", x: 0, y: 0, s: 0.5, tone: "wine" },
+/** One rose between two pairs of leaves. */
+const SPRIG: SprayItem[] = [
+  { k: "l", x: 0, y: 2, rot: 192, s: 1 },
+  { k: "l", x: 0, y: 2, rot: -12, s: 1 },
+  { k: "l", x: 0, y: 6, rot: 150, s: 0.7 },
+  { k: "l", x: 0, y: 6, rot: 30, s: 0.7 },
+  { k: "r", x: 0, y: 0, s: 0.5, tone: "rose" },
 ];
 
 /* ─── Pieces ───────────────────────────────────────────────────────────── */
@@ -236,12 +309,12 @@ function Head({ label, title }: { label?: string; title?: string }) {
         <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
         {label ? (
           <>
-            <MiniRose size={18} tone="wine" />
+            <MiniRose size={20} tone="rose" />
             {label}
-            <MiniRose size={18} tone="wine" />
+            <MiniRose size={20} tone="rose" />
           </>
         ) : (
-          <MiniRose size={22} tone="wine" />
+          <Spray items={SPRIG} box="-60 -26 120 52" anim="scroll" className="block w-24" />
         )}
         <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
       </div>
@@ -250,10 +323,10 @@ function Head({ label, title }: { label?: string; title?: string }) {
   );
 }
 
-function Vine({ flip = false }: { flip?: boolean }) {
+function Vine({ flip = false, light = false }: { flip?: boolean; light?: boolean }) {
   return (
-    <div {...rv("fade")} className="px-6 py-2">
-      <Spray items={GARLAND} stem={GARLAND_STEM} box="0 0 400 80" anim="scroll" className="mx-auto block w-full max-w-[380px]" style={flip ? { transform: "scaleX(-1)" } : undefined} />
+    <div {...rv("fade")} data-rv-side="none" className="px-6 py-3">
+      <Spray items={GARLAND} stem={GARLAND_STEM} box="0 10 400 90" anim="scroll" light={light} className="mx-auto block w-full max-w-[380px]" style={flip ? { transform: "scaleX(-1)" } : undefined} />
     </div>
   );
 }
@@ -324,26 +397,22 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
 
       <Vine />
 
-      {/* ─── DATE: the day inside a rose wreath ─── */}
+      {/* ─── DATE: a card under a bouquet ─── */}
       {inv.date && (
         <section id={S.date} className="px-6 py-14 text-center">
           <Head label={t.date} title={t.save} />
-          <div {...rv("zoom")} className="relative mx-auto w-[86%] max-w-[300px]">
-            <Spray items={WREATH} stem={WREATH_STEM} box="-135 -135 270 270" anim="scroll" className="block w-full" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span style={{ ...cap, fontSize: 10.5, color: DEEP }}>{inv.month}</span>
-              <span style={{ fontFamily: DISPLAY, fontWeight: 400, fontSize: 84, lineHeight: 1, color: WINE }}>{pad2(inv.date.day)}</span>
-              <span style={{ ...italic, fontSize: 20, color: MUTED }}>{inv.date.year}</span>
+          <div {...rv("zoom")} data-rv-side="none" className="relative mx-auto mt-16 max-w-[360px]">
+            <div className="rounded-[28px] px-5 pt-16 pb-9" style={{ background: "#fff", border: `1px solid ${LINE}`, boxShadow: "0 30px 60px -40px rgba(94,21,48,0.55)" }}>
+              <p style={{ ...cap, fontSize: 12, color: DEEP }}>{inv.month}</p>
+              <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                <p className="py-2.5" style={{ ...cap, fontSize: 10.5, letterSpacing: "0.18em", color: INK, borderTop: `1px solid ${PETAL}`, borderBottom: `1px solid ${PETAL}` }}>{inv.weekday}</p>
+                <p style={{ fontFamily: DISPLAY, fontWeight: 400, fontSize: 92, lineHeight: 1, color: WINE, ...lining }}>{pad2(inv.date.day)}</p>
+                <p className="py-2.5" style={{ ...cap, fontSize: 10.5, letterSpacing: "0.18em", color: INK, borderTop: `1px solid ${PETAL}`, borderBottom: `1px solid ${PETAL}`, ...lining }}>{inv.date.time ?? inv.date.year}</p>
+              </div>
+              {inv.date.time && <p className="mt-4" style={{ ...italic, fontSize: 24, color: MUTED, ...lining }}>{inv.date.year}</p>}
             </div>
-          </div>
-          <div {...rv("rise")} className="mx-auto mt-8 grid max-w-[340px] grid-cols-2 overflow-hidden rounded-[24px]" style={{ background: "#fff", border: `1px solid ${LINE}` }}>
-            <div className="px-3 py-4">
-              <p style={{ ...cap, fontSize: 9.5, letterSpacing: "0.2em", color: MUTED }}>{t.weekday}</p>
-              <p className="mt-1.5 capitalize" style={{ ...italic, fontSize: 22, color: WINE }}>{inv.weekday}</p>
-            </div>
-            <div className="px-3 py-4" style={{ borderLeft: `1px solid ${LINE}` }}>
-              <p style={{ ...cap, fontSize: 9.5, letterSpacing: "0.2em", color: MUTED }}>{t.startsAt}</p>
-              <p className="mt-1.5" style={{ ...italic, fontSize: 22, color: WINE }}>{inv.date.time ?? "—"}</p>
+            <div className="pointer-events-none absolute left-1/2 top-0 w-[92%] -translate-x-1/2 -translate-y-[52%]">
+              <Spray items={BOUQUET} stem={BOUQUET_STEM} box="-130 -46 260 92" anim="scroll" className="block w-full" />
             </div>
           </div>
           <LiveCountdown date={inv.date?.date}>
@@ -354,7 +423,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
                   {cd.state === "before" && (
                     <div className="mt-4 grid grid-cols-4 gap-2.5">
                       {cd.parts.map((v, i) => (
-                        <div key={i} className="flex aspect-square flex-col items-center justify-center" style={{ background: i % 2 ? "#fff" : SOFT, border: `1px solid ${LINE}`, borderRadius: i % 2 ? "0 58% 0 58%" : "58% 0 58% 0" }}>
+                        <div key={i} className="flex aspect-square flex-col items-center justify-center" style={{ background: i % 2 ? "#fff" : SOFT, border: `1px solid ${LINE}`, borderRadius: 18 }}>
                           <span style={{ fontFamily: DISPLAY, fontSize: 28, lineHeight: 1, color: WINE, fontVariantNumeric: "tabular-nums" }}>{i ? pad2(v) : v}</span>
                           <span className="mt-1" style={{ ...cap, fontSize: 8.5, letterSpacing: "0.14em", color: MUTED }}>{t.unitsShort[i]}</span>
                         </div>
@@ -368,7 +437,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </section>
       )}
 
-      {/* ─── PROGRAM: buds along a stem ─── */}
+      {/* ─── PROGRAM: roses along a stem ─── */}
       {inv.has.program && (
         <section id={S.program} className="px-6 py-16" style={{ background: SOFT }}>
           <Head label={t.program} title={t.programFull} />
@@ -376,8 +445,8 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
             <span aria-hidden className="absolute bottom-6 left-[21px] top-6 w-[2px] rounded-full" style={{ background: `linear-gradient(${LEAF}, ${ROSE})`, opacity: 0.45 }} />
             {inv.program.map((p, i) => (
               <li key={i} {...rv("rise", i * 90)} className="relative flex items-center gap-4 py-2.5">
-                <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full" style={{ background: "#fff", boxShadow: `0 0 0 1px ${LINE}, 0 6px 16px -10px rgba(94,21,48,0.5)` }}>
-                  <MiniRose size={30} tone={TONE_CYCLE[i % 3]} />
+                <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center">
+                  <MiniRose size={40} tone={TONE_CYCLE[i % 3]} />
                 </span>
                 <div className="flex-1 rounded-[20px] px-4 py-3 text-left" style={{ background: "#fff", border: `1px solid ${LINE}` }}>
                   <p style={{ ...italic, fontSize: 22, lineHeight: 1.1, color: DEEP }}>{p.time || "—"}</p>
@@ -395,14 +464,14 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
           <Head label={t.venue} title={inv.venueName ?? t.venueFull} />
           {inv.venuePhoto && (
             <div {...rv("zoom")} className="relative mx-auto max-w-[330px]">
-              <img src={inv.venuePhoto} alt="" loading="lazy" className="block aspect-[4/5] w-full object-cover" style={{ borderRadius: "999px 999px 26px 26px", boxShadow: `0 0 0 6px ${PAPER}, 0 0 0 7px ${PETAL}` }} />
-              <div className="pointer-events-none absolute -bottom-[8%] -right-[14%] w-[52%]" style={{ transform: "rotate(170deg)" }}>
-                <Spray items={CORNER} box="0 0 200 180" anim="scroll" className="block w-full" />
+              <img src={inv.venuePhoto} alt="" loading="lazy" className="block w-full rounded-[24px] object-cover" style={{ boxShadow: "0 28px 50px -32px rgba(94,21,48,0.6)" }} />
+              <div className="pointer-events-none absolute bottom-0 left-1/2 w-[96%] -translate-x-1/2 translate-y-[48%]">
+                <Spray items={BOUQUET} stem={BOUQUET_STEM} box="-130 -46 260 92" anim="scroll" className="block w-full" />
               </div>
             </div>
           )}
           {inv.venueAddress && (
-            <p {...rv("rise")} className="mx-auto mt-8 max-w-[340px] text-[16.5px] leading-relaxed" style={{ color: INK }}>
+            <p {...rv("rise")} className={`mx-auto max-w-[340px] text-[16.5px] leading-relaxed ${inv.venuePhoto ? "mt-20" : "mt-2"}`} style={{ color: INK }}>
               {inv.venueAddress}
             </p>
           )}
@@ -424,7 +493,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
             <div className="relative mx-auto flex max-w-[380px] justify-center gap-4">
               {inv.couple.map((p, i) => (
                 <figure key={i} {...rv("rise", i * 140)} className={`w-1/2 ${i ? "mt-12" : ""}`}>
-                  <div className="overflow-hidden" style={{ borderRadius: "999px", aspectRatio: "3 / 4", boxShadow: `0 0 0 5px #fff, 0 0 0 6px ${PETAL}` }}>
+                  <div className="overflow-hidden rounded-[22px]" style={{ aspectRatio: "3 / 4", boxShadow: "0 24px 44px -28px rgba(94,21,48,0.6)" }}>
                     {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: PETAL }} />}
                   </div>
                   <figcaption className="mt-4">
@@ -438,8 +507,8 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
                 </figure>
               ))}
               {inv.couple.length === 2 && (
-                <div {...rv("zoom", 200)} className="pointer-events-none absolute left-1/2 top-[38%] z-10 w-32 -translate-x-1/2">
-                  <Spray items={TRIO} box="-60 -40 120 80" anim="scroll" className="block w-full" />
+                <div {...rv("zoom", 200)} data-rv-side="none" className="pointer-events-none absolute left-1/2 top-[64%] z-10 w-28 -translate-x-1/2">
+                  <Spray items={SPRIG} box="-60 -26 120 52" anim="scroll" className="block w-full" />
                 </div>
               )}
             </div>
@@ -464,7 +533,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
               const wide = i % 3 === 0;
               return (
                 <div key={i} {...rv("zoom", (i % 2) * 90)} className={wide ? "col-span-2" : ""}>
-                  <button type="button" onClick={() => setView(i)} className="block w-full overflow-hidden" style={{ borderRadius: wide ? 26 : "999px 999px 22px 22px" }}>
+                  <button type="button" onClick={() => setView(i)} className="block w-full overflow-hidden" style={{ borderRadius: wide ? 24 : 20 }}>
                     <img src={src} alt="" loading="lazy" className={`block w-full object-cover ${wide ? "aspect-[16/11]" : "aspect-[3/4]"}`} />
                   </button>
                 </div>
@@ -501,12 +570,12 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
       <section id={S.rsvp} className="px-5 py-16" style={{ background: SOFT }}>
         <Head label={t.rsvp} title={t.rsvpTitle} />
         <div ref={rsvpBox} {...rv("zoom")} className="relative mx-auto max-w-[400px] rounded-[32px] px-6 pt-10 pb-7" style={{ background: "#fff", boxShadow: "0 26px 60px -34px rgba(94,21,48,0.5)" }}>
-          <div className="pointer-events-none absolute left-1/2 top-0 w-28 -translate-x-1/2 -translate-y-1/2">
-            <Spray items={TRIO} box="-60 -40 120 80" anim="scroll" className="block w-full" />
+          <div className="pointer-events-none absolute left-1/2 top-0 w-36 -translate-x-1/2 -translate-y-1/2">
+            <Spray items={SPRIG} box="-60 -26 120 52" anim="scroll" className="block w-full" />
           </div>
           {rsvp.done ? (
             <div className="py-3 text-center">
-              <Spray items={[{ k: "r", x: 0, y: 0, s: 1, tone: "wine" }]} box="-50 -50 100 100" anim="load" className="mx-auto block w-20" />
+              <Spray items={[{ k: "r", x: 0, y: 0, s: 1, tone: "rose" }]} box="-42 -42 84 84" anim="load" className="mx-auto block w-24" />
               <p className="mt-4" style={{ ...italic, fontSize: 40, lineHeight: 1.05, color: WINE }}>{rsvp.t.thanks}</p>
               <p className="mt-3 text-[15px]" style={{ color: MUTED }}>{rsvp.t.received}</p>
               <button type="button" onClick={rsvp.again} className="mt-5 text-[13px] font-semibold underline underline-offset-4" style={{ color: DEEP }}>
@@ -623,7 +692,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
       {/* ─── FOOTER: wine, petals, closing words + heart + contact ─── */}
       <footer className="relative overflow-hidden pb-28 pt-4 text-center" style={{ background: WINE, color: CREAM }}>
         <CanvasFx kind="petals" colors={["#F2A7B4", "#E2809A", "#FCE3E8"]} density={0.6} />
-        <Vine />
+        <Vine light />
         <div className="relative px-6 pt-4">
           <p style={{ ...cap, color: "#F2A7B4" }}>{t.withLove}</p>
           <p className="mt-3" style={{ ...italic, fontSize: fitFont(inv.names, "44px", EM.playfairItalic), lineHeight: 1.08 }}>{inv.coupleLine}</p>

@@ -4,7 +4,7 @@
  * Noir — a black-tie wedding. Black, champagne gold and ivory, with warm
  * full-colour photographs: a gold laurel wreath around the couple's
  * monogram and around the date (it draws itself, leaf by leaf), interlocking
- * rings, falling petals over the hero, arched portraits, a gold RSVP and a
+ * rings, falling petals over the hero, portraits, a gold RSVP and a
  * one-at-a-time slider for wishes. Prata with Raleway; Great Vibes only for
  * the Latin "&".
  */
@@ -393,7 +393,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </Sec>
       )}
 
-      {/* ─── COUPLE: arched portraits ─── */}
+      {/* ─── COUPLE: portraits ─── */}
       {inv.has.couple && (
         <Sec id={S.couple}>
           <Head label={t.couple} title={inv.coupleLine} />
@@ -402,9 +402,9 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
               {inv.couple.map((p, i) => (
                 <figure key={i} {...rv("rise", i * 120)} className={`text-center ${i ? "mt-12" : ""}`}>
                   {p.photo ? (
-                    <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full rounded-t-full rounded-b-[18px] object-cover" style={{ boxShadow: "0 24px 44px -26px rgba(0,0,0,0.9)" }} />
+                    <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full rounded-[18px] object-cover" style={{ boxShadow: "0 24px 44px -26px rgba(0,0,0,0.9)" }} />
                   ) : (
-                    <div className="aspect-[3/4] w-full rounded-t-full rounded-b-[18px]" style={{ background: PANEL }} />
+                    <div className="aspect-[3/4] w-full rounded-[18px]" style={{ background: PANEL }} />
                   )}
                   <figcaption className="mt-4">
                     <p style={{ fontFamily: DISPLAY, fontSize: fitFont(p.name, "22px", EM.prata, 64, 2) }}>{p.name}</p>

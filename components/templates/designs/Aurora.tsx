@@ -292,11 +292,11 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
         <Section id={S.couple}>
           <Heading kicker={t.couple} title={inv.coupleLine} />
           {inv.couple.length > 0 && (
-            <div className="flex justify-center">
+            <div className={`mx-auto grid max-w-[380px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[200px] grid-cols-1"}`}>
               {inv.couple.map((p, i) => (
-                <figure key={i} {...rv(i ? "right" : "left")} className={`text-center ${i ? "-ml-5 mt-10" : ""}`}>
-                  <div className="mx-auto h-40 w-40 overflow-hidden rounded-full p-1.5" style={{ background: GRAD }}>
-                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full rounded-full object-cover" /> : <div className="h-full w-full rounded-full" style={{ background: BG }} />}
+                <figure key={i} {...rv(i ? "right" : "left")} className={`text-center ${i ? "mt-10" : ""}`}>
+                  <div className="aspect-[3/4] w-full overflow-hidden rounded-[22px] p-1" style={{ background: GRAD }}>
+                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full rounded-[18px] object-cover" /> : <div className="h-full w-full rounded-[18px]" style={{ background: BG }} />}
                   </div>
                   <figcaption className="mt-3" style={{ fontFamily: SCRIPT, fontSize: fitFont(p.name, "22px", EM.badScript, 64, 2) }}>{p.name}</figcaption>
                   {p.link && (
