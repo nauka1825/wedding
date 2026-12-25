@@ -1065,7 +1065,7 @@ export default function WeddingForm({
                   aria-pressed={selected}
                 >
                   <div className="relative overflow-hidden rounded-2xl transition" style={{ outline: selected ? `3px solid ${BLUE}` : "none", outlineOffset: 2, opacity: selected ? 1 : 0.85 }}>
-                    <TemplateSwatch swatch={t.swatch} number={t.number} className="h-[138px]" />
+                    <TemplateSwatch id={t.id} swatch={t.swatch} number={t.number} className="h-[138px]" />
                     {selected && (
                       <span className="absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-white" style={{ background: BLUE }}>
                         <FaCheck size={11} />

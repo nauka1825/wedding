@@ -1,10 +1,12 @@
 "use client";
 
 /**
- * Noir — black-tie editorial. Black and champagne gold, black-and-white
- * photography, Prata (didone) with Raleway, roman-numeral sections, gold
- * dust and sparkle dividers drawn on canvas, a full-screen index menu,
- * a gold-ruled RSVP and a one-at-a-time quote slider for wishes.
+ * Noir — a black-tie wedding. Black, champagne gold and ivory, with warm
+ * full-colour photographs: a gold laurel wreath around the couple's
+ * monogram and around the date (it draws itself, leaf by leaf), interlocking
+ * rings, falling petals over the hero, arched portraits, a gold RSVP and a
+ * one-at-a-time slider for wishes. Prata with Raleway; Great Vibes only for
+ * the Latin "&".
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Wedding } from "@/lib/supabase";
@@ -25,29 +27,142 @@ const GOLD_DEEP = "#B89968";
 const IVORY = "#F3EEE6";
 const MUTED = "rgba(243,238,230,0.6)";
 const LINE = "rgba(217,195,160,0.28)";
+const GOLD_FILL = "linear-gradient(135deg, #EEDFC2 0%, #D9C3A0 50%, #B89968 100%)";
 
 const DISPLAY = "'Prata', 'Playfair', Georgia, serif";
 const SANS = "'Raleway', system-ui, sans-serif";
+const SCRIPT = "'Great Vibes', cursive"; // only for the Latin "&"
 const FONTS =
-  "@import url('https://fonts.googleapis.com/css2?family=Prata&family=Raleway:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');";
+  "@import url('https://fonts.googleapis.com/css2?family=Prata&family=Raleway:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Great+Vibes&display=swap');" +
+  // gold line art: drawn on load (-in) or when the nearest data-reveal block scrolls in
+  "@keyframes noir-draw { from { stroke-dashoffset: 1; } }" +
+  ".noir-draw, .noir-draw-in { stroke-dasharray: 1; stroke-dashoffset: 0; }" +
+  ".noir-draw-in { animation: noir-draw 1.8s cubic-bezier(0.45, 0, 0.2, 1) var(--dd, 0ms) both; }" +
+  ".noir-draw { transition: stroke-dashoffset 1.8s cubic-bezier(0.45, 0, 0.2, 1) var(--dd, 0ms); }" +
+  "[data-reveal]:not([data-shown]) .noir-draw { stroke-dashoffset: 1; }" +
+  // wreath leaves appear one after another along the branch
+  "@keyframes noir-leaf { from { opacity: 0; } }" +
+  ".noir-leaf-in { animation: noir-leaf 0.6s ease calc(var(--li) * 110ms + var(--dd, 0ms) + 300ms) both; }" +
+  ".noir-leaf { transition: opacity 0.6s ease calc(var(--li) * 110ms + 300ms); }" +
+  "[data-reveal]:not([data-shown]) .noir-leaf { opacity: 0; }" +
+  "@media (prefers-reduced-motion: reduce) { .noir-draw, .noir-draw-in, .noir-leaf, .noir-leaf-in { animation: none !important; transition: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; } }";
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-const caps: CSSProperties = { fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: "0.32em", textTransform: "uppercase" };
+// Raleway draws old-style figures ("18:oo") unless asked for lining ones
+const caps: CSSProperties = { fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: "0.32em", textTransform: "uppercase", fontVariantNumeric: "lining-nums" };
+const HEART = "M12 21.2l-1.45-1.32C5.4 15.2 2 12.12 2 8.35 2 5.27 4.42 2.85 7.5 2.85c1.74 0 3.41.81 4.5 2.09 1.09-1.28 2.76-2.09 4.5-2.09 3.08 0 5.5 2.42 5.5 5.5 0 3.77-3.4 6.85-8.55 11.54L12 21.2z";
+const LEAF = "M0 0 C3 -4.5 10 -5.5 15 0 C10 5.5 3 4.5 0 0 Z";
 
-function Head({ n, label, title }: { n: string; label?: string; title: string }) {
+/** Two laurel branches curving up around a circle, from a small heart. */
+const WREATH = (() => {
+  const C = 100;
+  const R = 76;
+  const pt = (deg: number) => [C + R * Math.cos((deg * Math.PI) / 180), C + R * Math.sin((deg * Math.PI) / 180)] as const;
+  const arc = (a0: number, a1: number) => {
+    const [x0, y0] = pt(a0);
+    const [x1, y1] = pt(a1);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 ${a1 > a0 ? 1 : 0} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  };
+  const leaves: { x: number; y: number; rot: number; s: number; k: number }[] = [];
+  // side 1 grows from the bottom up the left (angle rising), side -1 up the right
+  for (const side of [1, -1]) {
+    for (let k = 0; k < 10; k++) {
+      const a = side === 1 ? 108 + k * 14 : 72 - k * 14;
+      const [x, y] = pt(a);
+      const dir = a + 90 * side;
+      for (const tilt of [-40, 40]) leaves.push({ x, y, rot: dir + tilt, s: 1 - k * 0.035, k });
+    }
+  }
+  return { stems: [arc(100, 244), arc(80, -64)], leaves };
+})();
+
+function Wreath({ size, onLoad = false, delay = 0, children }: { size: number; onLoad?: boolean; delay?: number; children?: ReactNode }) {
+  const dd = { ["--dd" as string]: `${delay}ms` } as CSSProperties;
   return (
-    <div className="mb-10 text-center">
-      <p {...rv("fade")} style={{ ...caps, color: GOLD }}>
-        {label ? `${n} · ${label}` : n}
-      </p>
-      <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontSize: 36, lineHeight: 1.15, color: IVORY, marginTop: 14 }} />
+    <div className="relative" style={{ width: size, height: size }}>
+      <svg aria-hidden viewBox="0 0 200 200" className="absolute inset-0 h-full w-full overflow-visible">
+        {WREATH.stems.map((d, i) => (
+          <path key={i} d={d} pathLength={1} className={onLoad ? "noir-draw-in" : "noir-draw"} fill="none" stroke={GOLD} strokeWidth={1.3} strokeLinecap="round" style={dd} />
+        ))}
+        {WREATH.leaves.map((l, i) => (
+          <path
+            key={i}
+            d={LEAF}
+            fill={i % 4 < 2 ? GOLD : GOLD_DEEP}
+            transform={`translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.rot.toFixed(1)}) scale(${l.s.toFixed(2)})`}
+            className={onLoad ? "noir-leaf-in" : "noir-leaf"}
+            style={{ ...dd, ["--li" as string]: l.k } as CSSProperties}
+          />
+        ))}
+        <path d={HEART} fill={GOLD} transform="translate(93 168) scale(0.58)" />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
     </div>
   );
 }
 
-function Sec({ id, children }: { id: string; children: ReactNode }) {
+/** The couple's initials: Prata letters with a script "&". */
+function Monogram({ initials, size }: { initials: string[]; size: number }) {
+  const [a, b] = initials;
   return (
-    <section id={id} className="relative px-6 py-16 scroll-mt-4">
+    <span className="flex items-center" style={{ fontFamily: DISPLAY, fontSize: size, lineHeight: 1, color: IVORY }}>
+      {a}
+      {b && (
+        <>
+          <span className="mx-[0.12em]" style={{ fontFamily: SCRIPT, fontSize: size * 0.95, color: GOLD }}>&amp;</span>
+          {b}
+        </>
+      )}
+    </span>
+  );
+}
+
+/** A small laurel sprig with a heart in the middle, above each heading. */
+const SPRIG_LEAVES = [50, 38, 26].flatMap((x, k) => [
+  { x, y: 13.5 - k * 0.6, rot: 205 },
+  { x: x - 4, y: 13.5 - k * 0.6, rot: 155 },
+]);
+function Sprig() {
+  return (
+    <svg aria-hidden viewBox="0 0 140 28" width={118} height={24} className="mx-auto block overflow-visible">
+      {[1, -1].map((m) => (
+        <g key={m} transform={m < 0 ? "translate(140 0) scale(-1 1)" : undefined}>
+          <path d="M60 14 C48 14 34 11 14 12.5" pathLength={1} className="noir-draw" fill="none" stroke={GOLD} strokeWidth={1.1} strokeLinecap="round" />
+          {SPRIG_LEAVES.map((l, i) => (
+            <path key={i} d={LEAF} fill={GOLD} transform={`translate(${l.x} ${l.y}) rotate(${l.rot}) scale(0.62)`} className="noir-leaf" style={{ ["--li" as string]: i } as CSSProperties} />
+          ))}
+        </g>
+      ))}
+      <path d={HEART} fill={GOLD} transform="translate(64.5 8.5) scale(0.46)" />
+    </svg>
+  );
+}
+
+/** Two interlocking rings with a small stone. */
+function Rings({ size = 64 }: { size?: number }) {
+  return (
+    <svg aria-hidden viewBox="0 0 64 44" width={size} height={(size * 44) / 64} className="mx-auto block overflow-visible">
+      <circle cx={24} cy={26} r={14} pathLength={1} className="noir-draw" fill="none" stroke={GOLD} strokeWidth={1.8} transform="rotate(-90 24 26)" />
+      <circle cx={40} cy={26} r={14} pathLength={1} className="noir-draw" fill="none" stroke={GOLD_DEEP} strokeWidth={1.8} transform="rotate(90 40 26)" style={{ ["--dd" as string]: "400ms" } as CSSProperties} />
+      <path d="M20 9 L24 4.5 L28 9 L24 13 Z" fill={IVORY} stroke={GOLD} strokeWidth={0.8} />
+    </svg>
+  );
+}
+
+function Head({ label, title }: { label?: string; title: string }) {
+  return (
+    <div className="mb-10 text-center">
+      <div {...rv("fade")}>
+        <Sprig />
+      </div>
+      {label && <p {...rv("fade", 100)} className="mt-4" style={{ ...caps, color: GOLD }}>{label}</p>}
+      <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1.18, color: IVORY, marginTop: label ? 12 : 16 }} />
+    </div>
+  );
+}
+
+function Sec({ id, children, style }: { id: string; children: ReactNode; style?: CSSProperties }) {
+  return (
+    <section id={id} className="relative px-6 py-16 scroll-mt-4" style={style}>
       {children}
     </section>
   );
@@ -58,8 +173,8 @@ function GoldLink({ href, children, external }: { href: string; children: ReactN
     <a
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 transition-colors hover:bg-[#D9C3A0] hover:text-black"
-      style={{ ...caps, fontSize: 11, color: GOLD, border: `1px solid ${GOLD}` }}
+      className="inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 transition-opacity active:opacity-80"
+      style={{ ...caps, fontSize: 11, color: BLACK, background: GOLD_FILL, boxShadow: "0 12px 28px -14px rgba(217,195,160,0.6)" }}
     >
       {children}
     </a>
@@ -73,14 +188,15 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
   const lang = defaultLang;
   const inv = buildInvite(wedding, lang, "man");
   const t = inv.t;
-  const grain = useTexture(() => grainUrl(0.08, "#ffffff"), []);
+  const grain = useTexture(() => grainUrl(0.06, "#ffffff"), []);
   const [view, setView] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const scrolled = useScrolledPast();
   const rsvpBox = useRef<HTMLDivElement>(null);
-  const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([GOLD, GOLD_DEEP, "#FFF3DC", "#8C7A5B"], rsvpBox.current));
+  const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([GOLD, GOLD_DEEP, "#FFF3DC", IVORY], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [q, setQ] = useState(0);
+  const initials = inv.names.map((nm) => nm.charAt(0).toUpperCase()).filter(Boolean);
 
   // wish slider: auto-advance
   const total = wishes.list.length;
@@ -91,18 +207,15 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
   }, [total]);
   useEffect(() => setQ(0), [total]);
 
-  let n = 0;
-  const num = () => ROMAN[n++] ?? String(n);
-
   const jump = (id: string) => {
     setMenu(false);
     window.setTimeout(() => goTo(id), 60);
   };
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden" style={{ background: BLACK, color: IVORY, fontFamily: SANS }}>
+    <div className="relative min-h-screen overflow-x-hidden" style={{ background: BLACK, color: IVORY, fontFamily: SANS, fontVariantNumeric: "lining-nums" }}>
       <StaticCss css={FONTS} />
-      {grain && <div aria-hidden className="pointer-events-none fixed inset-0 z-[1] opacity-60 mix-blend-overlay" style={{ backgroundImage: `url(${grain})` }} />}
+      {grain && <div aria-hidden className="pointer-events-none fixed inset-0 z-[1] opacity-50 mix-blend-overlay" style={{ backgroundImage: `url(${grain})` }} />}
       {inv.locked && <PaymentLock text={t.locked} font={DISPLAY} />}
       <FloatingMusic src={inv.song} color={GOLD} background="rgba(20,20,22,0.88)" />
 
@@ -111,10 +224,8 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         type="button"
         onClick={() => setMenu(true)}
         aria-label={t.menu}
-        className="fixed top-4 z-[70] flex h-11 w-11 items-center justify-center transition-all"
+        className="fixed top-4 z-[70] flex h-11 w-11 items-center justify-center rounded-full transition-all"
         style={{
-          ...caps,
-          fontSize: 10.5,
           right: "max(16px, calc(50vw - 240px + 16px))",
           color: GOLD,
           border: `1px solid ${LINE}`,
@@ -124,23 +235,23 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
           pointerEvents: scrolled ? "auto" : "none",
         }}
       >
-        <span className="text-[17px] leading-none">☰</span>
+        <span className="text-[16px] leading-none">☰</span>
       </button>
       {menu && (
         <div className="fixed inset-0 z-[80] flex justify-center" style={{ background: "rgba(8,8,9,0.97)" }} role="dialog" aria-modal="true" aria-label={t.menu}>
           <div className="flex w-full max-w-[480px] flex-col px-8 py-8">
             <div className="flex items-center justify-between">
-              <span style={{ fontFamily: DISPLAY, fontSize: 20, color: GOLD }}>{inv.initials}</span>
+              <Monogram initials={initials} size={22} />
               <button type="button" onClick={() => setMenu(false)} style={{ ...caps, color: GOLD }}>
                 ✕ {t.close}
               </button>
             </div>
             <ol className="mt-12 flex-1 space-y-1 overflow-y-auto">
-              {inv.sections.map((s, i) => (
+              {inv.sections.map((s) => (
                 <li key={s.id}>
-                  <button type="button" onClick={() => jump(s.id)} className="flex w-full items-baseline gap-5 py-3 text-left" style={{ borderBottom: `1px solid ${LINE}` }}>
-                    <span style={{ ...caps, color: GOLD_DEEP, width: 36 }}>{ROMAN[i]}</span>
-                    <span style={{ fontFamily: DISPLAY, fontSize: 28 }}>{s.label}</span>
+                  <button type="button" onClick={() => jump(s.id)} className="flex w-full items-center gap-5 py-3 text-left" style={{ borderBottom: `1px solid ${LINE}` }}>
+                    <svg aria-hidden viewBox="0 0 24 24" width={12} height={12} fill={GOLD_DEEP}><path d={HEART} /></svg>
+                    <span style={{ fontFamily: DISPLAY, fontSize: 27 }}>{s.label}</span>
                   </button>
                 </li>
               ))}
@@ -149,43 +260,46 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </div>
       )}
 
-      {/* ─── HERO ─── */}
-      <header id={S.hero} className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden px-6 pb-12">
+      {/* ─── HERO: full-colour photo, petals, monogram in a wreath ─── */}
+      <header id={S.hero} className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden px-6 pt-8 pb-12">
         {inv.mainPhoto && (
-          <img src={inv.mainPhoto} alt="" className="absolute inset-0 h-full w-full object-cover hero-kenburns" style={{ filter: "grayscale(1) contrast(1.08) brightness(0.8)" }} />
+          <img src={inv.mainPhoto} alt="" className="absolute inset-0 h-full w-full object-cover hero-kenburns" style={{ filter: "saturate(0.92) brightness(0.88)" }} />
         )}
-        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(12,12,13,0.55) 0%, rgba(12,12,13,0.1) 35%, rgba(12,12,13,0.85) 75%, #0C0C0D 100%)" }} />
-        <CanvasFx kind="dust" colors={[GOLD, "#FFF3DC"]} density={0.8} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(12,12,13,0.6) 0%, rgba(12,12,13,0.05) 26%, rgba(12,12,13,0.1) 46%, rgba(12,12,13,0.82) 76%, #0C0C0D 100%)" }} />
+        <CanvasFx kind="petals" colors={[IVORY, "#E9CFC0", GOLD]} density={0.45} />
 
-        <div className="absolute left-6 right-6 top-5 flex items-center justify-between hero-in">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ border: `1px solid ${GOLD}`, fontFamily: DISPLAY, fontSize: 15, color: GOLD }}>
-            {inv.initials.replace(/ /g, "")}
-          </span>
+        <div className="relative mx-auto hero-in">
+          <Wreath size={104} onLoad delay={200}>
+            <Monogram initials={initials} size={22} />
+          </Wreath>
         </div>
 
         <div className="relative text-center">
-          <h1 className="hero-in" style={{ fontFamily: DISPLAY, fontSize: "clamp(48px, 14vw, 68px)", lineHeight: 1, ["--d" as string]: "400ms" }}>
+          <h1 className="hero-in" style={{ fontFamily: DISPLAY, fontSize: "clamp(44px, 13vw, 64px)", lineHeight: 1.04, textShadow: "0 2px 24px rgba(0,0,0,0.45)", ["--d" as string]: "400ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
-                <span className="my-3 flex items-center justify-center gap-4" style={{ fontSize: 22, color: GOLD }}>
-                  <span className="h-px w-14" style={{ background: GOLD }} />&amp;<span className="h-px w-14" style={{ background: GOLD }} />
-                </span>
+                <span className="my-1 block" style={{ fontFamily: SCRIPT, fontSize: 58, lineHeight: 1, color: GOLD }}>&amp;</span>
                 {inv.names[1]}
               </>
             )}
           </h1>
           {inv.date && (
-            <p className="hero-in mt-7" style={{ ...caps, fontSize: 13, letterSpacing: "0.5em", color: IVORY, ["--d" as string]: "650ms" }}>
-              {inv.dots.replace(/ · /g, " · ")}
-            </p>
+            <div className="hero-in mt-7 flex items-center justify-center gap-4" style={{ ["--d" as string]: "650ms" }}>
+              <span className="h-px w-10" style={{ background: GOLD }} />
+              <span style={{ ...caps, fontSize: 12.5, letterSpacing: "0.4em", color: IVORY }}>{inv.dots}</span>
+              <span className="h-px w-10" style={{ background: GOLD }} />
+            </div>
           )}
         </div>
       </header>
 
       {/* ─── INVITATION ─── */}
       <Sec id={S.invite}>
-        <div {...rv("blur")} className="mx-auto max-w-[380px] text-center">
+        <div {...rv("fade")}>
+          <Rings />
+        </div>
+        <div {...rv("blur")} className="mx-auto mt-8 max-w-[380px] text-center">
           {inv.invitation.split("\n").map((line, i) => (
             <p key={i} className={i ? "mt-4" : ""} style={{ fontSize: i ? 16 : 18, lineHeight: 1.8, fontWeight: 300, color: i ? MUTED : IVORY }}>
               {line}
@@ -202,24 +316,21 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
 
       {divider}
 
-      {/* ─── DATE ─── */}
+      {/* ─── DATE: the day inside a laurel wreath ─── */}
       {inv.date && (
-        <Sec id={S.date}>
-          <Head n={num()} label={t.date} title={t.save} />
-          <div {...rv("zoom")} className="relative mx-auto max-w-[360px] px-6 py-10 text-center" style={{ border: `1px solid ${LINE}` }}>
-            <span className="absolute -top-px left-1/2 h-px w-24 -translate-x-1/2" style={{ background: GOLD }} />
-            <p style={{ ...caps, color: GOLD }}>{inv.weekday}</p>
-            <div className="mt-3 flex items-center justify-center gap-5">
-              <span style={{ ...caps, color: MUTED, writingMode: "vertical-rl", transform: "rotate(180deg)" }}>{inv.month}</span>
-              <span style={{ fontFamily: DISPLAY, fontSize: 150, lineHeight: 0.9, color: IVORY }}>{inv.date.day}</span>
-              <span style={{ ...caps, color: MUTED, writingMode: "vertical-rl" }}>{inv.date.year}</span>
-            </div>
-            {inv.date.time && (
-              <p className="mt-5" style={{ ...caps, color: GOLD }}>
-                {t.startsAt} · {inv.date.time}
-              </p>
-            )}
+        <Sec id={S.date} style={{ background: `radial-gradient(ellipse at 50% 45%, rgba(217,195,160,0.1) 0%, transparent 60%)` }}>
+          <Head label={t.date} title={t.save} />
+          <div {...rv("zoom")} className="mx-auto w-fit">
+            <Wreath size={272}>
+              <span style={{ ...caps, fontSize: 10.5, color: GOLD }}>{inv.month}</span>
+              <span className="my-1" style={{ fontFamily: DISPLAY, fontSize: 88, lineHeight: 1, color: IVORY }}>{inv.date.day}</span>
+              <span style={{ ...caps, fontSize: 10.5, color: MUTED }}>{inv.date.year}</span>
+            </Wreath>
           </div>
+          <p {...rv("fade")} className="mt-6 text-center" style={{ ...caps, color: GOLD }}>
+            {inv.weekday}
+            {inv.date.time ? ` · ${t.startsAt} ${inv.date.time}` : ""}
+          </p>
           <LiveCountdown date={inv.date?.date}>
             {(cd) => cd && cd.state !== "past" && (
             <div {...rv("rise", 100)} className="mx-auto mt-10 max-w-[360px] text-center tabular-nums">
@@ -243,12 +354,16 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       {/* ─── PROGRAM ─── */}
       {inv.has.program && (
         <Sec id={S.program}>
-          <Head n={num()} label={t.program} title={t.programFull} />
-          <ul className="mx-auto max-w-[380px]">
+          <Head label={t.program} title={t.programFull} />
+          <ul className="relative mx-auto max-w-[380px]">
+            <span aria-hidden className="absolute top-6 bottom-6 w-px" style={{ left: 88, background: LINE }} />
             {inv.program.map((p, i) => (
-              <li key={i} {...rv("rise", i * 80)} className="flex items-baseline gap-6 py-5" style={{ borderTop: `1px solid ${LINE}`, borderBottom: i === inv.program.length - 1 ? `1px solid ${LINE}` : undefined }}>
-                <span style={{ fontFamily: DISPLAY, fontSize: 26, color: GOLD, minWidth: 78 }}>{p.time || "—"}</span>
-                <span style={{ fontSize: 16, fontWeight: 400 }}>{p.title}</span>
+              <li key={i} {...rv("rise", i * 80)} className="relative grid grid-cols-[78px_20px_1fr] items-center gap-x-0 py-4">
+                <span className="pr-3 text-right" style={{ fontFamily: DISPLAY, fontSize: 23, color: GOLD }}>{p.time || "—"}</span>
+                <span className="flex justify-center">
+                  <svg aria-hidden viewBox="0 0 24 24" width={12} height={12} fill={GOLD} style={{ filter: "drop-shadow(0 0 6px rgba(217,195,160,0.6))" }}><path d={HEART} /></svg>
+                </span>
+                <span className="pl-3" style={{ fontSize: 16, fontWeight: 400 }}>{p.title}</span>
               </li>
             ))}
           </ul>
@@ -260,19 +375,12 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       {/* ─── VENUE ─── */}
       {inv.has.venue && (
         <Sec id={S.venue}>
-          <Head n={num()} label={t.venue} title={inv.venueName ?? t.venueFull} />
+          <Head label={t.venue} title={inv.venueName ?? t.venueFull} />
           {inv.venuePhoto && (
-            <div {...rv("curtain")} className="relative mx-auto max-w-[380px]">
-              <div>
-                <div className="relative">
-                  <span className="absolute -right-3 -bottom-3 left-3 top-3" style={{ border: `1px solid ${GOLD}` }} />
-                  <img src={inv.venuePhoto} alt="" loading="lazy" className="relative block aspect-[4/3] w-full object-cover" style={{ filter: "grayscale(1) contrast(1.05)" }} />
-                </div>
-              </div>
-            </div>
+            <img {...rv("zoom")} src={inv.venuePhoto} alt="" loading="lazy" className="mx-auto block aspect-[4/3] w-full max-w-[400px] rounded-[24px] object-cover" style={{ boxShadow: "0 30px 60px -30px rgba(0,0,0,0.9)" }} />
           )}
           {inv.venueAddress && (
-            <p {...rv("fade")} className="mt-10 text-center" style={{ fontSize: 16, fontWeight: 300, color: MUTED }}>
+            <p {...rv("fade")} className="mt-8 text-center" style={{ fontSize: 16, fontWeight: 300, color: MUTED }}>
               {inv.venueAddress}
             </p>
           )}
@@ -284,23 +392,23 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </Sec>
       )}
 
-      {/* ─── COUPLE ─── */}
+      {/* ─── COUPLE: arched portraits ─── */}
       {inv.has.couple && (
         <Sec id={S.couple}>
-          <Head n={num()} label={t.couple} title={inv.coupleLine} />
+          <Head label={t.couple} title={inv.coupleLine} />
           {inv.couple.length > 0 && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className={`mx-auto grid max-w-[400px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[220px] grid-cols-1"}`}>
               {inv.couple.map((p, i) => (
-                <figure key={i} {...rv(i ? "right" : "left")} className={i ? "mt-12" : ""}>
+                <figure key={i} {...rv("rise", i * 120)} className={`text-center ${i ? "mt-12" : ""}`}>
                   {p.photo ? (
-                    <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full object-cover" style={{ filter: "grayscale(1)" }} />
+                    <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full rounded-t-full rounded-b-[18px] object-cover" style={{ boxShadow: "0 24px 44px -26px rgba(0,0,0,0.9)" }} />
                   ) : (
-                    <div className="aspect-[3/4] w-full" style={{ background: PANEL }} />
+                    <div className="aspect-[3/4] w-full rounded-t-full rounded-b-[18px]" style={{ background: PANEL }} />
                   )}
                   <figcaption className="mt-4">
                     <p style={{ fontFamily: DISPLAY, fontSize: 22 }}>{p.name}</p>
                     {p.link && (
-                      <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ ...caps, fontSize: 9.5, color: GOLD }}>
+                      <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ ...caps, fontSize: 9.5, letterSpacing: "0.14em", color: GOLD }}>
                         {p.handle}
                       </a>
                     )}
@@ -311,7 +419,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
           )}
           {inv.poem && (
             <blockquote {...rv("blur")} className="mx-auto mt-14 max-w-[360px] text-center" style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 1.6, color: IVORY }}>
-              <span className="block" style={{ fontSize: 60, lineHeight: 0.6, color: GOLD }}>“</span>
+              <svg aria-hidden viewBox="0 0 24 24" width={18} height={18} fill={GOLD} className="mx-auto mb-4 block"><path d={HEART} /></svg>
               {inv.poem.split("\n").map((l, i) => (
                 <span key={i} className="block">{l}</span>
               ))}
@@ -320,17 +428,18 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </Sec>
       )}
 
-      {/* ─── GALLERY: film strip ─── */}
+      {/* ─── GALLERY: a swipeable row ─── */}
       {inv.has.gallery && (
         <section id={S.gallery} className="relative py-16 scroll-mt-4">
           <div className="px-6">
-            <Head n={num()} label={t.gallery} title={t.galleryTitle} />
+            <Head label={t.gallery} title={t.galleryTitle} />
           </div>
           <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4" style={{ scrollbarWidth: "none" }}>
             {inv.gallery.map((src, i) => (
-              <button key={i} type="button" onClick={() => setView(i)} className="relative w-[78%] shrink-0 snap-center text-left">
+              <button key={i} type="button" onClick={() => setView(i)} className="relative w-[78%] shrink-0 snap-center overflow-hidden rounded-[24px] text-left">
                 <img src={src} alt="" loading="lazy" className="block aspect-[3/4] w-full object-cover" />
-                <span className="absolute bottom-3 left-3" style={{ ...caps, fontSize: 10, color: IVORY }}>
+                <span className="absolute inset-x-0 bottom-0 h-20" style={{ background: "linear-gradient(180deg, transparent, rgba(12,12,13,0.65))" }} />
+                <span className="absolute bottom-4 left-5" style={{ ...caps, fontSize: 10, color: IVORY }}>
                   {pad2(i + 1)} / {pad2(inv.gallery.length)}
                 </span>
               </button>
@@ -342,10 +451,10 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       {/* ─── INFO ─── */}
       {inv.has.info && (
         <Sec id={S.info}>
-          <Head n={num()} label={t.info} title={t.infoTitle} />
+          <Head label={t.info} title={t.infoTitle} />
           <dl className="mx-auto max-w-[380px]">
             {inv.info.map((it, i) => (
-              <div key={i} {...rv("rise", i * 80)} className="py-5" style={{ borderTop: `1px solid ${LINE}` }}>
+              <div key={i} {...rv("rise", i * 80)} className="py-5 text-center" style={{ borderTop: i ? `1px solid ${LINE}` : undefined }}>
                 <dt style={{ ...caps, color: GOLD }}>{it.title}</dt>
                 <dd className="mt-2" style={{ fontSize: 16, fontWeight: 300, lineHeight: 1.7 }}>{it.text}</dd>
               </div>
@@ -363,14 +472,12 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
 
       {/* ─── RSVP ─── */}
       <Sec id={S.rsvp}>
-        <p aria-hidden className="text-center" style={{ fontFamily: DISPLAY, fontSize: 64, lineHeight: 1, color: "transparent", WebkitTextStroke: `1px ${GOLD}` }}>
-          R.S.V.P.
-        </p>
-        <Head n={num()} label={t.rsvp} title={t.rsvpTitle} />
-        <div ref={rsvpBox} {...rv("rise")} className="mx-auto max-w-[380px]">
+        <Head label={t.rsvp} title={t.rsvpTitle} />
+        <div ref={rsvpBox} {...rv("rise")} className="mx-auto max-w-[390px] rounded-[26px] px-6 py-8" style={{ background: PANEL, border: `1px solid ${LINE}`, boxShadow: "0 30px 60px -36px rgba(0,0,0,0.9)" }}>
           {rsvp.done ? (
-            <div className="py-8 text-center" style={{ border: `1px solid ${LINE}` }}>
-              <p style={{ fontFamily: DISPLAY, fontSize: 40, color: GOLD }}>{rsvp.t.thanks}</p>
+            <div className="py-6 text-center">
+              <Rings size={72} />
+              <p className="mt-5" style={{ fontFamily: DISPLAY, fontSize: 40, color: GOLD }}>{rsvp.t.thanks}</p>
               <p className="mt-2" style={{ color: MUTED }}>{rsvp.t.received}</p>
               <button type="button" onClick={rsvp.again} className="mt-6" style={{ ...caps, fontSize: 10, color: GOLD, borderBottom: `1px solid ${GOLD}` }}>
                 {rsvp.t.another}
@@ -390,7 +497,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
                 />
               </label>
               <p className="mt-9" style={{ ...caps, fontSize: 10, color: GOLD }}>{rsvp.t.question}</p>
-              <div role="radiogroup" className="mt-3">
+              <div role="radiogroup" className="mt-3 space-y-2">
                 {rsvp.t.options.map((o) => {
                   const on = rsvp.status === o.value;
                   return (
@@ -400,14 +507,16 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
                       role="radio"
                       aria-checked={on}
                       onClick={() => rsvp.setStatus(o.value)}
-                      className="flex w-full items-center gap-4 py-4 text-left"
-                      style={{ borderBottom: `1px solid ${LINE}` }}
+                      className="flex w-full items-center gap-4 rounded-2xl px-4 py-3.5 text-left transition-colors duration-300"
+                      style={{ border: `1px solid ${on ? GOLD : LINE}`, background: on ? "rgba(217,195,160,0.1)" : "transparent" }}
                     >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center" style={{ border: `1px solid ${GOLD}`, background: on ? GOLD : "transparent" }}>
-                        {on && <span style={{ color: BLACK, fontSize: 12 }}>✓</span>}
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ border: `1px solid ${GOLD}` }}>
+                        <span className="h-2.5 w-2.5 rounded-full transition-transform duration-300" style={{ background: GOLD, transform: `scale(${on ? 1 : 0})` }} />
                       </span>
-                      <span style={{ fontFamily: DISPLAY, fontSize: 21, color: on ? GOLD : IVORY }}>{o.label}</span>
-                      <span className="ml-auto text-[12px]" style={{ color: MUTED }}>{o.desc}</span>
+                      <span>
+                        <span className="block" style={{ fontFamily: DISPLAY, fontSize: 19, color: on ? GOLD : IVORY }}>{o.label}</span>
+                        {o.desc && <span className="block text-[12.5px]" style={{ color: MUTED }}>{o.desc}</span>}
+                      </span>
                     </button>
                   );
                 })}
@@ -417,8 +526,13 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
                 type="button"
                 onClick={rsvp.submit}
                 disabled={!rsvp.canSubmit}
-                className="mt-9 w-full py-4 transition-colors disabled:opacity-35"
-                style={{ ...caps, fontSize: 12, color: BLACK, background: GOLD }}
+                className="mt-8 w-full rounded-full py-4 transition-all duration-300"
+                style={{
+                  ...caps,
+                  fontSize: 12,
+                  color: rsvp.canSubmit || rsvp.loading ? BLACK : MUTED,
+                  background: rsvp.canSubmit || rsvp.loading ? GOLD_FILL : "rgba(217,195,160,0.14)",
+                }}
               >
                 {rsvp.loading ? rsvp.t.sending : rsvp.t.send}
               </button>
@@ -427,15 +541,15 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </div>
       </Sec>
 
-      {/* ─── WISHES: quote slider ─── */}
+      {/* ─── WISHES: one at a time ─── */}
       <Sec id={S.wishes}>
-        <Head n={num()} label={t.wishes} title={t.wishesTitle} />
+        <Head label={t.wishes} title={t.wishesTitle} />
         <div {...rv("blur")} className="mx-auto max-w-[380px] text-center">
           {total === 0 ? (
             <p style={{ fontFamily: DISPLAY, fontSize: 22, color: MUTED }}>{wishes.t.empty}</p>
           ) : (
             <div>
-              <span className="block" style={{ fontFamily: DISPLAY, fontSize: 90, lineHeight: 0.6, color: GOLD }}>“</span>
+              <svg aria-hidden viewBox="0 0 24 24" width={26} height={26} fill={GOLD} className="mx-auto mb-5 block heart-beat"><path d={HEART} /></svg>
               <div className="grid">
                 {wishes.list.map((m, i) => (
                   <figure
@@ -484,7 +598,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
               <span className="text-[12px]" style={{ color: wishes.error ? "#f87171" : GOLD }}>
                 {wishes.error || (wishes.sent ? wishes.t.sent : `${wishes.text.length}/${WISH_MAX}`)}
               </span>
-              <button type="button" onClick={wishes.submit} disabled={!wishes.canSubmit} className="px-6 py-3 disabled:opacity-35" style={{ ...caps, fontSize: 11, color: GOLD, border: `1px solid ${GOLD}` }}>
+              <button type="button" onClick={wishes.submit} disabled={!wishes.canSubmit} className="rounded-full px-7 py-3 transition-opacity disabled:opacity-35" style={{ ...caps, fontSize: 11, color: GOLD, border: `1px solid ${GOLD}` }}>
                 {wishes.loading ? wishes.t.sending : wishes.t.send}
               </button>
             </div>
@@ -496,16 +610,18 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       <footer className="relative overflow-hidden px-8 pt-16 pb-24" style={{ background: PANEL, borderTop: `1px solid ${LINE}` }}>
         <CanvasFx kind="dust" colors={[GOLD]} density={0.5} />
         <div className="relative text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full" style={{ border: `1px solid ${GOLD}`, fontFamily: DISPLAY, fontSize: 18, color: GOLD }}>
-            {inv.initials.replace(/ /g, "")}
-          </span>
+          <div {...rv("zoom")} className="mx-auto w-fit">
+            <Wreath size={132}>
+              <Monogram initials={initials} size={28} />
+            </Wreath>
+          </div>
           <p className="mt-6" style={{ fontFamily: DISPLAY, fontSize: 30 }}>{t.footer}</p>
           <p className="mt-2" style={{ ...caps, color: MUTED }}>{inv.coupleLine}</p>
         </div>
         <FooterNote
           t={t}
           className="relative mt-12"
-          theme={{ color: IVORY, muted: MUTED, accent: GOLD, line: LINE, font: SANS, display: DISPLAY, button: { border: `1px solid ${GOLD}`, color: GOLD, background: "transparent", borderRadius: 0 } }}
+          theme={{ color: IVORY, muted: MUTED, accent: GOLD, line: LINE, font: SANS, display: DISPLAY, button: { background: GOLD_FILL, color: BLACK, borderRadius: 999 } }}
         />
       </footer>
 

@@ -8,7 +8,7 @@ import Noir from "@/components/templates/designs/Noir";
 import Polaroid from "@/components/templates/designs/Polaroid";
 import Rosa from "@/components/templates/designs/Rosa";
 import Riviera from "@/components/templates/designs/Riviera";
-import Celestial from "@/components/templates/designs/Celestial";
+import Lettre from "@/components/templates/designs/Lettre";
 import Amour from "@/components/templates/designs/Amour";
 import Aspan from "@/components/templates/designs/Aspan";
 import Saukele from "@/components/templates/designs/Saukele";
@@ -40,7 +40,7 @@ function renderTemplate(wedding: Wedding, lang: Lang) {
     case "blush":
       return <Riviera key={lang} {...props} />;
     case "midnight":
-      return <Celestial key={lang} {...props} />;
+      return <Lettre key={lang} {...props} />;
     case "terracotta":
       return <Amour key={lang} {...props} />;
     case "azure":

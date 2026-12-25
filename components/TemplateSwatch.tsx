@@ -1,19 +1,42 @@
-/** Small "mini invitation" thumbnail for a template: its colour gradient with
- *  a framed card in the middle. Used on the home page and on /preview. */
+import type { Template } from "@/lib/supabase";
+import { CanvasFx, type FxKind } from "@/components/templates/kit/canvas";
+
+/** Each design's own moving layer, in its colours (the same effect the
+ *  invitation itself uses). The canvas pauses when it is off screen. */
+const FX: Record<Template, { kind: FxKind; colors: string[]; density?: number }> = {
+  romantic: { kind: "petals", colors: ["#FFFFFF", "#F6B7C8", "#E3D3FA"] },
+  luxury: { kind: "petals", colors: ["#F3EEE6", "#E9CFC0", "#D9C3A0"] },
+  bohemian: { kind: "confetti", colors: ["#E9C46A", "#E39B7B", "#B7C9A8", "#ADC4E6"] },
+  sage: { kind: "petals", colors: ["#FFFFFF", "#F2A7B4", "#E2809A"] },
+  blush: { kind: "bokeh", colors: ["#FFFFFF", "#F2C94C", "#DCE8F7"], density: 2 },
+  midnight: { kind: "dust", colors: ["#FFFFFF", "#E2CB9B"], density: 2 },
+  terracotta: { kind: "bokeh", colors: ["#FFE2C6", "#F4C7B0", "#FFFFFF"], density: 2 },
+  azure: { kind: "clouds", colors: ["#FFFFFF"], density: 0.9 },
+  saukele: { kind: "dust", colors: ["#FFF3D6", "#D9C095", "#B08A4E"], density: 2 },
+  aqqu: { kind: "feathers", colors: ["#FFFFFF", "#ECE8E1"], density: 2 },
+};
+
+/** Small "mini invitation" thumbnail for a template: its colour gradient,
+ *  its moving canvas layer (when `id` is given) and a framed card in the
+ *  middle. Used on the home page, on /preview and in the forms. */
 export default function TemplateSwatch({
+  id,
   swatch,
   number,
   className = "",
   large = false,
 }: {
+  id?: Template;
   swatch: string;
   number: number;
   className?: string;
   large?: boolean;
 }) {
   const shadow = "0 1px 6px rgba(0,0,0,0.35)";
+  const fx = id ? FX[id] : undefined;
   return (
-    <div className={`relative ${className}`} style={{ background: swatch }}>
+    <div className={`relative overflow-hidden ${className}`} style={{ background: swatch }}>
+      {fx && <CanvasFx kind={fx.kind} colors={fx.colors} density={fx.density ?? 1.5} />}
       <div
         className="absolute rounded-xl flex flex-col items-center justify-center text-center"
         style={{

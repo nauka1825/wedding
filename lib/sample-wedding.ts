@@ -64,9 +64,9 @@ export const TEMPLATE_LIST: {
     id: "midnight",
     kind: "toi",
     number: 6,
-    name: "Celestial",
-    desc: "Түнгі аспан · Жұлдыздар · Ай",
-    swatch: "linear-gradient(135deg,#070B1E 0%,#1B1446 50%,#B9B4F0 85%,#F2D8A7 100%)",
+    name: "Lettre",
+    desc: "Хат · Балауыз мөр · Көк сия",
+    swatch: "linear-gradient(135deg,#F7F4EE 0%,#E3E9F1 35%,#5E7699 65%,#1F2D4D 100%)",
   },
   {
     id: "terracotta",
@@ -89,8 +89,8 @@ export const TEMPLATE_LIST: {
     kind: "uzatu",
     number: 9,
     name: "Сәукеле",
-    desc: "Ұзату · Бордо · Алтын ою",
-    swatch: "linear-gradient(135deg,#F7EBD3 0%,#D4A64A 40%,#5C1526 75%,#2A0710 100%)",
+    desc: "Ұзату · Кілегей · Алтын ою",
+    swatch: "linear-gradient(135deg,#F8F2EA 0%,#EFE4D4 35%,#B08A4E 68%,#5B1F2B 100%)",
   },
   {
     id: "aqqu",

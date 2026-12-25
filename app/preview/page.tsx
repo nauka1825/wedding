@@ -27,7 +27,7 @@ function Card({ t }: { t: Item }) {
       style={{ boxShadow: "0 8px 24px -16px rgba(11,53,86,0.5)", border: "1px solid rgba(11,53,86,0.06)" }}
     >
       <Link href={`/preview/${t.id}`} aria-label={t.name}>
-        <TemplateSwatch swatch={t.swatch} number={t.number} className="aspect-[4/5]" large />
+        <TemplateSwatch id={t.id} swatch={t.swatch} number={t.number} className="aspect-[4/5]" large />
       </Link>
       <div className="p-3 flex-1 flex flex-col">
         <p style={{ color: NAVY, fontSize: 14, fontWeight: 700 }}>{t.name}</p>
