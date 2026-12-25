@@ -146,7 +146,8 @@ export type FxKind =
   | "aurora"
   | "dots"
   | "rays"
-  | "bokeh";
+  | "bokeh"
+  | "butterflies";
 
 function makeFx(kind: FxKind, colors: string[], density: number): Make {
   const pick = (r: () => number) => colors[Math.floor(r() * colors.length) % colors.length];
@@ -353,6 +354,68 @@ function makeFx(kind: FxKind, colors: string[], density: number): Make {
             ctx.moveTo(0, -s * 0.9);
             ctx.quadraticCurveTo(s * 0.05, s * 0.2, -s * 0.05, s * 1.1);
             ctx.stroke();
+            ctx.restore();
+          }
+        };
+      }
+      case "butterflies": {
+        // colours: wing colours first, the last one is the body
+        const wings = colors.length > 1 ? colors.slice(0, -1) : colors;
+        const body = colors[colors.length - 1];
+        const ps = Array.from({ length: count(0.16, 9) }, () => ({
+          x: r() * w,
+          y: r() * h,
+          s: 8 + r() * 8,
+          vx: (r() < 0.5 ? -1 : 1) * (12 + r() * 16),
+          vy: -(5 + r() * 9),
+          ph: r() * Math.PI * 2,
+          f: 7 + r() * 5,
+          a: wings[Math.floor(r() * wings.length)],
+          b: wings[Math.floor(r() * wings.length)],
+        }));
+        const wing = (s: number, upper: boolean) => {
+          ctx.beginPath();
+          if (upper) {
+            ctx.moveTo(0, -0.05 * s);
+            ctx.bezierCurveTo(-0.2 * s, -0.7 * s, -0.9 * s, -0.95 * s, -1.02 * s, -0.5 * s);
+            ctx.bezierCurveTo(-1.1 * s, -0.12 * s, -0.66 * s, 0.06 * s, 0, 0);
+          } else {
+            ctx.moveTo(0, 0.04 * s);
+            ctx.bezierCurveTo(-0.48 * s, 0.07 * s, -0.82 * s, 0.36 * s, -0.68 * s, 0.66 * s);
+            ctx.bezierCurveTo(-0.54 * s, 0.9 * s, -0.2 * s, 0.62 * s, 0, 0.1 * s);
+          }
+          ctx.fill();
+        };
+        return (t, dt) => {
+          for (const p of ps) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.x < -30) p.x = w + 30;
+            if (p.x > w + 30) p.x = -30;
+            if (p.y < -30) {
+              p.y = h + 30;
+              p.x = r() * w;
+            }
+            const x = p.x + Math.sin(t * 0.9 + p.ph) * 10;
+            const y = p.y + Math.sin(t * 2.1 + p.ph) * 6;
+            // wings fold towards the body and open again
+            const flap = 0.2 + 0.8 * Math.abs(Math.cos(t * p.f + p.ph));
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate((p.vx > 0 ? 0.35 : -0.35) + Math.sin(t * 1.1 + p.ph) * 0.15);
+            for (const side of [-1, 1]) {
+              ctx.save();
+              ctx.scale(side * flap, 1);
+              ctx.fillStyle = rgba(p.a, 0.82);
+              wing(p.s, true);
+              ctx.fillStyle = rgba(p.b, 0.78);
+              wing(p.s, false);
+              ctx.restore();
+            }
+            ctx.fillStyle = rgba(body, 0.75);
+            ctx.beginPath();
+            ctx.ellipse(0, 0.1 * p.s, 0.07 * p.s, 0.42 * p.s, 0, 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
           }
         };

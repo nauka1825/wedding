@@ -1,5 +1,6 @@
 import type { Template } from "@/lib/supabase";
 import { CanvasFx, type FxKind } from "@/components/templates/kit/canvas";
+import { isUzatuTemplate } from "@/lib/sample-wedding";
 
 /** Each design's own moving layer, in its colours (the same effect the
  *  invitation itself uses). The canvas pauses when it is off screen. */
@@ -11,9 +12,9 @@ const FX: Record<Template, { kind: FxKind; colors: string[]; density?: number }>
   blush: { kind: "bokeh", colors: ["#FFFFFF", "#F2C94C", "#DCE8F7"], density: 2 },
   midnight: { kind: "dust", colors: ["#FFFFFF", "#E2CB9B"], density: 2 },
   terracotta: { kind: "bokeh", colors: ["#FFE2C6", "#F4C7B0", "#FFFFFF"], density: 2 },
-  azure: { kind: "clouds", colors: ["#FFFFFF"], density: 0.9 },
-  saukele: { kind: "dust", colors: ["#FFF3D6", "#D9C095", "#B08A4E"], density: 2 },
-  aqqu: { kind: "feathers", colors: ["#FFFFFF", "#ECE8E1"], density: 2 },
+  azure: { kind: "bokeh", colors: ["#FFFFFF", "#F6E7E2", "#E3CBA0"], density: 2 },
+  saukele: { kind: "butterflies", colors: ["#FFFFFF", "#D9C8F2", "#F6CADB", "#4A2C63"], density: 2.5 },
+  aqqu: { kind: "petals", colors: ["#FFFFFF", "#F7B2BE", "#F29C8F"], density: 1.6 },
 };
 
 /** Small "mini invitation" thumbnail for a template: its colour gradient,
@@ -34,6 +35,8 @@ export default function TemplateSwatch({
 }) {
   const shadow = "0 1px 6px rgba(0,0,0,0.35)";
   const fx = id ? FX[id] : undefined;
+  // қыз ұзату has no groom: the bride's name alone, in bold
+  const uzatu = isUzatuTemplate(id);
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ background: swatch }}>
       {fx && <CanvasFx kind={fx.kind} colors={fx.colors} density={fx.density ?? 1.5} />}
@@ -61,15 +64,21 @@ export default function TemplateSwatch({
           style={{
             fontFamily: "'Cormorant Garamond', Georgia, serif",
             fontStyle: "italic",
-            fontWeight: 600,
-            fontSize: large ? 30 : 22,
+            fontWeight: uzatu ? 700 : 600,
+            fontSize: uzatu ? (large ? 34 : 24) : large ? 30 : 22,
             color: "#fff",
             lineHeight: 1.1,
             marginTop: 4,
             textShadow: shadow,
           }}
         >
-          Ж <span style={{ fontSize: large ? 20 : 15 }}>&amp;</span> А
+          {uzatu ? (
+            "Альбина"
+          ) : (
+            <>
+              Ж <span style={{ fontSize: large ? 20 : 15 }}>&amp;</span> А
+            </>
+          )}
         </span>
       </div>
       <span

@@ -10,9 +10,9 @@ import Rosa from "@/components/templates/designs/Rosa";
 import Riviera from "@/components/templates/designs/Riviera";
 import Lettre from "@/components/templates/designs/Lettre";
 import Amour from "@/components/templates/designs/Amour";
-import Aspan from "@/components/templates/designs/Aspan";
-import Saukele from "@/components/templates/designs/Saukele";
-import Aqqu from "@/components/templates/designs/Aqqu";
+import Inju from "@/components/templates/designs/Inju";
+import Kobelek from "@/components/templates/designs/Kobelek";
+import Qyzgaldaq from "@/components/templates/designs/Qyzgaldaq";
 
 export type { Lang };
 
@@ -43,16 +43,17 @@ function renderTemplate(wedding: Wedding, lang: Lang) {
       return <Lettre key={lang} {...props} />;
     case "terracotta":
       return <Amour key={lang} {...props} />;
+    // қыз ұзату: the keys are kept from the first designs (stored rows use them)
     case "azure":
-      return <Aspan {...props} />;
+      return <Inju {...props} />;
     case "saukele":
-      return <Saukele {...props} />;
+      return <Kobelek {...props} />;
     case "aqqu":
-      return <Aqqu {...props} />;
+      return <Qyzgaldaq {...props} />;
     case "romantic":
       return <Aurora key={lang} {...props} />;
     default:
       // Unknown or empty template: a ұзату row has no groom's name.
-      return (wedding.male_name || "").trim() ? <Aurora key={lang} {...props} /> : <Aspan {...props} />;
+      return (wedding.male_name || "").trim() ? <Aurora key={lang} {...props} /> : <Inju {...props} />;
   }
 }

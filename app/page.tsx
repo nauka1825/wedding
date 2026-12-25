@@ -13,8 +13,8 @@ import {
   FaPhoneAlt,
   FaEye,
   FaRing,
-  FaFeatherAlt,
 } from "react-icons/fa";
+import { GiButterfly } from "react-icons/gi";
 import { TOI_TEMPLATES, UZATU_TEMPLATES, TEMPLATE_LIST } from "@/lib/sample-wedding";
 import TemplateSwatch from "@/components/TemplateSwatch";
 import { SITE_PHONE as PHONE, SITE_TEL } from "@/lib/site";
@@ -88,12 +88,12 @@ const GROUPS: {
     title: "Қыз ұзату",
     desc: "Ұзату кешіне шақыру",
     href: "/uzatu",
-    icon: FaFeatherAlt,
+    icon: GiButterfly,
     items: UZATU_TEMPLATES,
-    bg: "linear-gradient(160deg, #EAF5FD 0%, #D9EBFA 50%, #FBF0DA 100%)",
-    accent: BLUE,
-    ink: NAVY,
-    fx: { kind: "feathers", colors: ["#FFFFFF", "#BFDDF4", "#EBD3A4"] },
+    bg: "linear-gradient(160deg, #F6F0FC 0%, #F6E4EE 52%, #FFEBE2 100%)",
+    accent: "#7350AE",
+    ink: "#4A2C63",
+    fx: { kind: "butterflies", colors: ["#D9C8F2", "#F6CADB", "#F7B2BE", "#4A2C63"] },
   },
 ];
 

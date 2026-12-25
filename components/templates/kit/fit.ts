@@ -18,6 +18,9 @@ export const EM = {
   cormorant: 0.56,
   ebGaramondItalic: 0.56,
   badScript: 0.52,
+  yeseva: 0.7,
+  loraItalicBold: 0.68,
+  alegreyaItalicBold: 0.58,
 } as const;
 
 /** Letters in the longest word (words split by spaces, dashes and "&"). */
