@@ -18,6 +18,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
 
@@ -244,7 +245,7 @@ function Head({ label, title }: { label?: string; title?: string }) {
         )}
         <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
       </div>
-      {title && <RevealWords as="h2" text={title} className="mt-4 block" style={{ ...italic, fontSize: 38, lineHeight: 1.12, color: WINE }} />}
+      {title && <RevealWords as="h2" text={title} className="mt-4 block" style={{ ...italic, fontSize: fitFont(title, "38px", EM.playfairItalic), lineHeight: 1.12, color: WINE }} />}
     </div>
   );
 }
@@ -283,7 +284,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
         <HeroPhoto src={inv.mainPhoto} fallback={PETAL} fade fadeHeight={26} />
 
         <div className="relative px-6">
-          <h1 className="relative mt-4 hero-in" style={{ ...italic, fontSize: "clamp(44px, 13vw, 62px)", lineHeight: 1.02, color: WINE, ["--d" as string]: "250ms" }}>
+          <h1 className="relative mt-4 hero-in" style={{ ...italic, fontSize: fitFont(inv.names, "clamp(44px, 13vw, 62px)", EM.playfairItalic), lineHeight: 1.02, color: WINE, ["--d" as string]: "250ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -427,7 +428,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
                     {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: PETAL }} />}
                   </div>
                   <figcaption className="mt-4">
-                    <p style={{ ...italic, fontSize: 23, lineHeight: 1.15, color: WINE }}>{p.name}</p>
+                    <p style={{ ...italic, fontSize: fitFont(p.name, "23px", EM.playfairItalic, 64, 2), lineHeight: 1.15, color: WINE }}>{p.name}</p>
                     {p.link && (
                       <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[12.5px] font-medium" style={{ color: ROSE }}>
                         {p.handle}
@@ -625,7 +626,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
         <Vine />
         <div className="relative px-6 pt-4">
           <p style={{ ...cap, color: "#F2A7B4" }}>{t.withLove}</p>
-          <p className="mt-3" style={{ ...italic, fontSize: 44, lineHeight: 1.08 }}>{inv.coupleLine}</p>
+          <p className="mt-3" style={{ ...italic, fontSize: fitFont(inv.names, "44px", EM.playfairItalic), lineHeight: 1.08 }}>{inv.coupleLine}</p>
           <p className="mt-3 text-[15px]" style={{ color: "rgba(255,244,241,0.75)" }}>{t.footer}</p>
           <FooterNote
             t={t}

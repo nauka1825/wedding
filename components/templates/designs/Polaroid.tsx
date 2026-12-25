@@ -17,6 +17,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
 
@@ -121,7 +122,7 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
               <span className="text-[11px] font-bold">{inv.date.year}</span>
             </div>
           )}
-          <h1 className="relative hero-in" style={{ fontFamily: HAND, fontSize: "clamp(48px, 15vw, 66px)", fontWeight: 700, lineHeight: 1.02, ["--d" as string]: "250ms" }}>
+          <h1 className="relative hero-in" style={{ fontFamily: HAND, fontSize: fitFont(inv.names, "clamp(48px, 15vw, 66px)", EM.caveatBold), fontWeight: 700, lineHeight: 1.02, ["--d" as string]: "250ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -257,7 +258,7 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
                     aspect="aspect-[3/4]"
                     caption={
                       <>
-                        {p.name}
+                        <span className="block" style={{ fontSize: fitFont(p.name, "1em", EM.caveat, 108, 2) }}>{p.name}</span>
                         {p.link && (
                           <a href={p.link} target="_blank" rel="noopener noreferrer" className="block text-[12px]" style={{ fontFamily: NOTE, color: RED }}>
                             {p.handle}

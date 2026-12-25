@@ -17,6 +17,7 @@ import { buildInvite, goTo, pad2, SECTION_IDS as S, type Lang } from "../kit/dat
 import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
 import { PaymentLock, useScrolledPast } from "../kit/nav";
 
@@ -155,7 +156,7 @@ function Head({ label, title }: { label?: string; title: string }) {
         <Sprig />
       </div>
       {label && <p {...rv("fade", 100)} className="mt-4" style={{ ...caps, color: GOLD }}>{label}</p>}
-      <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 1.18, color: IVORY, marginTop: label ? 12 : 16 }} />
+      <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontSize: fitFont(title, "34px", EM.prata), lineHeight: 1.18, color: IVORY, marginTop: label ? 12 : 16 }} />
     </div>
   );
 }
@@ -275,7 +276,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </div>
 
         <div className="relative text-center">
-          <h1 className="hero-in" style={{ fontFamily: DISPLAY, fontSize: "clamp(44px, 13vw, 64px)", lineHeight: 1.04, textShadow: "0 2px 24px rgba(0,0,0,0.45)", ["--d" as string]: "400ms" }}>
+          <h1 className="hero-in" style={{ fontFamily: DISPLAY, fontSize: fitFont(inv.names, "clamp(44px, 13vw, 64px)", EM.prata), lineHeight: 1.04, textShadow: "0 2px 24px rgba(0,0,0,0.45)", ["--d" as string]: "400ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -406,7 +407,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
                     <div className="aspect-[3/4] w-full rounded-t-full rounded-b-[18px]" style={{ background: PANEL }} />
                   )}
                   <figcaption className="mt-4">
-                    <p style={{ fontFamily: DISPLAY, fontSize: 22 }}>{p.name}</p>
+                    <p style={{ fontFamily: DISPLAY, fontSize: fitFont(p.name, "22px", EM.prata, 64, 2) }}>{p.name}</p>
                     {p.link && (
                       <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ ...caps, fontSize: 9.5, letterSpacing: "0.14em", color: GOLD }}>
                         {p.handle}

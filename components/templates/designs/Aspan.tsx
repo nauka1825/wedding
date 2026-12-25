@@ -16,6 +16,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 
@@ -42,7 +43,7 @@ function Head({ kicker, title }: { kicker?: string; title: string }) {
           {kicker}
         </p>
       )}
-      <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontSize: 38, lineHeight: 1.1, color: DEEP, marginTop: 8 }} />
+      <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontSize: fitFont(title, "38px", EM.alice), lineHeight: 1.1, color: DEEP, marginTop: 8 }} />
     </div>
   );
 }
@@ -92,7 +93,7 @@ export default function Aspan({ wedding }: { wedding: Wedding; defaultLang?: "kk
         <CanvasFx kind="clouds" colors={["#FFFFFF"]} density={1.2} style={softBottom} />
         <HeroPhoto src={inv.mainPhoto} fallback={SKY_TOP} fade fadeHeight={36} />
         <div className="relative -mt-6 px-6">
-          <h1 className="relative hero-in" style={{ fontFamily: SERIF, fontSize: "clamp(44px, 13vw, 60px)", lineHeight: 1.02, ["--d" as string]: "250ms" }}>
+          <h1 className="relative hero-in" style={{ fontFamily: SERIF, fontSize: fitFont(heroName, "clamp(44px, 13vw, 60px)", EM.alice), lineHeight: 1.02, ["--d" as string]: "250ms" }}>
             {heroName}
           </h1>
           {inv.date && (

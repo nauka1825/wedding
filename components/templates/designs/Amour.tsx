@@ -17,6 +17,7 @@ import { buildInvite, pad2, SECTION_IDS as S, type Lang } from "../kit/data";
 import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
@@ -82,7 +83,7 @@ function Head({ label, title }: { label: string; title: string }) {
   return (
     <div className="mb-10 text-center">
       <p {...rv("fade")} style={{ ...cap, color: MAUVE }}>{label}</p>
-      <RevealWords as="h2" text={title} className="mt-3 block" style={{ ...serif, fontSize: 40, lineHeight: 1.1, color: PLUM }} />
+      <RevealWords as="h2" text={title} className="mt-3 block" style={{ ...serif, fontSize: fitFont(title, "40px", EM.notoSerifDisplayItalic), lineHeight: 1.1, color: PLUM }} />
     </div>
   );
 }
@@ -116,7 +117,7 @@ export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Weddin
           />
         </HeroPhoto>
         <div className="relative -mt-4 px-6">
-          <h1 className="hero-in" style={{ ...serif, fontSize: "clamp(48px, 14vw, 66px)", lineHeight: 1, ["--d" as string]: "250ms" }}>
+          <h1 className="hero-in" style={{ ...serif, fontSize: fitFont(inv.names, "clamp(48px, 14vw, 66px)", EM.notoSerifDisplayItalic), lineHeight: 1, ["--d" as string]: "250ms" }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>
@@ -246,7 +247,7 @@ export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Weddin
                     {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: PEACH }} />}
                   </div>
                   <figcaption className="mt-4">
-                    <p style={{ ...serif, fontSize: 24, lineHeight: 1.15 }}>{p.name}</p>
+                    <p style={{ ...serif, fontSize: fitFont(p.name, "24px", EM.notoSerifDisplayItalic, 64, 2), lineHeight: 1.15 }}>{p.name}</p>
                     {p.link && (
                       <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[12.5px] font-medium" style={{ color: MAUVE }}>
                         {p.handle}
@@ -436,7 +437,7 @@ export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Weddin
         <div className="relative px-6 pt-12">
           <HeartLine color={PEACH} />
           <p className="mt-4" style={{ ...cap, color: PEACH }}>{t.withLove}</p>
-          <p className="mt-3" style={{ ...serif, fontSize: 46, lineHeight: 1.08 }}>
+          <p className="mt-3" style={{ ...serif, fontSize: fitFont(inv.names, "46px", EM.notoSerifDisplayItalic), lineHeight: 1.08 }}>
             {inv.names[0]}
             {inv.names[1] && (
               <>

@@ -35,6 +35,13 @@ html {
 input, textarea, select {
   -webkit-appearance: none;
 }
+
+/* Last resort for a word longer than the screen (a very long name, a link):
+   wrap it instead of letting it run off the side. Names are first shrunk to
+   fit (components/templates/kit/fit.ts), so this rarely applies. */
+h1, h2, h3, p, a, figcaption, blockquote, dt, dd, label {
+  overflow-wrap: anywhere;
+}
  
 /* ───────────── Scroll reveal (see components/templates/motion.tsx) ─────────────
    Uses the individual `translate` / `scale` properties so it never fights an

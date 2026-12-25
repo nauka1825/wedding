@@ -17,6 +17,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
 import { PaymentLock, useScrolledPast } from "../kit/nav";
 
@@ -99,7 +100,7 @@ function Head({ kicker, title }: { kicker?: string; title: string }) {
           <span className="h-px w-6" style={{ background: GOLD }} /> {kicker} <span className="h-px w-6" style={{ background: GOLD }} />
         </p>
       )}
-      <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 40, lineHeight: 1.08, color: CHERRY, marginTop: kicker ? 14 : 0 }} />
+      <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontWeight: 600, fontSize: fitFont(title, "40px", EM.cormorant), lineHeight: 1.08, color: CHERRY, marginTop: kicker ? 14 : 0 }} />
       <div {...rv("fade", 150)} className="mt-5">
         <Horn width={64} />
       </div>
@@ -192,7 +193,7 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
             <div className="hero-in" style={{ ["--d" as string]: "150ms" }}>
               <Horn width={96} onLoad delay={300} />
             </div>
-            <h1 className="relative mt-5 hero-in" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "clamp(46px, 14vw, 64px)", lineHeight: 1, color: CHERRY, ["--d" as string]: "300ms" }}>
+            <h1 className="relative mt-5 hero-in" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: fitFont(heroName, "clamp(46px, 14vw, 64px)", EM.cormorant), lineHeight: 1, color: CHERRY, ["--d" as string]: "300ms" }}>
               {heroName}
             </h1>
             {inv.date && (
@@ -217,7 +218,7 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
             {inv.organizer && (
               <div className="mt-9">
                 <p style={{ ...caps, fontSize: 10, color: GOLD }}>{t.hosts}</p>
-                <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 30, fontWeight: 600, color: CHERRY }}>{inv.organizer}</p>
+                <p className="mt-2" style={{ fontFamily: SERIF, fontSize: fitFont(inv.organizer, "30px", EM.cormorant, 56), fontWeight: 600, color: CHERRY }}>{inv.organizer}</p>
               </div>
             )}
           </div>
@@ -451,7 +452,7 @@ export default function Saukele({ wedding }: { wedding: Wedding; defaultLang?: "
               <Horn width={104} color={GOLD_SOFT} />
             </div>
             <p className="mt-6" style={{ ...caps, color: GOLD_SOFT }}>{t.withLove}</p>
-            <p className="mt-3" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 36, lineHeight: 1.12, color: NIGHT_TEXT }}>{inv.organizer ?? t.footer}</p>
+            <p className="mt-3" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: fitFont(inv.organizer ?? t.footer, "36px", EM.cormorant), lineHeight: 1.12, color: NIGHT_TEXT }}>{inv.organizer ?? t.footer}</p>
             <p className="mt-2 italic" style={{ fontFamily: SERIF, fontSize: 20, color: "rgba(243,233,220,0.7)" }}>{t.footer}</p>
             <FooterNote
               t={t}

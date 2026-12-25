@@ -16,6 +16,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 
@@ -55,7 +56,7 @@ function Heading({ kicker, title }: { kicker?: string; title: string }) {
       <RevealWords
         as="h2"
         text={title}
-        style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: 40, lineHeight: 1.05, color: INK, marginTop: 4 }}
+        style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: fitFont(title, "40px", EM.cormorantInfantItalic), lineHeight: 1.05, color: INK, marginTop: 4 }}
       />
     </div>
   );
@@ -130,7 +131,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
           <CanvasFx kind="petals" colors={["#F6B7C8", "#E3D3FA", "#FFFFFF"]} density={0.55} />
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%]" style={{ background: "linear-gradient(180deg, rgba(59,35,64,0) 0%, rgba(59,35,64,0.32) 42%, rgba(42,22,50,0.82) 100%)" }} />
           <div className="absolute inset-x-0 bottom-0 px-6 pb-9 text-center text-white">
-            <h1 className="hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(50px, 15vw, 68px)", lineHeight: 0.95, textShadow: "0 2px 24px rgba(42,22,50,0.45)", ["--d" as string]: "250ms" }}>
+            <h1 className="hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: fitFont(inv.names, "clamp(50px, 15vw, 68px)", EM.cormorantInfantItalic), lineHeight: 0.95, textShadow: "0 2px 24px rgba(42,22,50,0.45)", ["--d" as string]: "250ms" }}>
               {inv.names[0]}
               {inv.names[1] && (
                 <>
@@ -297,7 +298,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
                   <div className="mx-auto h-40 w-40 overflow-hidden rounded-full p-1.5" style={{ background: GRAD }}>
                     {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full rounded-full object-cover" /> : <div className="h-full w-full rounded-full" style={{ background: BG }} />}
                   </div>
-                  <figcaption className="mt-3" style={{ fontFamily: SCRIPT, fontSize: 22 }}>{p.name}</figcaption>
+                  <figcaption className="mt-3" style={{ fontFamily: SCRIPT, fontSize: fitFont(p.name, "22px", EM.badScript, 64, 2) }}>{p.name}</figcaption>
                   {p.link && (
                     <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold" style={{ color: ROSE_TEXT }}>
                       {p.handle}
@@ -500,7 +501,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
         <CanvasFx kind="aurora" colors={[LILAC, ROSE, PEACH]} />
         <div className="relative">
           <p style={{ fontFamily: SCRIPT, fontSize: 22, color: ROSE_TEXT }}>{t.withLove}</p>
-          <p className="mt-1" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 44, lineHeight: 1 }}>{inv.coupleLine}</p>
+          <p className="mt-1" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: fitFont(inv.names, "44px", EM.cormorantInfantItalic), lineHeight: 1 }}>{inv.coupleLine}</p>
           <p className="mt-3 text-[14px]" style={{ color: MUTED }}>{t.footer}</p>
           <div className="mx-auto mt-10 max-w-[360px] rounded-[28px] px-5 pt-2 pb-7" style={glass}>
             <FooterNote

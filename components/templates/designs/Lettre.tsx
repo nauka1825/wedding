@@ -18,6 +18,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 
@@ -132,7 +133,7 @@ function Head({ label, title }: { label?: string; title: string }) {
   return (
     <div className="mb-10 text-center">
       {label && <p {...rv("fade")} style={{ ...caps, color: BLUE }}>{label}</p>}
-      <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 400, fontSize: 38, lineHeight: 1.12, color: NAVY, marginTop: label ? 12 : 0 }} />
+      <RevealWords as="h2" text={title} style={{ fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 400, fontSize: fitFont(title, "38px", EM.oldStandardItalic), lineHeight: 1.12, color: NAVY, marginTop: label ? 12 : 0 }} />
       <div {...rv("fade", 150)}>
         <HeartRule className="mt-5" />
       </div>
@@ -194,7 +195,7 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
             <div className="mx-auto w-fit lettre-press" style={{ ["--d" as string]: "700ms" } as CSSProperties}>
               <Seal initials={initials} />
             </div>
-            <h1 className="mt-5 hero-in" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(40px, 12vw, 56px)", lineHeight: 1.05, color: NAVY, ["--d" as string]: "300ms" }}>
+            <h1 className="mt-5 hero-in" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 400, fontSize: fitFont(inv.names, "clamp(40px, 12vw, 56px)", EM.oldStandardItalic), lineHeight: 1.05, color: NAVY, ["--d" as string]: "300ms" }}>
               {inv.names[0]}
               {inv.names[1] && (
                 <>
@@ -232,7 +233,7 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
               {inv.organizer && (
                 <div className="mt-8">
                   <p style={{ ...caps, fontSize: 9.5, color: BLUE }}>{t.hosts}</p>
-                  <p className="mt-2" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 26, color: NAVY }}>{inv.organizer}</p>
+                  <p className="mt-2" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: fitFont(inv.organizer, "26px", EM.oldStandardItalic, 136), color: NAVY }}>{inv.organizer}</p>
                 </div>
               )}
             </div>
@@ -363,7 +364,7 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
                       <div className="aspect-[3/4] w-full rounded-[20px]" style={{ background: MIST }} />
                     )}
                     <figcaption className="mt-4">
-                      <p style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 24, color: NAVY }}>{p.name}</p>
+                      <p style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: fitFont(p.name, "24px", EM.oldStandardItalic, 64, 2), color: NAVY }}>{p.name}</p>
                       {p.link && (
                         <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ ...caps, fontSize: 9.5, letterSpacing: "0.12em", color: BLUE }}>
                           {p.handle}

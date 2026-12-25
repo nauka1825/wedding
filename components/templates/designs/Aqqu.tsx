@@ -17,6 +17,7 @@ import { useRsvp, useWishes, WISH_MAX } from "../kit/guests";
 import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
+import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
 import { useActiveSection } from "../kit/nav";
 
@@ -43,7 +44,7 @@ function Head({ n, kicker, title }: { n: number; kicker?: string; title: string 
         <span className="h-px w-8" style={{ background: SILVER }} />
         {kicker}
       </p>
-      <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: 40, lineHeight: 1.08, color: INK, marginTop: 12 }} />
+      <RevealWords as="h2" text={title} style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: fitFont(title, "40px", EM.ebGaramondItalic), lineHeight: 1.08, color: INK, marginTop: 12 }} />
     </div>
   );
 }
@@ -109,7 +110,7 @@ export default function Aqqu({ wedding }: { wedding: Wedding; defaultLang?: "kk"
         <CanvasFx kind="feathers" colors={["#FFFFFF", PEARL, BLUSH]} density={0.8} style={softBottom} />
         <HeroPhoto src={inv.mainPhoto} fallback={PEARL} fade fadeHeight={34} />
         <div className="relative -mt-6 px-7">
-          <h1 className="relative hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(46px, 14vw, 64px)", lineHeight: 0.98, ["--d" as string]: "250ms" }}>
+          <h1 className="relative hero-in" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: fitFont(heroName, "clamp(46px, 14vw, 64px)", EM.ebGaramondItalic), lineHeight: 0.98, ["--d" as string]: "250ms" }}>
             {heroName}
           </h1>
           {inv.date && (
