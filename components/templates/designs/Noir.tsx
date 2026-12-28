@@ -21,6 +21,7 @@ import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
 import { PaymentLock, useScrolledPast } from "../kit/nav";
 import { Coverflow } from "../kit/gallery";
+import { Split, type CoupleLook } from "../kit/couple";
 
 const BLACK = "#0C0C0D";
 const PANEL = "#141416";
@@ -184,6 +185,8 @@ function GoldLink({ href, children, external }: { href: string; children: ReactN
 }
 
 const divider = <CanvasDivider kind="sparkle" colors={[GOLD, "#FFF3DC"]} height={56} />;
+
+const COUPLE_LOOK: CoupleLook = { name: { fontFamily: DISPLAY, color: IVORY }, size: "27px", em: EM.prata, link: { ...caps, fontSize: 9.5, letterSpacing: "0.14em", color: GOLD }, empty: PANEL };
 
 export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
@@ -398,27 +401,9 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       {inv.has.couple && (
         <Sec id={S.couple}>
           <Head label={t.couple} title={inv.coupleLine} />
-          {inv.couple.length > 0 && (
-            <div className={`mx-auto grid max-w-[400px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[220px] grid-cols-1"}`}>
-              {inv.couple.map((p, i) => (
-                <figure key={i} {...rv("rise", i * 120)} className={`text-center ${i ? "mt-12" : ""}`}>
-                  {p.photo ? (
-                    <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full rounded-[18px] object-cover" style={{ boxShadow: "0 24px 44px -26px rgba(0,0,0,0.9)" }} />
-                  ) : (
-                    <div className="aspect-[3/4] w-full rounded-[18px]" style={{ background: PANEL }} />
-                  )}
-                  <figcaption className="mt-4">
-                    <p style={{ fontFamily: DISPLAY, fontSize: fitFont(p.name, "22px", EM.prata, 64, 2) }}>{p.name}</p>
-                    {p.link && (
-                      <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ ...caps, fontSize: 9.5, letterSpacing: "0.14em", color: GOLD }}>
-                        {p.handle}
-                      </a>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <div className="-mx-6">
+            <Split people={inv.couple} look={COUPLE_LOOK} line={LINE} />
+          </div>
           {inv.poem && (
             <blockquote {...rv("blur")} className="mx-auto mt-14 max-w-[360px] text-center" style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 1.6, color: IVORY }}>
               <svg aria-hidden viewBox="0 0 24 24" width={18} height={18} fill={GOLD} className="mx-auto mb-4 block"><path d={HEART} /></svg>

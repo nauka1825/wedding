@@ -21,6 +21,7 @@ import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
 import { Slats } from "../kit/gallery";
+import { Inset, type CoupleLook } from "../kit/couple";
 
 const WHITE = "#FFFFFF";
 const FOAM = "#F5FBFD";
@@ -66,6 +67,8 @@ function Btn({ href, children, external }: { href: string; children: ReactNode; 
 }
 
 const photoShadow = "0 22px 40px -28px rgba(18,50,62,0.5)";
+
+const COUPLE_LOOK: CoupleLook = { name: { fontFamily: ROMAN }, size: "25px", em: EM.forum, link: { fontSize: 12.5, fontWeight: 700, color: DEEP }, empty: WATER };
 
 export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
@@ -209,27 +212,7 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
       {inv.has.couple && (
         <section id={S.couple} className="relative px-5 py-16 scroll-mt-4" style={{ background: WHITE }}>
           <Head kicker={t.couple} title={inv.coupleLine} />
-          {inv.couple.length > 0 && (
-            <div className={`mx-auto grid max-w-[400px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[220px] grid-cols-1"}`}>
-              {inv.couple.map((p, i) => (
-                <figure key={i} {...rv("rise", i * 120)} className="text-center">
-                  {p.photo ? (
-                    <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full rounded-[22px] object-cover" style={{ boxShadow: photoShadow }} />
-                  ) : (
-                    <div className="aspect-[3/4] rounded-[22px]" style={{ background: WATER }} />
-                  )}
-                  <figcaption className="mt-3">
-                    <p style={{ fontFamily: ROMAN, fontSize: fitFont(p.name, "24px", EM.forum, 64, 2) }}>{p.name}</p>
-                    {p.link && (
-                      <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold" style={{ color: DEEP }}>
-                        {p.handle}
-                      </a>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <Inset people={inv.couple} look={COUPLE_LOOK} active={DEEP} />
           {inv.poem && (
             <blockquote {...rv("blur")} className="mx-auto mt-10 max-w-[340px] text-center" style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 21, lineHeight: 1.55, color: DEEP }}>
               {inv.poem.split("\n").map((l, i) => (

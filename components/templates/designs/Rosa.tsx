@@ -21,6 +21,7 @@ import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
 import { Deck } from "../kit/gallery";
+import { Bleed, type CoupleLook } from "../kit/couple";
 
 const PAPER = "#FFF7F4";
 const SOFT = "#FCEDEF";
@@ -72,6 +73,8 @@ function Divider() {
     </div>
   );
 }
+
+const COUPLE_LOOK: CoupleLook = { name: { ...italic, color: WINE }, size: "30px", em: EM.playfairItalic, link: { fontSize: 12.5, fontWeight: 500, color: ROSE }, empty: PETAL };
 
 export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
@@ -221,25 +224,9 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
       {inv.has.couple && (
         <section id={S.couple} className="px-6 py-14 text-center">
           <Head label={t.couple} title={inv.coupleLine} />
-          {inv.couple.length > 0 && (
-            <div className="mx-auto flex max-w-[380px] justify-center gap-4">
-              {inv.couple.map((p, i) => (
-                <figure key={i} {...rv("rise", i * 140)} className={`w-1/2 ${i ? "mt-12" : ""}`}>
-                  <div className="overflow-hidden rounded-[22px]" style={{ aspectRatio: "3 / 4", boxShadow: "0 24px 44px -28px rgba(94,21,48,0.6)" }}>
-                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: PETAL }} />}
-                  </div>
-                  <figcaption className="mt-4">
-                    <p style={{ ...italic, fontSize: fitFont(p.name, "23px", EM.playfairItalic, 64, 2), lineHeight: 1.15, color: WINE }}>{p.name}</p>
-                    {p.link && (
-                      <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[12.5px] font-medium" style={{ color: ROSE }}>
-                        {p.handle}
-                      </a>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <div className="-mx-6">
+            <Bleed people={inv.couple} look={COUPLE_LOOK} />
+          </div>
           {inv.poem && (
             <blockquote {...rv("rise")} className="mx-auto mt-12 max-w-[360px]" style={{ ...italic, fontSize: 20, lineHeight: 1.6, color: INK }}>
               {inv.poem.split("\n").map((l, i) => (

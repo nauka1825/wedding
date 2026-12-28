@@ -20,6 +20,7 @@ import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 import { Viewer } from "../kit/gallery";
+import { Overlap, type CoupleLook } from "../kit/couple";
 
 const BG = "#FFF7F4";
 const INK = "#3B2340";
@@ -163,6 +164,8 @@ function GlassLink({ href, children, external }: { href: string; children: React
     </a>
   );
 }
+
+const COUPLE_LOOK: CoupleLook = { name: { fontFamily: SCRIPT }, size: "30px", em: EM.badScript, link: { fontSize: 12.5, fontWeight: 700, color: ROSE_TEXT }, empty: GRAD };
 
 export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
@@ -351,23 +354,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
       {inv.has.couple && (
         <Section id={S.couple}>
           <Heading kicker={t.couple} title={inv.coupleLine} />
-          {inv.couple.length > 0 && (
-            <div className={`mx-auto grid max-w-[380px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[200px] grid-cols-1"}`}>
-              {inv.couple.map((p, i) => (
-                <figure key={i} {...rv(i ? "right" : "left")} className={`text-center ${i ? "mt-10" : ""}`}>
-                  <div className="aspect-[3/4] w-full overflow-hidden rounded-[22px]">
-                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: GRAD }} />}
-                  </div>
-                  <figcaption className="mt-3" style={{ fontFamily: SCRIPT, fontSize: fitFont(p.name, "22px", EM.badScript, 64, 2) }}>{p.name}</figcaption>
-                  {p.link && (
-                    <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold" style={{ color: ROSE_TEXT }}>
-                      {p.handle}
-                    </a>
-                  )}
-                </figure>
-              ))}
-            </div>
-          )}
+          <Overlap people={inv.couple} look={COUPLE_LOOK} />
           {inv.poem && (
             <blockquote {...rv("blur")} className="mx-auto mt-10 max-w-[340px] text-center" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 23, lineHeight: 1.45 }}>
               {inv.poem.split("\n").map((l, i) => (

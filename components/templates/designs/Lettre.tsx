@@ -22,6 +22,7 @@ import { EM, fitFont } from "../kit/fit";
 import { burstConfetti } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 import { Zigzag } from "../kit/gallery";
+import { Stamps, type CoupleLook } from "../kit/couple";
 
 const IVORY = "#F7F4EE";
 const PAPER = "#FDFBF7";
@@ -164,6 +165,8 @@ function InkButton({ href, children, external }: { href: string; children: React
 }
 
 const field: CSSProperties = { fontFamily: SANS, fontSize: 16, color: NAVY, borderBottom: `1px solid ${LINE}` };
+
+const COUPLE_LOOK: CoupleLook = { name: { fontFamily: DISPLAY, fontStyle: "italic", color: NAVY }, size: "25px", em: EM.oldStandardItalic, link: { ...caps, fontSize: 9.5, letterSpacing: "0.12em", color: BLUE }, empty: MIST };
 
 export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
@@ -355,27 +358,7 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
         {inv.has.couple && (
           <Sec id={S.couple} style={{ background: band }}>
             <Head label={t.couple} title={inv.coupleLine} />
-            {inv.couple.length > 0 && (
-              <div className={`mx-auto grid max-w-[400px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[220px] grid-cols-1"}`}>
-                {inv.couple.map((p, i) => (
-                  <figure key={i} {...rv("rise", i * 120)} className={`text-center ${i ? "mt-8" : ""}`}>
-                    {p.photo ? (
-                      <img src={p.photo} alt={p.name} loading="lazy" className="block aspect-[3/4] w-full rounded-[20px] object-cover" style={{ boxShadow: "0 20px 36px -24px rgba(31,45,77,0.6)" }} />
-                    ) : (
-                      <div className="aspect-[3/4] w-full rounded-[20px]" style={{ background: MIST }} />
-                    )}
-                    <figcaption className="mt-4">
-                      <p style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: fitFont(p.name, "24px", EM.oldStandardItalic, 64, 2), color: NAVY }}>{p.name}</p>
-                      {p.link && (
-                        <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ ...caps, fontSize: 9.5, letterSpacing: "0.12em", color: BLUE }}>
-                          {p.handle}
-                        </a>
-                      )}
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-            )}
+            <Stamps people={inv.couple} look={COUPLE_LOOK} />
             {inv.poem && (
               <blockquote {...rv("blur")} className="mx-auto mt-12 max-w-[340px] text-center" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 21, lineHeight: 1.55, color: NAVY }}>
                 {inv.poem.split("\n").map((l, i) => (

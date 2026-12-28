@@ -22,6 +22,7 @@ import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
 import { Drift, DRIFT_CSS } from "../kit/gallery";
+import { Ticket, type CoupleLook } from "../kit/couple";
 
 const PAGE = "#FAF8F3";
 const CARD = "#FFFFFF";
@@ -285,6 +286,8 @@ function Field({ name, value, wide = false }: { name: string; value: string; wid
   );
 }
 
+const COUPLE_LOOK: CoupleLook = { name: { fontFamily: SCRIPT, color: INK }, size: "30px", em: EM.badScript + 0.04, link: { fontFamily: CAPS, fontSize: 14.5, fontWeight: 600, color: GOLD_TEXT }, empty: GOLD_LIGHT };
+
 export default function Voyage({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
   const inv = buildInvite(wedding, defaultLang, "man");
@@ -472,25 +475,7 @@ export default function Voyage({ wedding, defaultLang = "kk" }: { wedding: Weddi
       {inv.has.couple && (
         <section id={S.couple} className="relative py-12 text-center scroll-mt-20">
           <Head title={t.couple} />
-          {inv.couple.length > 0 && (
-            <div className="mx-auto grid max-w-[420px] grid-cols-2 gap-3 px-4">
-              {inv.couple.map((p, i) => (
-                <figure key={i} {...rv("rise", i * 140)} className={i ? "mt-10" : ""}>
-                  <div className="overflow-hidden rounded-[22px]" style={{ aspectRatio: "3 / 4", boxShadow: cardShadow }}>
-                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: GOLD_LIGHT }} />}
-                  </div>
-                  <figcaption className="mt-3">
-                    <p style={{ fontFamily: SCRIPT, fontSize: fitFont(p.name, "26px", EM.badScript + 0.04, 64, 2), lineHeight: 1.2, color: INK }}>{p.name}</p>
-                    {p.link && (
-                      <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block" style={{ fontFamily: CAPS, fontSize: 14, fontWeight: 600, color: GOLD_TEXT }}>
-                        {p.handle}
-                      </a>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <Ticket people={inv.couple} look={COUPLE_LOOK} line={LINE} shadow={cardShadow} />
           {inv.poem && (
             <blockquote {...rv("rise")} className="mx-auto mt-9 max-w-[360px] px-6 italic" style={{ fontFamily: SERIF, fontSize: 20, lineHeight: 1.65, color: MUTED }}>
               {inv.poem.split("\n").map((l, i) => (

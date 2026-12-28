@@ -21,6 +21,7 @@ import { EM, fitFont } from "../kit/fit";
 import { HeroPhoto, softBottom } from "../kit/hero";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
+import { Diagonal, type CoupleLook } from "../kit/couple";
 
 const BG = "#FBF3EE";
 const PEACH = "#F4C7B0";
@@ -87,6 +88,8 @@ function Head({ label, title }: { label: string; title: string }) {
     </div>
   );
 }
+
+const COUPLE_LOOK: CoupleLook = { name: serif, size: "27px", em: EM.notoSerifDisplayItalic, link: { fontSize: 12.5, fontWeight: 500, color: MAUVE }, empty: PEACH };
 
 export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
@@ -239,25 +242,7 @@ export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Weddin
       {inv.has.couple && (
         <section id={S.couple} className="px-6 py-14 text-center">
           <Head label={t.couple} title={inv.coupleLine} />
-          {inv.couple.length > 0 && (
-            <div className="mx-auto flex max-w-[380px] justify-center gap-4">
-              {inv.couple.map((p, i) => (
-                <figure key={i} {...rv("rise", i * 140)} className={`w-1/2 ${i ? "mt-12" : ""}`}>
-                  <div className="overflow-hidden rounded-[26px]" style={{ aspectRatio: "3 / 4" }}>
-                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: PEACH }} />}
-                  </div>
-                  <figcaption className="mt-4">
-                    <p style={{ ...serif, fontSize: fitFont(p.name, "24px", EM.notoSerifDisplayItalic, 64, 2), lineHeight: 1.15 }}>{p.name}</p>
-                    {p.link && (
-                      <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[12.5px] font-medium" style={{ color: MAUVE }}>
-                        {p.handle}
-                      </a>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <Diagonal people={inv.couple} look={COUPLE_LOOK} />
           {inv.couple.length === 2 && <Rings />}
           {inv.poem && (
             <blockquote {...rv("rise")} className="mx-auto mt-8 max-w-[360px]" style={{ ...serif, fontSize: 21, lineHeight: 1.6 }}>
