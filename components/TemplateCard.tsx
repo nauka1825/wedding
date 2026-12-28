@@ -105,6 +105,26 @@ const TEMPLATE_STYLES = {
     badge: "Amour",
     btn: "border-rose-200 text-rose-800 hover:bg-orange-100",
   },
+  voyage: {
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+    accent: "bg-amber-400",
+    name: "bg-amber-100 text-amber-900",
+    title: "text-stone-900",
+    sub: "text-amber-700",
+    badge: "Voyage",
+    btn: "border-amber-200 text-amber-900 hover:bg-amber-100",
+  },
+  oyu: {
+    bg: "bg-slate-50",
+    border: "border-slate-200",
+    accent: "bg-amber-400",
+    name: "bg-slate-100 text-slate-800",
+    title: "text-slate-900",
+    sub: "text-slate-500",
+    badge: "Oyu",
+    btn: "border-slate-300 text-slate-800 hover:bg-slate-100",
+  },
 };
 
 export default function TemplateCard({ wedding }: { wedding: Wedding }) {

@@ -5,9 +5,9 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   console.log('object🚀supabaseUrl', supabaseUrl);
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
-/** Үйлену тойы designs (7) and қыз ұзату designs (azure = Інжу, saukele = Көбелек, aqqu = Қызғалдақ). */
+/** Үйлену тойы designs (9) and қыз ұзату designs (azure = Інжу, saukele = Көбелек, aqqu = Қызғалдақ). */
 export type Template =
-  | 'romantic' | 'luxury' | 'bohemian' | 'sage' | 'blush' | 'midnight' | 'terracotta'
+  | 'romantic' | 'luxury' | 'bohemian' | 'sage' | 'blush' | 'midnight' | 'terracotta' | 'voyage' | 'oyu'
   | 'azure' | 'saukele' | 'aqqu'
 
 export type Wedding = {

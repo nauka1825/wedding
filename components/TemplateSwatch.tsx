@@ -12,6 +12,8 @@ const FX: Record<Template, { kind: FxKind; colors: string[]; density?: number }>
   blush: { kind: "bokeh", colors: ["#FFFFFF", "#F2C94C", "#DCE8F7"], density: 2 },
   midnight: { kind: "dust", colors: ["#FFFFFF", "#E2CB9B"], density: 2 },
   terracotta: { kind: "bokeh", colors: ["#FFE2C6", "#F4C7B0", "#FFFFFF"], density: 2 },
+  voyage: { kind: "dust", colors: ["#FFFFFF", "#F5E6B8", "#D4AF4F"], density: 2 },
+  oyu: { kind: "dust", colors: ["#FFFFFF", "#EACB7C", "#9DB1D6"], density: 2 },
   azure: { kind: "bokeh", colors: ["#FFFFFF", "#F6E7E2", "#E3CBA0"], density: 2 },
   saukele: { kind: "butterflies", colors: ["#FFFFFF", "#D9C8F2", "#F6CADB", "#4A2C63"], density: 2.5 },
   aqqu: { kind: "petals", colors: ["#FFFFFF", "#F7B2BE", "#F29C8F"], density: 1.6 },
