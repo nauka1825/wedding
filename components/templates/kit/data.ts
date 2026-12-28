@@ -52,9 +52,9 @@ const TEXTS = {
     venue: "Мекенжай",
     venueFull: { toi: "Той өтетін орын", uzatu: "Той өтетін орын" },
     gallery: "Суреттер",
-    galleryTitle: "Бақытты сәттер",
+    galleryTitle: { toi: "Бақытты сәттер", uzatu: "Аяулы қызымыз" },
     infoTitle: "Ескерте кетейік",
-    couple: "Жұбайлар",
+    couple: "Жас жұп",
     hosts: "Той иелері",
     info: "Білген жөн",
     rsvp: "Жауап",
@@ -95,7 +95,7 @@ const TEXTS = {
     venue: "Хаяг",
     venueFull: { toi: "Болох газар", uzatu: "Болох газар" },
     gallery: "Зургууд",
-    galleryTitle: "Аз жаргалтай мөчүүд",
+    galleryTitle: { toi: "Аз жаргалтай мөчүүд", uzatu: "Аз жаргалтай мөчүүд" },
     infoTitle: "Анхаарна уу",
     couple: "Хосууд",
     hosts: "Хуримын эзэд",
@@ -141,6 +141,7 @@ function textsFor(lang: Lang, kind: InviteKind) {
     date: s.date[kind],
     programFull: s.programFull[kind],
     venueFull: s.venueFull[kind],
+    galleryTitle: s.galleryTitle[kind],
     countdown: s.countdown[kind],
   };
 }

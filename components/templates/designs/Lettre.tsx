@@ -21,6 +21,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
+import { Zigzag } from "../kit/gallery";
 
 const IVORY = "#F7F4EE";
 const PAPER = "#FDFBF7";
@@ -385,17 +386,11 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
           </Sec>
         )}
 
-        {/* ─── GALLERY: soft masonry ─── */}
+        {/* ─── GALLERY: photos stepping left and right ─── */}
         {inv.has.gallery && (
           <Sec id={S.gallery}>
             <Head label={t.gallery} title={t.galleryTitle} />
-            <div className="columns-2 gap-3">
-              {inv.gallery.map((src, i) => (
-                <button key={i} type="button" onClick={() => setView(i)} {...rv("zoom", (i % 2) * 100)} className="mb-3 block w-full break-inside-avoid overflow-hidden rounded-[18px]">
-                  <img src={src} alt="" loading="lazy" className={`block w-full object-cover ${["aspect-[3/4]", "aspect-square", "aspect-[4/5]"][i % 3]}`} />
-                </button>
-              ))}
-            </div>
+            <Zigzag photos={inv.gallery} onOpen={setView} style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 44, lineHeight: 1, color: BLUE }} />
           </Sec>
         )}
 

@@ -19,7 +19,7 @@ export const EM = {
   ebGaramondItalic: 0.56,
   badScript: 0.52,
   yeseva: 0.7,
-  loraItalicBold: 0.68,
+  notoSerifDisplay: 0.7,
   alegreyaItalicBold: 0.58,
 } as const;
 

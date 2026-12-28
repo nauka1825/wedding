@@ -1,6 +1,7 @@
 "use client";
 
-import { StaticCss } from "@/components/templates/kit/static";import { useEffect, useState } from "react";
+import { StaticCss } from "@/components/templates/kit/static";
+import { useEffect, useState } from "react";
 import { supabase, Wedding } from "@/lib/supabase";
 import TemplateCard from "@/components/TemplateCard";
 import Link from "next/link";
@@ -149,16 +150,31 @@ export default function WeddingsPage() {
             "linear-gradient(135deg, #FDF0F5 0%, #FDF6F0 50%, #F0F5FD 100%)",
         }}
       >
-        <StaticCss css={`
-          @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20% { transform: translateX(-8px); }
-            40% { transform: translateX(8px); }
-            60% { transform: translateX(-5px); }
-            80% { transform: translateX(5px); }
-          }
-          .shake { animation: shake 0.45s ease; }
-        `} />
+        <StaticCss
+          css={`
+            @keyframes shake {
+              0%,
+              100% {
+                transform: translateX(0);
+              }
+              20% {
+                transform: translateX(-8px);
+              }
+              40% {
+                transform: translateX(8px);
+              }
+              60% {
+                transform: translateX(-5px);
+              }
+              80% {
+                transform: translateX(5px);
+              }
+            }
+            .shake {
+              animation: shake 0.45s ease;
+            }
+          `}
+        />
 
         {/* Icon */}
         <div

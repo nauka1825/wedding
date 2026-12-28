@@ -9,13 +9,13 @@ const FX: Record<Template, { kind: FxKind; colors: string[]; density?: number }>
   luxury: { kind: "petals", colors: ["#F3EEE6", "#E9CFC0", "#D9C3A0"] },
   bohemian: { kind: "confetti", colors: ["#E9C46A", "#E39B7B", "#B7C9A8", "#ADC4E6"] },
   sage: { kind: "petals", colors: ["#FFFFFF", "#F2A7B4", "#E2809A"] },
-  blush: { kind: "bokeh", colors: ["#FFFFFF", "#F2C94C", "#DCE8F7"], density: 2 },
+  blush: { kind: "bokeh", colors: ["#FFFFFF", "#DCF0F6", "#A5D8E6"], density: 2 },
   midnight: { kind: "dust", colors: ["#FFFFFF", "#E2CB9B"], density: 2 },
   terracotta: { kind: "bokeh", colors: ["#FFE2C6", "#F4C7B0", "#FFFFFF"], density: 2 },
   voyage: { kind: "dust", colors: ["#FFFFFF", "#F5E6B8", "#D4AF4F"], density: 2 },
   oyu: { kind: "dust", colors: ["#FFFFFF", "#EACB7C", "#9DB1D6"], density: 2 },
   azure: { kind: "bokeh", colors: ["#FFFFFF", "#F6E7E2", "#E3CBA0"], density: 2 },
-  saukele: { kind: "butterflies", colors: ["#FFFFFF", "#D9C8F2", "#F6CADB", "#4A2C63"], density: 2.5 },
+  saukele: { kind: "dust", colors: ["#FFFFFF", "#C6BAD4", "#75658A"], density: 1.6 },
   aqqu: { kind: "petals", colors: ["#FFFFFF", "#F7B2BE", "#F29C8F"], density: 1.6 },
 };
 

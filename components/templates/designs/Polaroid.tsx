@@ -20,6 +20,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
+import { Rope } from "../kit/gallery";
 
 const KRAFT = "#EFE6D8";
 const PAPER = "#FBF7F0";
@@ -282,16 +283,12 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
         </section>
       )}
 
-      {/* ─── GALLERY: scattered polaroids ─── */}
+      {/* ─── GALLERY: prints pegged to a string ─── */}
       {inv.has.gallery && (
         <section id={S.gallery} className="relative px-6 py-12 scroll-mt-4">
           <Title kicker={t.gallery}>{t.galleryTitle}</Title>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-7">
-            {inv.gallery.map((src, i) => (
-              <div key={i} {...rv("zoom", (i % 2) * 120)} className={i % 2 ? "mt-6" : ""}>
-                <Polaroid src={src} rotate={[-5, 4, 3, -4, -2, 5][i % 6]} tape={i} onClick={() => setView(i)} />
-              </div>
-            ))}
+          <div className="-mx-6">
+            <Rope photos={inv.gallery} onOpen={setView} rope="#8A7358" peg="#C99B66" />
           </div>
         </section>
       )}

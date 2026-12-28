@@ -13,7 +13,10 @@
  */
 import { Fragment, useEffect, type CSSProperties, type ElementType } from "react";
 
-export type RevealEffect = "fade" | "rise" | "zoom" | "blur" | "left" | "right" | "curtain" | "words";
+export type RevealEffect = "fade" | "rise" | "zoom" | "blur" | "left" | "right" | "curtain" | "words"
+  | "write" | "drop" | "unveil" | "unfold" | "tilt-left" | "tilt-right" | "pop" | "float" | "grow"
+  /** The direct children arrive one by one; each sets `--i` (and the parent may set `--st`, the step). */
+  | "cascade" | "flips";
 
 /** Spread on an element: `<div {...rv("zoom", 150)}>`. */
 export function rv(effect: RevealEffect = "rise", delay = 0) {

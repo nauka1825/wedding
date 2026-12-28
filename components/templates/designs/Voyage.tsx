@@ -21,6 +21,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
+import { Drift, DRIFT_CSS } from "../kit/gallery";
 
 const PAGE = "#FAF8F3";
 const CARD = "#FFFFFF";
@@ -71,6 +72,7 @@ const CAPS = "'Cormorant SC', 'Cormorant Garamond', Georgia, serif";
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const FONTS =
   "@import url('https://fonts.googleapis.com/css2?family=Bad+Script&family=Great+Vibes&family=Cormorant+SC:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap');" +
+  DRIFT_CSS +
   // glitter band: scattered specks over a gold gradient, a slow shine passing
   `.voy-glitter { position: relative; overflow: hidden; background: ${GLITTER} 0 0 / 160px 80px, linear-gradient(100deg, #CDB26A 0%, #E6D49B 22%, #C2A157 46%, #E3CF92 70%, #C6A860 100%); }` +
   // buttons: deeper gold, so white text reads well
@@ -289,7 +291,6 @@ export default function Voyage({ wedding, defaultLang = "kk" }: { wedding: Weddi
   const t = inv.t;
   const w = WORDS[inv.lang];
   const [view, setView] = useState<number | null>(null);
-  const [slide, setSlide] = useState(0);
   const rsvpBox = useRef<HTMLDivElement>(null);
   const rsvp = useRsvp(inv.id, inv.lang, inv.kind, () => burstConfetti([GOLD, GOLD_LIGHT, "#FFFFFF", GOLD_TEXT], rsvpBox.current));
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
@@ -500,29 +501,11 @@ export default function Voyage({ wedding, defaultLang = "kk" }: { wedding: Weddi
         </section>
       )}
 
-      {/* ─── GALLERY: swipe through, one photo at a time ─── */}
+      {/* ─── GALLERY: two rows drifting past ─── */}
       {inv.has.gallery && (
         <section id={S.gallery} className="relative py-12 scroll-mt-20">
           <Head title={t.galleryTitle} />
-          <div
-            className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              const first = el.firstElementChild as HTMLElement | null;
-              if (first) setSlide(Math.min(inv.gallery.length - 1, Math.max(0, Math.round(el.scrollLeft / (first.offsetWidth + 12)))));
-            }}
-          >
-            {inv.gallery.map((src, i) => (
-              <button key={i} type="button" onClick={() => setView(i)} className="block w-[86%] shrink-0 snap-center overflow-hidden rounded-[24px]" style={{ boxShadow: cardShadow }}>
-                <img src={src} alt="" loading="lazy" className="block aspect-[4/5] w-full object-cover" />
-              </button>
-            ))}
-          </div>
-          {inv.gallery.length > 1 && (
-            <p className="mt-4 text-center" style={{ ...caps, ...nums, fontSize: 15, color: GOLD_TEXT }}>
-              {slide + 1} / {inv.gallery.length}
-            </p>
-          )}
+          <Drift photos={inv.gallery} onOpen={setView} />
         </section>
       )}
 

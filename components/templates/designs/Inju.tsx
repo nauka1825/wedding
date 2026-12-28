@@ -20,6 +20,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
+import { Bento } from "../kit/gallery";
 
 const PEARL = "#FBF7F2";
 const BLUSH = "#F3E3DE";
@@ -180,8 +181,6 @@ export default function Inju({ wedding }: { wedding: Wedding; defaultLang?: "kk"
   const wishes = useWishes(inv.id, inv.lang, inv.kind);
   const [showAll, setShowAll] = useState(false);
   const heroName = inv.kind === "uzatu" ? inv.names[0] : inv.coupleLine;
-  const n = inv.gallery.length;
-  const wide = (i: number) => i % 3 === 0 || (i % 3 === 1 && i === n - 1);
   const pearlFx = ["#FFFFFF", "#F6E7E2", "#EBD3CB", "#E3CBA0"];
 
   return (
@@ -327,13 +326,7 @@ export default function Inju({ wedding }: { wedding: Wedding; defaultLang?: "kk"
       {inv.has.gallery && (
         <section id={S.gallery} className="relative py-14 scroll-mt-20">
           <Head kicker={t.gallery} title={t.galleryTitle} />
-          <div className="grid grid-cols-2 gap-2.5 px-4">
-            {inv.gallery.map((src, i) => (
-              <button key={i} type="button" onClick={() => setView(i)} {...rv("zoom", (i % 3) * 90)} className={`block overflow-hidden rounded-[20px] ${wide(i) ? "col-span-2" : ""}`} style={{ boxShadow: "0 18px 36px -26px rgba(110,59,71,0.6)" }}>
-                <img src={src} alt="" loading="lazy" className={`block w-full object-cover transition-transform duration-700 active:scale-[1.03] ${wide(i) ? "aspect-[4/3]" : "aspect-[3/4]"}`} />
-              </button>
-            ))}
-          </div>
+          <Bento photos={inv.gallery} onOpen={setView} />
         </section>
       )}
 

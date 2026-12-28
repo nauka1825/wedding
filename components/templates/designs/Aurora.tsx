@@ -17,8 +17,9 @@ import { LiveCountdown, StaticCss } from "../kit/static";
 import { HeroPhoto } from "../kit/hero";
 import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
-import { burstConfetti, CanvasDivider, CanvasFx } from "../kit/canvas";
+import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock, TopDock } from "../kit/nav";
+import { Viewer } from "../kit/gallery";
 
 const BG = "#FFF7F4";
 const INK = "#3B2340";
@@ -35,7 +36,11 @@ const SERIF = "'Cormorant Infant', 'Cormorant Garamond', Georgia, serif";
 const SANS = "'Nunito Sans', system-ui, sans-serif";
 const SCRIPT = "'Bad Script', cursive";
 const FONTS =
-  "@import url('https://fonts.googleapis.com/css2?family=Cormorant+Infant:ital,wght@0,400;0,500;0,600;1,300;1,400;1,500&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Bad+Script&display=swap');";
+  "@import url('https://fonts.googleapis.com/css2?family=Cormorant+Infant:ital,wght@0,400;0,500;0,600;1,300;1,400;1,500&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Bad+Script&display=swap');" +
+  ".aur-part { transform-box: fill-box; transform-origin: center; }" +
+  ".aur-stem { stroke-dasharray: 1 1.2; transition: stroke-dashoffset 1.6s cubic-bezier(0.45, 0, 0.2, 1) 0.3s; }" +
+  "[data-reveal]:not([data-shown]) .aur-stem { stroke-dashoffset: 1.1; }" +
+  "@media (prefers-reduced-motion: reduce) { .aur-stem { transition: none; stroke-dashoffset: 0 !important; } }";
 
 const glass: CSSProperties = {
   background: GLASS,
@@ -44,6 +49,61 @@ const glass: CSSProperties = {
   WebkitBackdropFilter: "blur(18px) saturate(1.4)",
   boxShadow: "0 20px 50px -20px rgba(91,48,96,0.25)",
 };
+
+/** Leaves along the right-hand sprig: x, y, angle, size. The left one mirrors it. */
+const SPRIG: [number, number, number, number][] = [
+  [184, 26.5, -38, 1],
+  [194, 27, 42, 0.95],
+  [206, 29, -30, 0.95],
+  [218, 31, 40, 0.85],
+  [230, 32, -34, 0.8],
+  [246, 31, 22, 0.65],
+];
+
+/** Between sections: a blossom opens, then a sprig grows out of it to each side. */
+function BlossomDivider() {
+  const step = (i: number) => ({ ["--i" as string]: i }) as CSSProperties;
+  return (
+    <svg aria-hidden viewBox="0 0 300 60" {...rv("cascade")} className="mx-auto block h-auto w-[86%] max-w-[340px] overflow-visible" style={{ ["--st" as string]: "130ms" }}>
+      <defs>
+        <linearGradient id="aur-petal" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor={ROSE} />
+          <stop offset="1" stopColor="#F9D9E1" />
+        </linearGradient>
+        <linearGradient id="aur-leaf" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={LILAC} />
+          <stop offset="1" stopColor="#DDD2F5" />
+        </linearGradient>
+      </defs>
+      {[1, -1].map((side) => (
+        <g key={side}>
+          <g transform={side < 0 ? "translate(300 0) scale(-1 1)" : undefined}>
+            <path d="M160 30 C190 18 222 42 264 27" pathLength={1} className="aur-stem" fill="none" stroke={LILAC} strokeWidth={1.2} strokeLinecap="round" />
+          </g>
+        </g>
+      ))}
+      {SPRIG.map(([x, y, a, k], i) => (
+        <g key={i} className="aur-part" style={step(i + 3)}>
+          {[1, -1].map((side) => (
+            <g key={side} transform={side < 0 ? "translate(300 0) scale(-1 1)" : undefined}>
+              <path d="M0 0 C4 -6 12 -8 19 -5 C14 1 6 3 0 0Z" transform={`translate(${x} ${y}) rotate(${a}) scale(${k})`} fill="url(#aur-leaf)" />
+            </g>
+          ))}
+        </g>
+      ))}
+      <g className="aur-part" style={step(9)}>
+        <circle cx={267} cy={26} r={3.4} fill={ROSE} />
+        <circle cx={33} cy={26} r={3.4} fill={ROSE} />
+      </g>
+      <g className="aur-part" style={step(0)}>
+        {[0, 72, 144, 216, 288].map((a) => (
+          <path key={a} d="M0 0 C-11 -7 -10 -20 -2.5 -20 Q0 -17 2.5 -20 C10 -20 11 -7 0 0Z" transform={`translate(150 30) rotate(${a})`} fill="url(#aur-petal)" />
+        ))}
+        <circle cx={150} cy={30} r={3.6} fill="#FFF3DC" stroke={PEACH} strokeWidth={1.2} />
+      </g>
+    </svg>
+  );
+}
 
 function Heading({ kicker, title }: { kicker?: string; title: string }) {
   return (
@@ -176,7 +236,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
         </div>
       </Section>
 
-      <CanvasDivider kind="silk" colors={[ROSE, LILAC, ROSE]} height={70} />
+      <BlossomDivider />
 
       {/* ─── DATE ─── */}
       {inv.date && (
@@ -285,7 +345,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
         </Section>
       )}
 
-      <CanvasDivider kind="silk" colors={[LILAC, PEACH, ROSE]} height={70} />
+      <BlossomDivider />
 
       {/* ─── COUPLE ─── */}
       {inv.has.couple && (
@@ -295,8 +355,8 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
             <div className={`mx-auto grid max-w-[380px] gap-4 ${inv.couple.length === 2 ? "grid-cols-2" : "max-w-[200px] grid-cols-1"}`}>
               {inv.couple.map((p, i) => (
                 <figure key={i} {...rv(i ? "right" : "left")} className={`text-center ${i ? "mt-10" : ""}`}>
-                  <div className="aspect-[3/4] w-full overflow-hidden rounded-[22px] p-1" style={{ background: GRAD }}>
-                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full rounded-[18px] object-cover" /> : <div className="h-full w-full rounded-[18px]" style={{ background: BG }} />}
+                  <div className="aspect-[3/4] w-full overflow-hidden rounded-[22px]">
+                    {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: GRAD }} />}
                   </div>
                   <figcaption className="mt-3" style={{ fontFamily: SCRIPT, fontSize: fitFont(p.name, "22px", EM.badScript, 64, 2) }}>{p.name}</figcaption>
                   {p.link && (
@@ -322,13 +382,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
       {inv.has.gallery && (
         <Section id={S.gallery}>
           <Heading kicker={t.gallery} title={t.galleryTitle} />
-          <div className="columns-2 gap-3 [&>*]:mb-3">
-            {inv.gallery.map((src, i) => (
-              <button key={i} type="button" onClick={() => setView(i)} {...rv("zoom", (i % 4) * 80)} className="block w-full overflow-hidden rounded-[24px] p-1" style={glass}>
-                <img src={src} alt="" loading="lazy" className={`block w-full rounded-[20px] object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
-              </button>
-            ))}
-          </div>
+          <Viewer photos={inv.gallery} onOpen={setView} />
         </Section>
       )}
 
@@ -355,7 +409,7 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
         </Section>
       )}
 
-      <CanvasDivider kind="silk" colors={[ROSE, LILAC, LILAC]} height={70} />
+      <BlossomDivider />
 
       {/* ─── RSVP: glowing tiles ─── */}
       <Section id={S.rsvp}>

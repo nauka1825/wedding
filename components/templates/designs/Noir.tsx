@@ -20,6 +20,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasDivider, CanvasFx, grainUrl, useTexture } from "../kit/canvas";
 import { PaymentLock, useScrolledPast } from "../kit/nav";
+import { Coverflow } from "../kit/gallery";
 
 const BLACK = "#0C0C0D";
 const PANEL = "#141416";
@@ -429,23 +430,13 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
         </Sec>
       )}
 
-      {/* ─── GALLERY: a swipeable row ─── */}
+      {/* ─── GALLERY: coverflow ─── */}
       {inv.has.gallery && (
         <section id={S.gallery} className="relative py-16 scroll-mt-4">
           <div className="px-6">
             <Head label={t.gallery} title={t.galleryTitle} />
           </div>
-          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4" style={{ scrollbarWidth: "none" }}>
-            {inv.gallery.map((src, i) => (
-              <button key={i} type="button" onClick={() => setView(i)} className="relative w-[78%] shrink-0 snap-center overflow-hidden rounded-[24px] text-left">
-                <img src={src} alt="" loading="lazy" className="block aspect-[3/4] w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 h-20" style={{ background: "linear-gradient(180deg, transparent, rgba(12,12,13,0.65))" }} />
-                <span className="absolute bottom-4 left-5" style={{ ...caps, fontSize: 10, color: IVORY }}>
-                  {pad2(i + 1)} / {pad2(inv.gallery.length)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <Coverflow photos={inv.gallery} onOpen={setView} color={GOLD} style={{ ...caps, fontSize: 11 }} />
         </section>
       )}
 

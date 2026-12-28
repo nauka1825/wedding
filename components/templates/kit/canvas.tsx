@@ -4,7 +4,7 @@
    - <CanvasFx>      an animated layer behind a block (petals, gold dust, stars…)
    - <CanvasDivider> an animated separator between sections (ornament, waves…)
    - burstConfetti() a short confetti burst, e.g. after an RSVP
-   - grainUrl() / tileUrl() small generated textures for CSS backgrounds
+   - grainUrl() small generated texture for CSS backgrounds
    Every canvas pauses when it is off screen or the tab is hidden, caps the
    pixel ratio at 2, and shows one still frame for reduced-motion users. */
 
@@ -978,71 +978,6 @@ export function grainUrl(alpha = 0.07, tint = "#000000", size = 150): string {
     img.data[i + 3] = Math.round(r() * 255 * alpha);
   }
   g.putImageData(img, 0, 0);
-  const url = c.toDataURL("image/png");
-  textureCache.set(key, url);
-  return url;
-}
-
-/** Mediterranean-style ceramic tile (one repeat). */
-export function tileUrl(ink: string, paper: string, accent: string, size = 96): string {
-  const key = `t${ink}${paper}${accent}${size}`;
-  const hit = textureCache.get(key);
-  if (hit) return hit;
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const g = c.getContext("2d")!;
-  const s = size;
-  g.fillStyle = paper;
-  g.fillRect(0, 0, s, s);
-  g.strokeStyle = ink;
-  g.fillStyle = ink;
-  g.lineWidth = s * 0.03;
-  // corner quarter circles
-  for (const [x, y] of [
-    [0, 0],
-    [s, 0],
-    [0, s],
-    [s, s],
-  ]) {
-    g.beginPath();
-    g.arc(x, y, s * 0.28, 0, Math.PI * 2);
-    g.stroke();
-    g.beginPath();
-    g.arc(x, y, s * 0.12, 0, Math.PI * 2);
-    g.fill();
-  }
-  // centre flower
-  g.save();
-  g.translate(s / 2, s / 2);
-  for (let i = 0; i < 4; i++) {
-    g.rotate(Math.PI / 2);
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.quadraticCurveTo(s * 0.16, -s * 0.1, 0, -s * 0.3);
-    g.quadraticCurveTo(-s * 0.16, -s * 0.1, 0, 0);
-    g.fill();
-  }
-  g.fillStyle = accent;
-  g.beginPath();
-  g.arc(0, 0, s * 0.06, 0, Math.PI * 2);
-  g.fill();
-  g.restore();
-  // diamond between
-  g.fillStyle = accent;
-  for (const [x, y] of [
-    [s / 2, 0],
-    [0, s / 2],
-    [s, s / 2],
-    [s / 2, s],
-  ]) {
-    g.beginPath();
-    g.moveTo(x, y - s * 0.07);
-    g.lineTo(x + s * 0.07, y);
-    g.lineTo(x, y + s * 0.07);
-    g.lineTo(x - s * 0.07, y);
-    g.closePath();
-    g.fill();
-  }
   const url = c.toDataURL("image/png");
   textureCache.set(key, url);
   return url;

@@ -49,7 +49,7 @@ export const TEMPLATE_LIST: {
     kind: "toi",
     number: 4,
     name: "Rosa",
-    desc: "Раушан гүлдер · Қызғылт · Романтика",
+    desc: "Раушан · Қызғылт · Романтика",
     swatch: "linear-gradient(135deg,#FFF7F4 0%,#F7D4DA 35%,#D9577A 65%,#5E1530 100%)",
   },
   {
@@ -57,8 +57,8 @@ export const TEMPLATE_LIST: {
     kind: "toi",
     number: 5,
     name: "Riviera",
-    desc: "Кобальт · Плитка · Лимон",
-    swatch: "linear-gradient(135deg,#FFFFFF 0%,#DCE8F7 35%,#1F4FA3 70%,#F2C94C 100%)",
+    desc: "Усан көк · Ақ · Таза",
+    swatch: "linear-gradient(135deg,#FFFFFF 0%,#DCF0F6 40%,#A5D8E6 75%,#6FBCD1 100%)",
   },
   {
     id: "midnight",
@@ -105,8 +105,8 @@ export const TEMPLATE_LIST: {
     kind: "uzatu",
     number: 11,
     name: "Көбелек",
-    desc: "Ұзату · Лаванда · Көбелектер",
-    swatch: "linear-gradient(135deg,#F4EFFA 0%,#E2D3F4 35%,#F2C6D6 62%,#4A2C63 100%)",
+    desc: "Ұзату · Ақшыл лаванда · Нәзік сызық",
+    swatch: "linear-gradient(135deg,#FBFAFC 0%,#F1EEF5 38%,#C6BAD4 68%,#33263F 100%)",
   },
   {
     id: "aqqu",
@@ -164,8 +164,16 @@ export function sampleWedding(template: Template): Wedding {
       description2: null,
       link1: null,
       link2: null,
-      photo3_url: "/images/women_link.jpg",
+      // Only the bride is shown: no couple photos in the ұзату designs.
+      gallery_urls: [
+        "/images/uzatu_1.jpg",
+        "/images/uzatu_2.jpg",
+        "/images/uzatu_3.jpg",
+        "/images/uzatu_4.jpg",
+      ],
+      photo3_url: "/images/uzatu_bride.jpg",
       photo4_url: null,
+      photo5_url: "/images/uzatu_venue.jpg",
       extra1: "Дресс-код: ұлттық нақыштағы киім құптарлық",
       extra2: "Тойға кешікпей келулеріңізді сұраймыз",
       extra3: "Көлік тұрағы мейрамхана алдында",
