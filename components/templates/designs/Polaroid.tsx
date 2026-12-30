@@ -429,18 +429,14 @@ export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedd
       </section>
 
       {/* ─── FOOTER: a torn notebook page with the closing words ─── */}
-      <footer className="relative px-5 pt-12 pb-24">
+      <footer className="relative px-5 pt-12 pb-[150px]">
         <div className="relative px-6 pt-10 pb-10 text-center" style={{ background: PAPER, boxShadow: "0 16px 30px -18px rgba(60,40,20,0.45)", transform: "rotate(-1deg)" }}>
           <Tape i={2} style={{ top: -10, left: "50%", transform: "translateX(-50%) rotate(-3deg)" }} />
           <p style={{ fontFamily: HAND, fontSize: 40, fontWeight: 700, lineHeight: 1 }}>{t.footer}</p>
           <p className="mt-3" style={{ fontFamily: HAND, fontSize: 28, color: RED }}>{inv.coupleLine}</p>
-          <FooterNote
-            t={t}
-            className="mt-8"
-            theme={{ color: INK, muted: MUTED, accent: RED, line: "rgba(43,38,34,0.2)", font: SERIF, display: HAND, displayStyle: { fontSize: 30, fontWeight: 700, color: RED }, button: { background: INK, color: PAPER, borderRadius: 4, boxShadow: "4px 4px 0 rgba(200,85,61,0.8)" } }}
-          />
         </div>
       </footer>
+      <FooterNote t={t} color={INK} />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

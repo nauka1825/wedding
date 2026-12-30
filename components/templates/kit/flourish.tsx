@@ -39,7 +39,20 @@ const FLOURISH = {
       "M3.5 7.5 C7 0 13 -5 21 -5 C15.5 -2.5 11 4.5 3.5 7.5Z",
     ],
   },
+  rose: {
+    rail: 44,
+    lines: ["M8 2.5 C13 8 18 -4 28 -3 C37 -2 37 8.5 29 8.5 C23 8.5 23 2 28.5 2.5"],
+    fills: ["M8.5 3 C11 -4 17 -8.5 25 -8.5 C19.5 -5 15.5 2.5 8.5 3Z"],
+  },
 } as const;
+
+/** The rose itself, seen from above; drawn once, over the two halves. */
+const BLOOM = [
+  "M5.29 -15.28 A5.9 5.9 0 0 1 8.56 -5.22 A5.9 5.9 0 0 1 0 1 A5.9 5.9 0 0 1 -8.56 -5.22 A5.9 5.9 0 0 1 -5.29 -15.28 A5.9 5.9 0 0 1 5.29 -15.28Z",
+  "M0 -13 A3.3 3.3 0 0 1 4.76 -9.55 A3.3 3.3 0 0 1 2.94 -3.95 A3.3 3.3 0 0 1 -2.94 -3.95 A3.3 3.3 0 0 1 -4.76 -9.55 A3.3 3.3 0 0 1 0 -13Z",
+];
+const BLOOM_HEART = "M-2 -7.6 C-2.2 -10.4 2.2 -10.6 2.2 -7.9 C2.2 -5.6 -0.8 -5.6 -0.6 -7.6";
+
 
 /** Add to a design's <StaticCss>: the lines draw themselves on reveal. */
 export const FLOURISH_CSS =
@@ -72,6 +85,17 @@ export function Flourish({ kind, color, className = "w-[76%] max-w-[300px]" }: {
     <svg aria-hidden viewBox="-140 -30 280 46" className={`mx-auto block h-auto overflow-visible ${className}`}>
       {half}
       <g transform={kind === "swirl" ? "rotate(180)" : "scale(-1 1)"}>{half}</g>
+      {kind === "rose" && (
+        <>
+          {BLOOM.map((d) => (
+            <g key={d}>
+              <path d={d} className="fl-fill" fill={color} fillOpacity={0.22} />
+              <path d={d} pathLength={0.96} className="fl-draw" fill="none" stroke={color} strokeWidth={1.1} strokeLinejoin="round" />
+            </g>
+          ))}
+          <path d={BLOOM_HEART} pathLength={1} className="fl-draw" fill="none" stroke={color} strokeWidth={1.1} strokeLinecap="round" />
+        </>
+      )}
     </svg>
   );
 }

@@ -2,7 +2,7 @@
 
 /**
  * Rosa — a romantic evening in rose and wine. Blush paper, rose pink and
- * deep wine; thin rules and one small rose emoji between the big moments
+ * deep wine; thin rules and fine pen lines with a small rose between the big moments
  * instead of drawn flowers. The day stands on a solid wine card, photos keep
  * soft rounded corners and petals drift over the hero and the footer
  * (canvas). Playfair italic headings over Onest.
@@ -20,6 +20,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti, CanvasFx } from "../kit/canvas";
 import { PaymentLock } from "../kit/nav";
+import { Flourish, FLOURISH_CSS } from "../kit/flourish";
 import { Deck } from "../kit/gallery";
 import { Bleed, type CoupleLook } from "../kit/couple";
 
@@ -37,7 +38,7 @@ const CREAM = "#FFF4F1";
 const DISPLAY = "'Playfair', 'Playfair Display', Georgia, serif";
 const SANS = "'Onest', system-ui, sans-serif";
 const FONTS =
-  "@import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;1,400;1,500&family=Onest:wght@300;400;500;600;700&display=swap');";
+  "@import url('https://fonts.googleapis.com/css2?family=Playfair:ital,wght@0,400;0,500;1,400;1,500&family=Onest:wght@300;400;500;600;700&display=swap');" + FLOURISH_CSS;
 
 const cap: CSSProperties = { fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: "0.28em", textTransform: "uppercase" };
 const italic: CSSProperties = { fontFamily: DISPLAY, fontStyle: "italic", fontWeight: 400 };
@@ -45,31 +46,30 @@ const lining: CSSProperties = { fontVariantNumeric: "lining-nums" };
 
 /* ─── Pieces ───────────────────────────────────────────────────────────── */
 
-/** The one ornament: a small rose. */
-function Rose({ size = 24 }: { size?: number }) {
-  return <span aria-hidden className="inline-block" style={{ fontSize: size, lineHeight: 1, letterSpacing: 0, fontStyle: "normal" }}>🌹</span>;
-}
-
 function Head({ label, title }: { label?: string; title?: string }) {
   return (
     <div className="mb-9 text-center">
-      <div {...rv("fade")} className="flex items-center justify-center gap-3" style={{ ...cap, color: DEEP }}>
-        <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
-        {label ?? <Rose />}
-        <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
-      </div>
+      {label ? (
+        <div {...rv("fade")} className="flex items-center justify-center gap-3" style={{ ...cap, color: DEEP }}>
+          <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
+          {label}
+          <span className="h-px w-8" style={{ background: ROSE, opacity: 0.5 }} />
+        </div>
+      ) : (
+        <div {...rv("fade")} data-rv-side="none">
+          <Flourish kind="rose" color={ROSE} />
+        </div>
+      )}
       {title && <RevealWords as="h2" text={title} className="mt-4 block" style={{ ...italic, fontSize: fitFont(title, "38px", EM.playfairItalic), lineHeight: 1.12, color: WINE }} />}
     </div>
   );
 }
 
-/** Between sections: a thin rule that fades out to both sides of a rose. */
+/** Between sections: a pen line with a rose in the middle. */
 function Divider() {
   return (
-    <div {...rv("pop")} className="mx-auto flex w-[76%] max-w-[320px] items-center gap-4 py-4">
-      <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, transparent, ${ROSE})`, opacity: 0.6 }} />
-      <Rose size={22} />
-      <span className="h-px flex-1" style={{ background: `linear-gradient(90deg, ${ROSE}, transparent)`, opacity: 0.6 }} />
+    <div {...rv("fade")} data-rv-side="none" className="py-4">
+      <Flourish kind="rose" color={ROSE} />
     </div>
   );
 }
@@ -273,7 +273,7 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
         <div ref={rsvpBox} {...rv("zoom")} className="mx-auto max-w-[400px] rounded-[32px] px-6 pt-8 pb-7" style={{ background: "#fff", boxShadow: "0 26px 60px -34px rgba(94,21,48,0.5)" }}>
           {rsvp.done ? (
             <div className="py-3 text-center">
-              <Rose size={38} />
+              <Flourish kind="rose" color={ROSE} />
               <p className="mt-4" style={{ ...italic, fontSize: 40, lineHeight: 1.05, color: WINE }}>{rsvp.t.thanks}</p>
               <p className="mt-3 text-[15px]" style={{ color: MUTED }}>{rsvp.t.received}</p>
               <button type="button" onClick={rsvp.again} className="mt-5 text-[13px] font-semibold underline underline-offset-4" style={{ color: DEEP }}>
@@ -384,22 +384,18 @@ export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding
       </section>
 
       {/* ─── FOOTER: wine, petals, closing words + heart + contact ─── */}
-      <footer className="relative overflow-hidden pb-28 pt-16 text-center" style={{ background: WINE, color: CREAM }}>
+      <footer className="relative overflow-hidden pb-[150px] pt-16 text-center" style={{ background: WINE, color: CREAM }}>
         <CanvasFx kind="petals" colors={["#F2A7B4", "#E2809A", "#FCE3E8"]} density={0.6} />
         <div className="relative px-6">
-          <div {...rv("pop")} className="mb-6">
-            <Rose size={30} />
+          <div {...rv("fade")} data-rv-side="none" className="mb-6">
+            <Flourish kind="rose" color="#F2A7B4" />
           </div>
           <p style={{ ...cap, color: "#F2A7B4" }}>{t.withLove}</p>
           <p className="mt-3" style={{ ...italic, fontSize: fitFont(inv.names, "44px", EM.playfairItalic), lineHeight: 1.08 }}>{inv.coupleLine}</p>
           <p className="mt-3 text-[15px]" style={{ color: "rgba(255,244,241,0.75)" }}>{t.footer}</p>
-          <FooterNote
-            t={t}
-            className="mt-12"
-            theme={{ color: CREAM, muted: "rgba(255,244,241,0.7)", accent: "#F2A7B4", line: "rgba(255,244,241,0.25)", font: SANS, display: DISPLAY, displayStyle: { fontStyle: "italic", fontSize: 30 }, button: { background: CREAM, color: WINE } }}
-          />
         </div>
       </footer>
+      <FooterNote t={t} color={CREAM} dark />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

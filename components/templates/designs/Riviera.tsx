@@ -364,16 +364,12 @@ export default function Riviera({ wedding, defaultLang = "kk" }: { wedding: Wedd
       </section>
 
       {/* ─── FOOTER ─── */}
-      <footer className="relative rounded-t-[36px] px-6 pt-14 pb-28 text-center" style={{ background: SURFACE }}>
+      <footer className="relative rounded-t-[36px] px-6 pt-14 pb-[150px] text-center" style={{ background: SURFACE }}>
         <p style={{ fontFamily: ITALIC, fontStyle: "italic", fontSize: 20, color: DEEP }}>{t.withLove}</p>
         <p className="mt-1" style={{ fontFamily: ROMAN, fontSize: fitFont(inv.names, "40px", EM.forum), lineHeight: 1.05 }}>{inv.coupleLine}</p>
         <p className="mt-3 text-[15px]" style={{ color: INK, opacity: 0.8 }}>{t.footer}</p>
-        <FooterNote
-          t={t}
-          className="mt-8"
-          theme={{ color: INK, muted: INK, accent: DEEP, line: AQUA, font: SANS, display: ROMAN, displayStyle: { color: DEEP, fontSize: 28 }, button: { background: DEEP, color: WHITE } }}
-        />
       </footer>
+      <FooterNote t={t} color={INK} />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

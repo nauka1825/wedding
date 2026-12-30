@@ -536,7 +536,7 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
         </Sec>
 
         {/* ─── FOOTER: navy, with a gold seal ─── */}
-        <footer className="relative pb-28 text-center" style={{ background: NAVY, color: IVORY }}>
+        <footer className="relative pb-[150px] text-center" style={{ background: NAVY, color: IVORY }}>
           <div aria-hidden className="h-[7px]" style={{ background: AIRMAIL, opacity: 0.9 }} />
           <div className="px-6 pt-14">
             <div {...rv("fade")} data-rv-side="none" className="mx-auto w-fit">
@@ -546,22 +546,9 @@ export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Weddi
             </div>
             <p className="mt-6" style={{ fontFamily: DISPLAY, fontStyle: "italic", fontSize: 32, lineHeight: 1.15 }}>{t.footer}</p>
             <p className="mt-3" style={{ ...caps, fontSize: 10, color: GOLD_SOFT }}>{inv.coupleLine}</p>
-            <FooterNote
-              t={t}
-              className="mx-auto mt-12 max-w-[320px]"
-              theme={{
-                color: IVORY,
-                muted: "rgba(247,244,238,0.62)",
-                accent: GOLD_SOFT,
-                line: "rgba(226,203,155,0.3)",
-                font: SANS,
-                display: DISPLAY,
-                displayStyle: { fontStyle: "italic", fontSize: 28, color: IVORY },
-                button: { background: GOLD_SOFT, color: NAVY, borderRadius: 999 },
-              }}
-            />
           </div>
         </footer>
+        <FooterNote t={t} color={IVORY} dark />
       </div>
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}

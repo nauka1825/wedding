@@ -538,21 +538,15 @@ export default function Aurora({ wedding, defaultLang = "kk" }: { wedding: Weddi
       </Section>
 
       {/* ─── FOOTER: closing words + heart + contact ─── */}
-      <footer className="relative overflow-hidden px-6 pt-16 pb-24 text-center">
+      <footer className="relative overflow-hidden px-6 pt-16 pb-[150px] text-center">
         <CanvasFx kind="aurora" colors={[LILAC, ROSE, PEACH]} />
         <div className="relative">
           <p style={{ fontFamily: SCRIPT, fontSize: 22, color: ROSE_TEXT }}>{t.withLove}</p>
           <p className="mt-1" style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: fitFont(inv.names, "44px", EM.cormorantInfantItalic), lineHeight: 1 }}>{inv.coupleLine}</p>
           <p className="mt-3 text-[14px]" style={{ color: MUTED }}>{t.footer}</p>
-          <div className="mx-auto mt-10 max-w-[360px] rounded-[28px] px-5 pt-2 pb-7" style={glass}>
-            <FooterNote
-              className="mt-5"
-              t={t}
-              theme={{ color: INK, muted: MUTED, accent: ROSE, line: GLASS_LINE, font: SANS, display: SCRIPT, displayStyle: { color: ROSE_TEXT }, button: { background: INK, color: "#fff" } }}
-            />
-          </div>
         </div>
       </footer>
+      <FooterNote t={t} color={INK} />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

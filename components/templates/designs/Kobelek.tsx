@@ -427,28 +427,15 @@ export default function Kobelek({ wedding }: { wedding: Wedding; defaultLang?: "
       </section>
 
       {/* ─── FOOTER: aubergine, the butterfly once more ─── */}
-      <footer className="relative overflow-hidden px-6 pt-20 pb-28 text-center" style={{ background: PLUM, color: PAPER }}>
+      <footer className="relative overflow-hidden px-6 pt-20 pb-[150px] text-center" style={{ background: PLUM, color: PAPER }}>
         <div {...rv("float")}>
           <Butterfly size={64} color={LILAC} />
         </div>
         <p className="mt-9" style={{ fontSize: 15, color: LILAC }}>{t.withLove}</p>
         <p className="mt-2" style={{ ...display, fontSize: fitFont(inv.organizer ?? heroName, "34px", EM.notoSerifDisplay), lineHeight: 1.2 }}>{inv.organizer ?? heroName}</p>
         <p className="mt-3" style={{ fontSize: 16, color: LILAC }}>{t.footer}</p>
-        <FooterNote
-          t={t}
-          className="mx-auto mt-12 max-w-[340px]"
-          theme={{
-            color: PAPER,
-            muted: LILAC,
-            accent: LILAC,
-            line: "rgba(198,186,212,0.32)",
-            font: SANS,
-            display: DISPLAY,
-            displayStyle: { fontWeight: 300, fontSize: 26 },
-            button: { background: PAPER, color: PLUM, borderRadius: 2 },
-          }}
-        />
       </footer>
+      <FooterNote t={t} color={PAPER} dark />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

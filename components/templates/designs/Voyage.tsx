@@ -643,30 +643,17 @@ export default function Voyage({ wedding, defaultLang = "kk" }: { wedding: Weddi
       </section>
 
       {/* ─── FOOTER: the last pass ─── */}
-      <footer className="relative overflow-hidden px-4 pt-6 pb-28">
+      <footer className="relative overflow-hidden px-4 pt-6 pb-[150px]">
         <CanvasFx kind="dust" colors={dust} density={0.7} />
         <Pass stamp={stampDay}>
           <div className="px-6 pt-9 pb-8 text-center">
             <p style={{ fontFamily: SCRIPT, fontSize: 36, lineHeight: 1.2, color: GOLD_TEXT }}>{inv.organizer ? t.hosts : t.withLove}</p>
             <p className="mt-3" style={{ fontFamily: CAPS, fontSize: fitFont(inv.organizer ?? inv.coupleLine, "22px", 0.62, 80), fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.4, color: INK }}>{inv.organizer ?? inv.coupleLine}</p>
             <p className="mt-4" style={{ fontFamily: CAPS, fontSize: 17, fontWeight: 600, letterSpacing: "0.12em", color: MUTED }}>{t.footer}</p>
-            <FooterNote
-              t={t}
-              className="mx-auto mt-9 max-w-[320px]"
-              theme={{
-                color: INK,
-                muted: MUTED,
-                accent: GOLD,
-                line: LINE,
-                font: CAPS,
-                display: SCRIPT,
-                displayStyle: { fontSize: 30, color: INK },
-                button: { background: GOLD_TEXT, color: "#FFFFFF", borderRadius: 999 },
-              }}
-            />
           </div>
         </Pass>
       </footer>
+      <FooterNote t={t} color={INK} />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

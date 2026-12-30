@@ -370,29 +370,16 @@ export default function Qyzgaldaq({ wedding }: { wedding: Wedding; defaultLang?:
       {/* ─── FOOTER: berry dusk, the tulip once more ─── */}
       <footer className="relative overflow-hidden text-center" style={{ background: `linear-gradient(180deg, ${BERRY} 0%, ${BERRY_DEEP} 100%)`, color: NIGHT_TEXT }}>
         <CanvasFx kind="petals" colors={["#F7B2BE", "#F29C8F", "#FFD3C2"]} density={0.5} />
-        <div className="relative px-6 pt-16 pb-28">
+        <div className="relative px-6 pt-16 pb-[150px]">
           <div {...rv("float")} className="mb-6">
             <Flourish kind="tulip" color={CORAL} />
           </div>
           <p {...rv("fade")} style={{ ...caps, color: CORAL }}>{t.withLove}</p>
           <p className="mt-3" style={{ ...display, fontSize: fitFont(inv.organizer ?? heroName, "38px", EM.alegreyaItalicBold), lineHeight: 1.1, color: NIGHT_TEXT }}>{inv.organizer ?? heroName}</p>
           <p className="mt-2 text-[15.5px]" style={{ color: "rgba(255,241,234,0.75)" }}>{t.footer}</p>
-          <FooterNote
-            t={t}
-            className="mx-auto mt-10 max-w-[340px]"
-            theme={{
-              color: NIGHT_TEXT,
-              muted: "rgba(255,241,234,0.66)",
-              accent: CORAL,
-              line: "rgba(242,156,143,0.32)",
-              font: SANS,
-              display: DISPLAY,
-              displayStyle: { fontStyle: "italic", fontWeight: 800, fontSize: 28, color: "#FFD3C2" },
-              button: { background: CORAL, color: BERRY_DEEP, borderRadius: 999 },
-            }}
-          />
         </div>
       </footer>
+      <FooterNote t={t} color={NIGHT_TEXT} dark />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

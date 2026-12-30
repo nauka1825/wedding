@@ -480,7 +480,7 @@ export default function Oyu({ wedding, defaultLang = "kk" }: { wedding: Wedding;
       </section>
 
       {/* ─── FOOTER: the rosette again, a last line in ink ─── */}
-      <footer className="relative overflow-hidden px-6 pt-16 pb-28 text-center">
+      <footer className="relative overflow-hidden px-6 pt-16 pb-[150px] text-center">
         <CanvasFx kind="dust" colors={["#EACB7C", "#C9A04A", "#9DB1D6"]} density={0.5} />
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 -translate-x-1/2">
           <Rosette size={300} opacity={0.12} />
@@ -491,22 +491,9 @@ export default function Oyu({ wedding, defaultLang = "kk" }: { wedding: Wedding;
           </div>
           <p {...rv("write", 200)} className="mx-auto mt-8 max-w-[360px]" style={{ fontFamily: SCRIPT, fontSize: 34, lineHeight: 1.3, color: NAVY }}>{t.footer}</p>
           {inv.organizer && <p className="mt-4" style={{ ...caps, fontSize: 16, letterSpacing: "0.14em", color: INK }}>{t.withLove}, {inv.organizer}</p>}
-          <FooterNote
-            t={t}
-            className="mx-auto mt-10 max-w-[320px]"
-            theme={{
-              color: INK,
-              muted: MUTED,
-              accent: NAVY,
-              line: LINE,
-              font: CAPS,
-              display: SCRIPT,
-              displayStyle: { fontSize: 30, color: NAVY },
-              button: { background: NAVY, color: "#FFFFFF", borderRadius: 999, fontVariantNumeric: "lining-nums" },
-            }}
-          />
         </div>
       </footer>
+      <FooterNote t={t} color={NAVY} />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

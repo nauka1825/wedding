@@ -584,7 +584,7 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
       </Sec>
 
       {/* ─── FOOTER: closing words + heart + contact ─── */}
-      <footer className="relative overflow-hidden px-8 pt-16 pb-24" style={{ background: PANEL, borderTop: `1px solid ${LINE}` }}>
+      <footer className="relative overflow-hidden px-8 pt-16 pb-[150px]" style={{ background: PANEL, borderTop: `1px solid ${LINE}` }}>
         <CanvasFx kind="dust" colors={[GOLD]} density={0.5} />
         <div className="relative text-center">
           <div {...rv("zoom")} className="mx-auto w-fit">
@@ -595,12 +595,8 @@ export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding
           <p className="mt-6" style={{ fontFamily: DISPLAY, fontSize: 30 }}>{t.footer}</p>
           <p className="mt-2" style={{ ...caps, color: MUTED }}>{inv.coupleLine}</p>
         </div>
-        <FooterNote
-          t={t}
-          className="relative mt-12"
-          theme={{ color: IVORY, muted: MUTED, accent: GOLD, line: LINE, font: SANS, display: DISPLAY, button: { background: GOLD_FILL, color: BLACK, borderRadius: 999 } }}
-        />
       </footer>
+      <FooterNote t={t} color={IVORY} dark />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

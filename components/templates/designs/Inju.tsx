@@ -474,7 +474,7 @@ export default function Inju({ wedding }: { wedding: Wedding; defaultLang?: "kk"
       </section>
 
       {/* ─── FOOTER: rosewood night, pearls glowing ─── */}
-      <footer className="relative overflow-hidden px-6 pt-14 pb-28 text-center" style={{ background: `linear-gradient(180deg, ${ROSEWOOD} 0%, ${NIGHT} 100%)`, color: NIGHT_TEXT }}>
+      <footer className="relative overflow-hidden px-6 pt-14 pb-[150px] text-center" style={{ background: `linear-gradient(180deg, ${ROSEWOOD} 0%, ${NIGHT} 100%)`, color: NIGHT_TEXT }}>
         <CanvasFx kind="bokeh" colors={["#FFFFFF", "#F6E7E2", "#E3CBA0"]} density={0.8} />
         <div className="relative">
           <div {...rv("fade")}>
@@ -483,22 +483,9 @@ export default function Inju({ wedding }: { wedding: Wedding; defaultLang?: "kk"
           <p className="mt-6" style={{ ...caps, color: "#E3CBA0" }}>{t.withLove}</p>
           <p className="mt-3" style={{ fontFamily: DISPLAY, fontSize: fitFont(inv.organizer ?? heroName, "34px", EM.yeseva), lineHeight: 1.15, color: NIGHT_TEXT }}>{inv.organizer ?? heroName}</p>
           <p className="mt-2 text-[16px]" style={{ color: "rgba(251,239,234,0.75)" }}>{t.footer}</p>
-          <FooterNote
-            t={t}
-            className="mx-auto mt-10 max-w-[340px]"
-            theme={{
-              color: NIGHT_TEXT,
-              muted: "rgba(251,239,234,0.66)",
-              accent: "#F2C9BE",
-              line: "rgba(227,203,160,0.32)",
-              font: SANS,
-              display: DISPLAY,
-              displayStyle: { fontSize: 26, color: "#F2C9BE" },
-              button: { background: "#F2C9BE", color: NIGHT, borderRadius: 999 },
-            }}
-          />
         </div>
       </footer>
+      <FooterNote t={t} color={NIGHT_TEXT} dark />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

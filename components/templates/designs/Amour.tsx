@@ -416,7 +416,7 @@ export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Weddin
       </section>
 
       {/* ─── FOOTER: plum dusk, closing words + heart + contact ─── */}
-      <footer className="relative overflow-hidden pb-28 text-center" style={{ background: PLUM, color: CREAM }}>
+      <footer className="relative overflow-hidden pb-[150px] text-center" style={{ background: PLUM, color: CREAM }}>
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 55% at 50% 0%, rgba(233,150,125,0.5) 0%, rgba(233,150,125,0) 70%)" }} />
         <CanvasFx kind="bokeh" colors={["#FFD9C2", "#F4C7B0", "#E8B4C0"]} density={0.5} />
         <div className="relative px-6 pt-12">
@@ -432,13 +432,9 @@ export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Weddin
             )}
           </p>
           <p className="mt-3 text-[15px]" style={{ color: "rgba(255,246,240,0.75)", fontWeight: 300 }}>{t.footer}</p>
-          <FooterNote
-            t={t}
-            className="mt-12"
-            theme={{ color: CREAM, muted: "rgba(255,246,240,0.7)", accent: APRICOT, line: "rgba(255,246,240,0.25)", font: SANS, display: DISPLAY, displayStyle: { fontStyle: "italic", fontWeight: 300, fontSize: 30 }, button: { background: CREAM, color: PLUM } }}
-          />
         </div>
       </footer>
+      <FooterNote t={t} color={CREAM} dark />
 
       {view !== null && <Lightbox urls={inv.gallery} index={view} onClose={() => setView(null)} onIndex={setView} closeLabel={t.close} />}
     </div>

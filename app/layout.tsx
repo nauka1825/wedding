@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
-  subsets: ["latin", "cyrillic"], // important for Kazakh text
+  subsets: ["latin", "cyrillic", "cyrillic-ext"], // important for Kazakh text
   variable: "--font-inter",
 });
 
@@ -37,7 +37,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head> */}
-      <body className={`bg-[#F3F4F6] min-h-screen ${inter.className}`}>
+      <body className={`bg-[#F3F4F6] min-h-screen ${inter.className} ${inter.variable}`}>
         <div className="min-h-screen flex justify-center">
           <div className="w-full max-w-[480px] bg-[#F3F4F6] min-h-screen shadow-blue-400 shadow-lg relative">
             {children}
