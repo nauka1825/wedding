@@ -32,9 +32,9 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .lg-rise, .lg-photo { animation: none; } }
 `;
 
-const CHOICES: { lang: Lang; code: string; name: string; hint: string }[] = [
-  { lang: "kk", code: "ҚАЗ", name: "Қазақша", hint: "Шақыруды ашу" },
-  { lang: "mn", code: "МОН", name: "Монгол", hint: "Урилгыг нээх" },
+const CHOICES: { lang: Lang; name: string }[] = [
+  { lang: "kk", name: "Қазақша" },
+  { lang: "mn", name: "Монгол" },
 ];
 
 const delay = (ms: number) => ({ ["--d" as string]: `${ms}ms` }) as CSSProperties;
@@ -76,7 +76,7 @@ function LanguagePicker({ wedding, onSelect }: { wedding: Wedding; onSelect: (la
       <CanvasFx kind="bokeh" colors={["#FFFFFF", CHAMPAGNE]} density={0.45} />
 
       {/* Names, date and the language choice */}
-      <div className="lg-panel absolute inset-x-0 bottom-0 z-10 px-5 text-center text-white" style={{ paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}>
+      <div className="lg-panel absolute inset-x-0 bottom-0 z-10 px-5 text-center text-white" style={{ paddingBottom: "max(40px, calc(env(safe-area-inset-bottom) + 20px))" }}>
         <h1 className="lg-rise" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: "clamp(40px, 12vw, 56px)", lineHeight: 1.02, ...delay(220) }}>
           {names.map((n, i) => (
             <span key={i}>
@@ -97,61 +97,38 @@ function LanguagePicker({ wedding, onSelect }: { wedding: Wedding; onSelect: (la
           </div>
         )}
 
-        <div
-          className="lg-rise mx-auto mt-7 max-w-[400px] rounded-[30px] p-2"
-          style={{
-            background: "rgba(255,255,255,0.1)",
-            border: "1px solid rgba(255,255,255,0.2)",
-            backdropFilter: "blur(18px) saturate(1.4)",
-            WebkitBackdropFilter: "blur(18px) saturate(1.4)",
-            ...delay(450),
-          }}
-        >
-          <p className="px-3 pt-2.5 pb-3 text-[11px] font-medium uppercase tracking-[0.2em] text-white/75">
-            Тілді таңдаңыз · Хэлээ сонгоно уу
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {CHOICES.map((c) => {
-              const on = picked === c.lang;
-              return (
-                <button
-                  key={c.lang}
-                  type="button"
-                  lang={c.lang}
-                  onClick={() => choose(c.lang)}
-                  disabled={!!picked}
-                  className="lg-choice group flex flex-col gap-4 rounded-[24px] p-4 text-left transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.97] disabled:cursor-default"
-                  style={{
-                    background: on ? CHAMPAGNE : "rgba(255,255,255,0.94)",
-                    color: INK,
-                    boxShadow: on ? "0 0 0 3px rgba(243,221,179,0.45)" : "0 14px 30px -16px rgba(0,0,0,0.6)",
-                    opacity: picked && !on ? 0.55 : 1,
-                  }}
-                >
-                  <span className="flex w-full items-center justify-between">
-                    <span className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.16em]" style={{ background: INK, color: "#fff" }}>
-                      {c.code}
-                    </span>
-                    <span
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[15px] transition-transform duration-300 group-hover:translate-x-0.5"
-                      style={{ background: "rgba(21,17,14,0.08)" }}
-                      aria-hidden
-                    >
-                      →
-                    </span>
-                  </span>
-                  <span>
-                    <span className="block" style={{ fontFamily: SERIF, fontSize: 27, fontWeight: 500, lineHeight: 1 }}>
-                      {c.name}
-                    </span>
-                    <span className="mt-1.5 block text-[12px] font-medium" style={{ color: "#6E645C" }}>
-                      {c.hint}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <p className="lg-rise mt-9 text-[13px] text-white/80" style={delay(420)}>
+          Тілді таңдаңыз · Хэлээ сонгоно уу
+        </p>
+        <div className="lg-rise mx-auto mt-4 grid max-w-[290px] grid-cols-2 gap-3" style={delay(500)}>
+          {CHOICES.map((c) => {
+            const on = picked === c.lang;
+            return (
+              <button
+                key={c.lang}
+                type="button"
+                lang={c.lang}
+                onClick={() => choose(c.lang)}
+                disabled={!!picked}
+                className="lg-choice h-[46px] rounded-full transition-all duration-300 active:scale-[0.97] disabled:cursor-default"
+                style={{
+                  background: on ? CHAMPAGNE : "rgba(255,255,255,0.16)",
+                  color: on ? INK : "#fff",
+                  border: `1px solid ${on ? CHAMPAGNE : "rgba(255,255,255,0.4)"}`,
+                  backdropFilter: "blur(14px)",
+                  WebkitBackdropFilter: "blur(14px)",
+                  opacity: picked && !on ? 0.5 : 1,
+                  fontFamily: SERIF,
+                  fontStyle: "italic",
+                  fontSize: 21,
+                  fontWeight: 500,
+                  lineHeight: 1,
+                }}
+              >
+                {c.name}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
