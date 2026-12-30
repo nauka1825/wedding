@@ -11,7 +11,7 @@
  *   Zigzag    Lettre     large photos stepping left and right, numbered
  *   Drift     Voyage     two rows slowly passing in opposite directions
  *   Bento     Inju       one tall photo, two small beside it, one wide below
- *   Pile      Kobelek    full-width photos that slide over each other on scroll
+ *   Glide     Kobelek    edge to edge, swiped sideways, the next photo covers the last
  *   Stagger   Qyzgaldaq  two columns, the right one hanging lower
  * Every photo opens the lightbox through `onOpen`.
  */
@@ -271,15 +271,62 @@ export function Bento({ photos, onOpen }: Props) {
   );
 }
 
-/** Needs an ancestor chain without `overflow: hidden/auto` (use overflow-x-clip). */
-export function Pile({ photos, onOpen }: Props) {
+/** Native sideways scrolling, so the photo follows the finger. */
+export function Glide({ photos, onOpen, color, line, style }: Props & { color: string; line: string; style?: CSSProperties }) {
+  const n = photos.length;
+  const track = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const [cur, setCur] = useState(0);
+  const onScroll = () => {
+    const el = track.current;
+    if (!el || !el.clientWidth) return;
+    const at = el.scrollLeft / el.clientWidth;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // the photo on its way out lags behind, so the next one slides over it
+    el.querySelectorAll("img").forEach((im, i) => {
+      im.style.transform = still ? "" : `translateX(${Math.min(1, Math.max(0, at - i)) * 60}%)`;
+    });
+    if (thumb.current) thumb.current.style.transform = `translateX(${at * 100}%)`;
+    setCur(Math.min(n - 1, Math.max(0, Math.round(at))));
+  };
+  const go = (i: number) => {
+    const el = track.current;
+    el?.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
+  const arrow = (d: number) => {
+    const to = cur + d;
+    const end = to < 0 || to >= n;
+    return (
+      <button type="button" onClick={() => go(to)} disabled={end} aria-label={`${end ? cur + 1 : to + 1} / ${n}`} className="flex h-11 w-11 items-center justify-center transition-opacity duration-300" style={{ opacity: end ? 0.3 : 1 }}>
+        <svg aria-hidden viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round">
+          <path d={d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+        </svg>
+      </button>
+    );
+  };
   return (
-    <div>
-      {photos.map((src, i) => (
-        <button key={i} type="button" onClick={() => onOpen(i)} aria-label={`${i + 1} / ${photos.length}`} className="sticky top-0 block h-[76svh] w-full overflow-hidden" style={{ boxShadow: i ? "0 -18px 40px -18px rgba(43,36,51,0.45)" : undefined }}>
-          <img src={src} alt="" loading="lazy" className={img} />
-        </button>
-      ))}
+    <div {...rv("fade")} data-rv-side="none">
+      <div ref={track} onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {photos.map((src, i) => (
+          <button key={i} type="button" onClick={() => onOpen(i)} aria-label={`${i + 1} / ${n}`} className="relative block aspect-[4/5] w-full shrink-0 snap-center snap-always overflow-hidden">
+            <img src={src} alt="" loading="lazy" className={img} />
+          </button>
+        ))}
+      </div>
+      {n > 1 && (
+        <div className="mt-4 flex items-center gap-4 pl-7 pr-4" style={{ color }}>
+          <span className="shrink-0 tabular-nums" style={{ fontSize: 15, ...style }}>
+            {pad2(cur + 1)} / {pad2(n)}
+          </span>
+          <span aria-hidden className="relative h-px flex-1" style={{ background: line }}>
+            <span ref={thumb} className="absolute -top-px left-0 block h-[2px]" style={{ width: `${100 / n}%`, background: "currentColor" }} />
+          </span>
+          <span className="flex shrink-0">
+            {arrow(-1)}
+            {arrow(1)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

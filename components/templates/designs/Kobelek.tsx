@@ -20,7 +20,7 @@ import { FooterNote } from "../kit/footer";
 import { EM, fitFont } from "../kit/fit";
 import { burstConfetti } from "../kit/canvas";
 import { PaymentLock, useScrolledPast } from "../kit/nav";
-import { Pile } from "../kit/gallery";
+import { Glide } from "../kit/gallery";
 
 const PAPER = "#FBFAFC";
 const MIST = "#F1EEF5";
@@ -276,11 +276,11 @@ export default function Kobelek({ wedding }: { wedding: Wedding; defaultLang?: "
         </section>
       )}
 
-      {/* ─── GALLERY: photos slide over each other ─── */}
+      {/* ─── GALLERY: swiped sideways, edge to edge ─── */}
       {inv.has.gallery && (
         <section id={S.gallery} className="relative pt-4 pb-20 scroll-mt-4">
           <Head title={t.galleryTitle} />
-          <Pile photos={inv.gallery} onOpen={setView} />
+          <Glide photos={inv.gallery} onOpen={setView} color={PLUM} line={LINE} style={{ ...display, ...nums, fontSize: 19 }} />
         </section>
       )}
 
