@@ -84,10 +84,9 @@ export default function WeddingsPage() {
   }
 
   // ─── Cascading delete ───
-  // Removes the wedding's RSVP + wishes/wedding_messages rows first, then the
-  // wedding row itself. Table/column names assumed: "rsvp" and
-  // "wedding_messages", both keyed by a "wedding_id" foreign column — adjust
-  // these two table names below if your schema differs.
+  // Removes the wedding's "rsvp" and "wedding_messages" rows, then the wedding
+  // itself. Row level security may silently skip the first two; the foreign
+  // keys' ON DELETE CASCADE (20261230_cascade_delete_wedding.sql) removes them.
   async function confirmDelete() {
     if (!weddingPendingDelete) return;
     const id = weddingPendingDelete.id;
@@ -121,15 +120,25 @@ export default function WeddingsPage() {
       return;
     }
 
-    const { error: weddingError } = await supabase
+    const { data: removed, error: weddingError } = await supabase
       .from("weddings")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .select("id");
 
     if (weddingError) {
       setDeleteError(
-        "Бүртгэлийг устгах үед алдаа гарлаа: " + weddingError.message,
+        weddingError.code === "23503"
+          ? "Энэ бүртгэлд ирц эсвэл тілек холбоотой тул устсангүй. Supabase → SQL Editor дээр supabase/migrations/20261230_cascade_delete_wedding.sql файлыг нэг удаа ажиллуулна уу."
+          : "Бүртгэлийг устгах үед алдаа гарлаа: " + weddingError.message,
       );
+      setDeletingId(null);
+      return;
+    }
+
+    // Without a delete policy the database removes nothing and reports no error.
+    if (!removed?.length) {
+      setDeleteError("Бүртгэл устсангүй: өгөгдлийн сан устгах эрх өгөөгүй байна.");
       setDeletingId(null);
       return;
     }
