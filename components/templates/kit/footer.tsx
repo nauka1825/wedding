@@ -1,10 +1,10 @@
 "use client";
 
 /* The closing note every invitation ends with: a beating heart, a wish of
-   happiness and the invitation service's phone number. Each design passes
-   its own colours and fonts. */
+   happiness, the invitation service's phone number and the site's address.
+   Each design passes its own colours and fonts. */
 
-import type { CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import { SITE_PHONE, SITE_TEL } from "@/lib/site";
 import { rv } from "../motion";
 import type { InviteTexts } from "./data";
@@ -36,6 +36,23 @@ function Heart({ color }: { color: string }) {
   );
 }
 
+const noChange = () => () => {};
+
+/** The address the invitation was opened on (the site runs on more than one),
+ *  leading to its home page. Known only in the browser. */
+function SiteLink({ color }: { color: string }) {
+  const host = useSyncExternalStore(noChange, () => window.location.host.replace(/^www\./, ""), () => "");
+  return (
+    <p className="mt-2 min-h-[44px]">
+      {host && (
+        <a href="/" className="inline-flex min-h-[44px] items-center px-3 text-[14px] font-medium underline decoration-1 underline-offset-4" style={{ color, textDecorationColor: "currentColor" }}>
+          {host}
+        </a>
+      )}
+    </p>
+  );
+}
+
 export function FooterNote({ t, theme, className = "mt-10" }: { t: InviteTexts; theme: FooterNoteTheme; className?: string }) {
   return (
     <div {...rv("zoom")} className={`relative text-center ${className}`} style={{ fontFamily: theme.font, color: theme.color }}>
@@ -57,6 +74,7 @@ export function FooterNote({ t, theme, className = "mt-10" }: { t: InviteTexts; 
         </svg>
         {SITE_PHONE}
       </a>
+      <SiteLink color={theme.color} />
     </div>
   );
 }
