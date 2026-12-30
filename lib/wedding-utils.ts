@@ -268,24 +268,42 @@ export function instagramHref(raw: string | null | undefined): string | null {
 }
 
 /** Songs shipped in /public/songs. `extra5` may name one of them. */
-export const SONGS = ["man", "women", "jasjubailar", "akhbosaga", "toijiri"] as const;
+export const SONGS = ["man", "women", "jasjubailar", "akhbosaga", "toijiri", "qazaqaruy", "toibitpesin", "qyzuzatu"] as const;
+export type SongKey = (typeof SONGS)[number];
 
-/** Picks the song file for a wedding: `extra5` if it names a bundled song,
- *  otherwise the template's default. */
-export function resolveSongSrc(
-  extra5: string | null | undefined,
-  fallback: (typeof SONGS)[number] = "man",
-): string {
-  const key = (extra5 || "").trim().toLowerCase().replace(/\.mp3$/, "");
+/** The song that plays when none was chosen. */
+export const defaultSong = (kind: "toi" | "uzatu"): SongKey => (kind === "uzatu" ? "women" : "man");
+
+/** An mp3 the couple uploaded: a file in Supabase's public storage, or a
+ *  local blob while the form shows its preview. */
+function isUploadedSong(v: string): boolean {
+  if (v.startsWith("blob:")) return true;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && u.hostname.endsWith(".supabase.co") && u.pathname.startsWith("/storage/v1/object/public/");
+  } catch {
+    return false;
+  }
+}
+
+/** Picks the song for a wedding: `extra5` holds an uploaded file's address or
+ *  the name of a bundled song; anything else gives the default. */
+export function resolveSongSrc(extra5: string | null | undefined, fallback: SongKey): string {
+  const raw = (extra5 || "").trim();
+  if (isUploadedSong(raw)) return raw;
+  const key = raw.toLowerCase().replace(/\.mp3$/, "");
   const name = (SONGS as readonly string[]).includes(key) ? key : fallback;
   return `/songs/${name}.mp3`;
 }
 
 /** Labels for the bundled songs (public/songs/<key>.mp3), shown in the form. */
-export const SONG_OPTIONS: { key: (typeof SONGS)[number]; title: string; artist: string }[] = [
+export const SONG_OPTIONS: { key: SongKey; title: string; artist: string }[] = [
   { key: "jasjubailar", title: "Жас жұбайлар", artist: "Нұржан Керменбаев, Алтынай Төлембетова" },
   { key: "akhbosaga", title: "Ақ босаға", artist: "Жігіттер тобы" },
   { key: "toijiri", title: "Той жыры", artist: "" },
+  { key: "toibitpesin", title: "Қазақтың тойы бітпесін", artist: "" },
+  { key: "qazaqaruy", title: "Қазақ аруы", artist: "Жазира мен Ләззат Байырбековалар" },
+  { key: "qyzuzatu", title: "Қыз ұзату", artist: "Дана Махатаева" },
   { key: "women", title: "Қызға тілек", artist: "Қарақат Әбілдина" },
   { key: "man", title: "Дос-Мұқасан", artist: "Дос-Мұқасан тобы" },
 ];

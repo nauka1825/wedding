@@ -79,7 +79,7 @@ const COUPLE_LOOK: CoupleLook = { name: { ...italic, color: WINE }, size: "30px"
 export default function Rosa({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
   const lang = defaultLang;
-  const inv = buildInvite(wedding, lang, "man");
+  const inv = buildInvite(wedding, lang);
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
   const rsvpBox = useRef<HTMLDivElement>(null);

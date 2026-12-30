@@ -16,11 +16,11 @@ import {
   parseWeddingDate,
   pickLang,
   programTitle,
+  defaultSong,
   resolveSongSrc,
   resolveVenueLocation,
   telHref,
   type Lang,
-  type SONGS,
   type VenueLocation,
 } from "@/lib/wedding-utils";
 
@@ -164,11 +164,7 @@ function infoItem(raw: string, fallback: string): InfoItem {
 
 export type Invite = ReturnType<typeof buildInvite>;
 
-export function buildInvite(
-  wedding: Wedding,
-  lang: Lang,
-  song: (typeof SONGS)[number] = "man",
-) {
+export function buildInvite(wedding: Wedding, lang: Lang) {
   const kind: InviteKind =
     isUzatuTemplate(wedding.template) || !(wedding.male_name || "").trim() ? "uzatu" : "toi";
   // ұзату invitations are Kazakh only.
@@ -290,7 +286,7 @@ export function buildInvite(
     venuePhoto: wedding.photo5_url || null,
     /** ұзату: the extra photo under the headline (photo3). */
     extraPhoto: kind === "uzatu" ? wedding.photo3_url || null : null,
-    song: resolveSongSrc(wedding.extra5, song),
+    song: resolveSongSrc(wedding.extra5, defaultSong(kind)),
     locked: String(wedding.payment) === "2",
     has,
     sections,

@@ -94,7 +94,7 @@ const COUPLE_LOOK: CoupleLook = { name: serif, size: "27px", em: EM.notoSerifDis
 export default function Amour({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
   const lang = defaultLang;
-  const inv = buildInvite(wedding, lang, "man");
+  const inv = buildInvite(wedding, lang);
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
   const rsvpBox = useRef<HTMLDivElement>(null);

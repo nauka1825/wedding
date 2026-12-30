@@ -173,7 +173,7 @@ function Button({ href, children, external }: { href: string; children: ReactNod
 const field: CSSProperties = { fontFamily: SANS, fontSize: 16, color: INK, background: WHITE, border: `1px solid ${LINE}` };
 
 export default function Inju({ wedding }: { wedding: Wedding; defaultLang?: "kk" | "mn" }) {
-  const inv = buildInvite(wedding, "kk", "women");
+  const inv = buildInvite(wedding, "kk");
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
   const rsvpBox = useRef<HTMLDivElement>(null);

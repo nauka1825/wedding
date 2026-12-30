@@ -191,7 +191,7 @@ const COUPLE_LOOK: CoupleLook = { name: { fontFamily: DISPLAY, color: IVORY }, s
 export default function Noir({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
   const lang = defaultLang;
-  const inv = buildInvite(wedding, lang, "man");
+  const inv = buildInvite(wedding, lang);
   const t = inv.t;
   const grain = useTexture(() => grainUrl(0.06, "#ffffff"), []);
   const [view, setView] = useState<number | null>(null);

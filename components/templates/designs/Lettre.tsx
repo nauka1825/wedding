@@ -171,7 +171,7 @@ const COUPLE_LOOK: CoupleLook = { name: { fontFamily: DISPLAY, fontStyle: "itali
 export default function Lettre({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
   const lang = defaultLang;
-  const inv = buildInvite(wedding, lang, "toijiri");
+  const inv = buildInvite(wedding, lang);
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
   const rsvpBox = useRef<HTMLDivElement>(null);

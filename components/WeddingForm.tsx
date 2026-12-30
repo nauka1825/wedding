@@ -5,7 +5,8 @@ import { StaticCss } from "@/components/templates/kit/static";
    Saves one row into `weddings`. The ұзату form is Kazakh-only and has its
    own 3 designs, so it stores plain Kazakh text. Bilingual text is stored as
    "kk:<қазақша>\nmn:<монголша>" in a single column (see pickLang), the
-   programme as jsonb in `program`, the song key in `extra5`. */
+   programme as jsonb in `program`, the song key (or the address of an
+   uploaded mp3) in `extra5`. */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -35,6 +36,8 @@ import { TEMPLATE_LIST, SAMPLE_PROGRAM, SAMPLE_PROGRAM_UZATU, PREVIEW_WEDDING_ID
 import { SITE_TEL } from "@/lib/site";
 import {
   SONG_OPTIONS,
+  defaultSong,
+  type SongKey,
   WEEKDAYS,
   formatWeddingDateLong,
   kazGenitive,
@@ -85,7 +88,7 @@ type FormState = {
   extra2: Bilingual;
   extra3: Bilingual;
   extra4: Bilingual;
-  /** Song key from SONG_OPTIONS, "" = template default. */
+  /** Song key from SONG_OPTIONS, "" = the default song. */
   song: string;
 };
 
@@ -546,35 +549,72 @@ function ProgramEditor({
   );
 }
 
-function SongPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+type SongFile = { file: File; url: string };
+const MAX_SONG_MB = 15;
+
+function SongPicker({
+  value,
+  onChange,
+  fallback,
+  upload,
+  onUpload,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  /** The song that plays when nothing is chosen. */
+  fallback: SongKey;
+  upload: SongFile | null;
+  onUpload: (v: SongFile | null) => void;
+}) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
 
   useEffect(() => () => audio.current?.pause(), []);
 
-  const toggle = (key: string) => {
+  const stop = () => {
+    audio.current?.pause();
+    setPlaying(null);
+  };
+  const toggle = (src: string) => {
     if (!audio.current) {
       audio.current = new Audio();
       audio.current.onended = () => setPlaying(null);
     }
     const a = audio.current;
-    if (playing === key) {
-      a.pause();
-      setPlaying(null);
-      return;
-    }
-    a.src = `/songs/${key}.mp3`;
-    a.play().then(() => setPlaying(key)).catch(() => setPlaying(null));
+    if (playing === src) return stop();
+    a.src = src;
+    a.play().then(() => setPlaying(src)).catch(() => setPlaying(null));
   };
+  const pickFile = (file: File) => {
+    if (!/\.mp3$/i.test(file.name) && !/^audio\/(mpeg|mp3)$/.test(file.type)) return setFileError("Тек MP3 файл жүктеуге болады.");
+    if (file.size > MAX_SONG_MB * 1024 * 1024) return setFileError(`Файл тым үлкен. ${MAX_SONG_MB} МБ-тан аспасын.`);
+    setFileError(null);
+    stop();
+    onUpload({ file, url: URL.createObjectURL(file) });
+  };
+  const playButton = (src: string) => (
+    <button
+      type="button"
+      onClick={() => toggle(src)}
+      aria-label={playing === src ? "Тоқтату" : "Тыңдау"}
+      className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center"
+      style={{ background: playing === src ? BLUE : "#E3F1FB", color: playing === src ? "#fff" : BLUE }}
+    >
+      {playing === src ? <FaPause size={11} /> : <FaPlay size={11} style={{ marginLeft: 2 }} />}
+    </button>
+  );
 
-  const options = [{ key: "", title: "Дизайнның өз әні", artist: "Әр дизайнға лайық ән автоматты түрде қойылады" }, ...SONG_OPTIONS];
+  // the default song first; choosing it stores nothing
+  const options = [...SONG_OPTIONS].sort((x, y) => Number(y.key === fallback) - Number(x.key === fallback));
   return (
     <div className="space-y-2" role="radiogroup" aria-label="Ән">
       {options.map((o) => {
-        const selected = value === o.key;
+        const selected = !upload && (value || fallback) === o.key;
+        const src = `/songs/${o.key}.mp3`;
         return (
           <div
-            key={o.key || "default"}
+            key={o.key}
             className="flex items-center gap-3 rounded-2xl p-3 transition"
             style={{ border: `1.5px solid ${selected ? BLUE : LINE}`, background: selected ? "#F0F8FE" : "#fff" }}
           >
@@ -582,7 +622,11 @@ function SongPicker({ value, onChange }: { value: string; onChange: (v: string) 
               type="button"
               role="radio"
               aria-checked={selected}
-              onClick={() => onChange(o.key)}
+              onClick={() => {
+                if (upload) stop();
+                onUpload(null);
+                onChange(o.key === fallback ? "" : o.key);
+              }}
               className="flex-1 flex items-center gap-3 text-left min-w-0"
             >
               <span
@@ -595,27 +639,67 @@ function SongPicker({ value, onChange }: { value: string; onChange: (v: string) 
                 <span className="block text-[14px] font-semibold truncate" style={{ color: NAVY }}>
                   {o.title}
                 </span>
-                {o.artist && (
+                {(o.artist || o.key === fallback) && (
                   <span className="block text-[12px] truncate" style={{ color: MUTED }}>
-                    {o.artist}
+                    {[o.key === fallback && "Әдепкі ән", o.artist].filter(Boolean).join(" · ")}
                   </span>
                 )}
               </span>
             </button>
-            {o.key && (
-              <button
-                type="button"
-                onClick={() => toggle(o.key)}
-                aria-label={playing === o.key ? "Тоқтату" : "Тыңдау"}
-                className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center"
-                style={{ background: playing === o.key ? BLUE : "#E3F1FB", color: playing === o.key ? "#fff" : BLUE }}
-              >
-                {playing === o.key ? <FaPause size={11} /> : <FaPlay size={11} style={{ marginLeft: 2 }} />}
-              </button>
-            )}
+            {playButton(src)}
           </div>
         );
       })}
+
+      {/* their own mp3 */}
+      <div
+        className="flex items-center gap-3 rounded-2xl p-3"
+        style={{ border: upload ? `1.5px solid ${BLUE}` : "1.5px dashed #9CC9E6", background: upload ? "#F0F8FE" : "#F5FAFE" }}
+      >
+        <label className="flex flex-1 min-w-0 cursor-pointer items-center gap-3 focus-within:underline">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: BLUE, color: "#fff" }}>
+            {upload ? <FaCheck size={9} /> : <FaPlus size={9} />}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[14px] font-semibold truncate" style={{ color: NAVY }}>
+              {upload ? upload.file.name : "Өз әніңізді жүктеу"}
+            </span>
+            <span className="block text-[12px] truncate" style={{ color: MUTED }}>
+              {upload ? "Ауыстыру үшін басыңыз" : `MP3 файл, ${MAX_SONG_MB} МБ-қа дейін`}
+            </span>
+          </span>
+          <input
+            type="file"
+            accept=".mp3,audio/mpeg"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) pickFile(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {upload && playButton(upload.url)}
+        {upload && (
+          <button
+            type="button"
+            onClick={() => {
+              stop();
+              onUpload(null);
+            }}
+            aria-label="Өшіру"
+            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center"
+            style={{ background: "#FDECEC", color: "#B42318" }}
+          >
+            <FaTimes size={12} />
+          </button>
+        )}
+      </div>
+      {fileError && (
+        <p className="text-[12.5px]" style={{ color: "#B42318" }} role="alert">
+          {fileError}
+        </p>
+      )}
     </div>
   );
 }
@@ -688,6 +772,7 @@ export default function WeddingForm({
   const [photo3, setPhoto3] = useState<Photo | null>(null);
   const [photo4, setPhoto4] = useState<Photo | null>(null);
   const [photo5, setPhoto5] = useState<Photo | null>(null);
+  const [songFile, setSongFile] = useState<SongFile | null>(null);
 
   const [open, setOpen] = useState<Record<SectionId, boolean>>({
     design: true,
@@ -763,6 +848,7 @@ export default function WeddingForm({
     setPhoto3(null);
     setPhoto4(null);
     setPhoto5(null);
+    setSongFile(null);
     setDraftRestored(false);
     window.scrollTo({ top: 0 });
   };
@@ -782,7 +868,7 @@ export default function WeddingForm({
     texts: filled(f.desc1) || filled(f.organizer) || filled(f.desc2) ? "done" : "optional",
     photos: mainPhoto || gallery.length || photo3 || photo4 || photo5 ? "done" : "optional",
     extras: f.phone.trim() || filled(f.extra1) || filled(f.extra2) || filled(f.extra3) || filled(f.extra4) ? "done" : "optional",
-    song: f.song ? "done" : "optional",
+    song: f.song || songFile ? "done" : "optional",
   };
   const doneCount = order.filter((id) => status[id] === "done").length;
 
@@ -814,6 +900,7 @@ export default function WeddingForm({
   // wishes from writing to the database.
   const previewWedding: Wedding = {
     ...fields,
+    extra5: songFile?.url ?? fields.extra5,
     id: PREVIEW_WEDDING_ID,
     male_name: uzatu ? "" : fields.male_name || "Жасұлан",
     female_name: fields.female_name || "Альбина",
@@ -866,6 +953,14 @@ export default function WeddingForm({
         urls[jobs[i].slot] = url;
       }
 
+      let songUrl: string | null = null;
+      if (songFile) {
+        setSaving("Ән жүктелуде…");
+        const file = new File([songFile.file], "song.mp3", { type: "audio/mpeg" });
+        songUrl = await uploadImage(file, `${stamp}_song.mp3`);
+        if (!songUrl) throw new Error("Ән жүктелмеді. Интернетті тексеріп, қайта басыңыз немесе тізімнен ән таңдаңыз.");
+      }
+
       setSaving("Сақталуда…");
       const row: Record<string, unknown> = {
         ...fields,
@@ -874,6 +969,7 @@ export default function WeddingForm({
         photo3_url: urls.p3 ?? null,
         photo4_url: urls.p4 ?? null,
         photo5_url: urls.p5 ?? null,
+        extra5: songUrl ?? fields.extra5,
         payment: null,
       };
       // Only send `program` when there is one, so weddings without a
@@ -1254,7 +1350,7 @@ export default function WeddingForm({
 
         {/* 9. Song */}
         <Section id="section-song" n={num("song")} title="Ән" hint="Шақыру ашылғанда ойнайды" status={status.song} open={open.song} onToggle={() => toggle("song")}>
-          <SongPicker value={f.song} onChange={(v) => set("song", v)} />
+          <SongPicker value={f.song} onChange={(v) => set("song", v)} fallback={defaultSong(kind)} upload={songFile} onUpload={setSongFile} />
         </Section>
 
         <p className="pt-2 text-center text-[12px]" style={{ color: MUTED }}>

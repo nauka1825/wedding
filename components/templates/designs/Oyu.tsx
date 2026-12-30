@@ -132,7 +132,7 @@ function NavyButton({ href, children, external }: { href: string; children: Reac
 
 export default function Oyu({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
-  const inv = buildInvite(wedding, defaultLang, "man");
+  const inv = buildInvite(wedding, defaultLang);
   const t = inv.t;
   const [view, setView] = useState<number | null>(null);
   const rsvpBox = useRef<HTMLDivElement>(null);

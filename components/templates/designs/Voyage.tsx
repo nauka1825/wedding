@@ -290,7 +290,7 @@ const COUPLE_LOOK: CoupleLook = { name: { fontFamily: SCRIPT, color: INK }, size
 
 export default function Voyage({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
-  const inv = buildInvite(wedding, defaultLang, "man");
+  const inv = buildInvite(wedding, defaultLang);
   const t = inv.t;
   const w = WORDS[inv.lang];
   const [view, setView] = useState<number | null>(null);

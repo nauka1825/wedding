@@ -90,7 +90,7 @@ const lined: CSSProperties = {
 export default function PolaroidTemplate({ wedding, defaultLang = "kk" }: { wedding: Wedding; defaultLang?: Lang }) {
   // The language is chosen on the opening screen (WeddingLanguageGate).
   const lang = defaultLang;
-  const inv = buildInvite(wedding, lang, "jasjubailar");
+  const inv = buildInvite(wedding, lang);
   const t = inv.t;
   const grain = useTexture(() => grainUrl(0.09, "#5a3c1e"), []);
   const [view, setView] = useState<number | null>(null);

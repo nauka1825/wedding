@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   ),
   title: "Online шақыру",
   description: "Үйлену тойына арналған шақыру жасау қызметі",
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({
